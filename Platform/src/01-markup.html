@@ -1,0 +1,297 @@
+
+<!-- ======================= AUTH ======================= -->
+<div class="stage on" id="st-auth">
+  <div class="auth-wrap">
+    <div class="reglogo"><svg viewBox="0 0 44 44"><path d="M4 4 L22 22 L4 40 Z" fill="#1a6cc0"/><path d="M18 4 L40 22 L18 40 Z" fill="#3f9be0"/></svg><span class="wm">Daily<span class="g">Grow</span></span></div>
+    <div class="authcard">
+      <div class="tabsw"><button class="on" id="tw-reg" onclick="authTab('reg')">Регистрация</button><button id="tw-log" onclick="authTab('log')">Вход</button></div>
+
+      <div id="auth-reg">
+        <div class="auth-sub">Один аккаунт для всех сервисов DailyGrow</div>
+        <label class="f">Электронная почта</label>
+        <input class="inp" type="email" placeholder="you@company.ru">
+        <div class="hint">Почта — ваш логин. На неё придёт ссылка активации.</div>
+        <label class="f">Телефон</label>
+        <div class="phonerow"><span class="codesel">+7 ▾</span><input class="inp" type="tel" placeholder="000 000-00-00"></div>
+        <label class="f">Пароль</label>
+        <input class="inp" type="password" placeholder="Минимум 8 символов">
+        <button class="btn" onclick="enterApp()">Зарегистрироваться</button>
+        <div class="chk"><input type="checkbox"><span>Соглашаюсь с <a class="link">условиями</a> и <a class="link">политикой конфиденциальности</a></span></div>
+        <div class="divider">или войдите</div>
+        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp">Войти через Макс<span class="ar">→</span></button>
+        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp">Войти через Telegram<span class="ar">→</span></button>
+        <div class="authfoot" style="display:none"></div>
+      </div>
+
+      <div id="auth-log" hidden>
+        <div class="auth-sub">Войдите в кабинет DailyGrow</div>
+        <label class="f">Электронная почта</label>
+        <input class="inp" type="email" placeholder="you@company.ru" value="denis@company.ru">
+        <label class="f">Пароль</label>
+        <input class="inp" type="password" placeholder="Пароль">
+        <button class="btn" onclick="enterApp()">Войти</button>
+        <div class="divider">или через бота</div>
+        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp">Войти через Макс<span class="ar">→</span></button>
+        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp">Войти через Telegram<span class="ar">→</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= APP ======================= -->
+<div class="stage" id="st-app">
+  <div class="topbar">
+    <div class="reglogo"><svg viewBox="0 0 44 44"><path d="M4 4 L22 22 L4 40 Z" fill="#1a6cc0"/><path d="M18 4 L40 22 L18 40 Z" fill="#3f9be0"/></svg><span class="wm">Daily<span class="g">Grow</span></span></div>
+    <div class="tb-div"></div>
+    <div class="company">Моя компания<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+    <div class="tb-right"><span class="bal">Баланс: <b>12 450 ₽</b></span><div class="ava" onclick="logout()" title="Выйти">ДТ</div></div>
+  </div>
+
+  <div class="app">
+    <aside class="side">
+      <button class="snav on" data-p="dash" onclick="go('dash',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Дашборд</button>
+      <button class="snav" data-p="rec" onclick="go('rec',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Записи<span class="cnt">142</span></button>
+      <button class="snav" data-p="scen" onclick="go('scen',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6"/><path d="M20 6H9"/><path d="M20 18H9"/></svg>AI Рассылки<span class="cnt">5</span></button>
+      <button class="snav" data-p="int" onclick="go('int',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="17" r="2" fill="currentColor"/></svg>Интеграции</button>
+      <button class="snav" data-p="mods" onclick="go('mods',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>Модули<span class="cnt">8</span></button>
+      <button class="snav" data-p="set" onclick="go('set',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Настройки</button>
+      <div class="side-sp"></div>
+      <div class="side-help"><b>Нужна помощь?</b><br>Подключим и настроим за 5 минут. Напишите в поддержку.</div>
+    </aside>
+
+    <main class="main">
+      <!-- ДАШБОРД -->
+      <div class="pane on" id="p-dash">
+        <div class="page-head"><div><div class="h1">Дашборд</div><div class="sub">Сводка по подключённым модулям за 30 дней</div></div><button class="btn2 gh">30 дней ▾</button></div>
+        <div class="stats">
+          <div class="stat"><div class="n">Сообщений отправлено</div><div class="v">8 420 <span class="chip g">↑12%</span></div><div class="s">по всем каналам</div></div>
+          <div class="stat"><div class="n">Доставляемость</div><div class="v">93%</div><div class="s">Макс 71% · TG 29%</div></div>
+          <div class="stat"><div class="n">Новых записей</div><div class="v">142 <span class="chip b">↑</span></div><div class="s">лиды и заявки</div></div>
+          <div class="stat"><div class="n">Активных сценариев</div><div class="v">5 <span class="chip g">●</span></div><div class="s">работают автономно</div></div>
+        </div>
+        <div class="grid2" style="grid-template-columns:1.4fr 1fr">
+          <div class="card"><div class="card-t">Отправки по дням</div><div class="card-s">за 2 недели</div>
+            <div class="bars" id="bars"></div>
+            <div class="bars-lbl"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+          </div>
+          <div class="card"><div class="card-t">Воронка</div><div class="card-s">от отправки до результата</div>
+            <div class="funnel">
+              <div class="fn"><span class="fl">Отправлено</span><div class="ft"><span style="width:100%"></span></div><span class="fv">8 420<span class="fp">100%</span></span></div>
+              <div class="fn"><span class="fl">Доставлено</span><div class="ft"><span style="width:93%"></span></div><span class="fv">7 830<span class="fp">93%</span></span></div>
+              <div class="fn"><span class="fl">Ответы</span><div class="ft"><span style="width:52%"></span></div><span class="fv">4 380<span class="fp">52%</span></span></div>
+              <div class="fn"><span class="fl">Результат</span><div class="ft"><span style="width:17%;background:var(--good)"></span></div><span class="fv">1 420<span class="fp">17%</span></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card"><div class="card-t">Модули</div><div class="card-s">активность по подключённым продуктам</div>
+          <table><thead><tr><th>Модуль</th><th>Каналы</th><th>Объём за период</th><th>Конверсия</th><th>Статус</th></tr></thead><tbody>
+            <tr><td class="td-n">⭐ Запрос отзывов</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"> <img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"></td><td>1 842 запроса</td><td style="color:var(--good);font-weight:700">16,9%</td><td><span class="bdg ok">Активен</span></td></tr>
+            <tr><td class="td-n">✉️ Рассылки</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"> <img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"></td><td>6 420 сообщений</td><td style="color:var(--good);font-weight:700">8,2%</td><td><span class="bdg ok">Активен</span></td></tr>
+            <tr><td class="td-n">💬 Мессенджеры в Б24</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/bitrix24.webp"></td><td>1 240 диалогов</td><td style="color:var(--ink-3)">SLA 7 мин</td><td><span class="bdg ok">Активен</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+
+      <!-- ЗАПИСИ -->
+      <div class="pane" id="p-rec">
+        <div class="page-head"><div><div class="h1">Записи</div><div class="sub">Электронный журнал записи: сотрудники и ресурсы по времени. Онлайн-запись клиентов попадает сюда автоматически.</div></div><button class="btn2 pri" onclick="openRec()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Добавить запись</button></div>
+        <div class="jtools">
+          <div class="datenav"><button class="rnd">&#8249;</button>Сегодня, 3 октября<button class="rnd">&#8250;</button></div>
+          <button class="fpill">Все сотрудники &#9662;</button>
+          <button class="fpill">Все услуги &#9662;</button>
+          <div class="vtoggle"><button class="on" onclick="recView('jour',this)">Журнал</button><button onclick="recView('list',this)">Список</button></div>
+        </div>
+
+        <div id="rec-jour">
+          <div class="jour"><table>
+            <thead><tr>
+              <th>Время</th>
+              <th><div class="jhstaff"><div class="jav">М</div>Мартынов<span class="role">тренер</span></div></th>
+              <th><div class="jhstaff"><div class="jav">О</div>Орлова<span class="role">тренер</span></div></th>
+              <th><div class="jhstaff"><div class="jav">П</div>Петров<span class="role">тренер</span></div></th>
+              <th><div class="jhstaff"><div class="jav res">К</div>Корт Мякинино<span class="role">ресурс</span></div></th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="timecol">10:00</td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><div class="appt paid" onclick="openRec()"><div class="an">Детская группа</div><div class="as">Пляжка &middot; 8 чел</div><div class="ast">Оплачено</div></div></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td></tr>
+              <tr><td class="timecol">11:00</td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><div class="appt paid" onclick="openRec()"><div class="an">Аренда корта</div><div class="as">1 час</div><div class="ast">Оплачено</div></div></td></tr>
+              <tr><td class="timecol">12:00</td>
+                <td><div class="appt paid" onclick="openRec()"><div class="an">Сидоров А.</div><div class="as">Классический</div><div class="ast">Оплачено</div></div></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td></tr>
+              <tr><td class="timecol">18:00</td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><div class="appt new" onclick="openRec()"><div class="an">Группа &middot; набор</div><div class="as">Начинающие</div><div class="ast">3 из 12</div></div></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td></tr>
+              <tr><td class="timecol">19:00</td>
+                <td><div class="appt paid" onclick="openRec()"><div class="an">Анна Петрова</div><div class="as">Классический</div><div class="ast">Оплачено &middot; VIP</div></div></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><div class="appt paid" onclick="openRec()"><div class="an">Игорь Соколов</div><div class="as">Аренда корта</div><div class="ast">Оплачено</div></div></td></tr>
+              <tr><td class="timecol">20:00</td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><div class="appt wait" onclick="openRec()"><div class="an">Денис Лаптев</div><div class="as">Пляжка</div><div class="ast">Ждёт оплаты</div></div></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td>
+                <td><button class="cell-add" onclick="openRec()">+</button></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div id="rec-list" hidden>
+          <div class="card">
+            <div style="overflow-x:auto"><table style="min-width:760px">
+              <thead><tr><th>Клиент</th><th>Канал</th><th>Услуга</th><th>Сотрудник</th><th>Оплата</th><th>Время</th></tr></thead>
+              <tbody id="rec-body">
+                <tr><td class="td-n">Анна Петрова</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"> Макс</td><td>Классический</td><td>Мартынов</td><td><span class="bdg ok">Оплачено</span></td><td>сегодня 19:00</td></tr>
+                <tr><td class="td-n">Игорь Соколов</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"> Telegram</td><td>Аренда корта</td><td>Корт Мякинино</td><td><span class="bdg ok">Оплачено</span></td><td>сегодня 19:00</td></tr>
+                <tr><td class="td-n">Денис Лаптев</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"> WhatsApp</td><td>Пляжка</td><td>Орлова</td><td><span class="bdg wait">Ждёт оплаты</span></td><td>сегодня 20:00</td></tr>
+                <tr><td class="td-n">Группа · набор</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"> Макс</td><td>Начинающие</td><td>Петров</td><td><span class="bdg new">3 из 12</span></td><td>сегодня 18:00</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- СЦЕНАРИИ -->
+      <div class="pane" id="p-scen">
+        <div id="scen-list">
+          <div class="page-head"><div><div class="h1">AI Рассылки</div><div class="sub">Запрос отзыва, день рождения, ручные рассылки. Событие → действие, с обучением ИИ на ваших данных.</div></div><button class="btn2 pri" onclick="openBuilder()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Создать сценарий</button></div>
+          <div class="sc-row" onclick="openBuilder()"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Запрос отзыва</div><div class="sc-flow"><span class="pill trg">Сделка «Успешно»</span><span class="arrow">→</span><span class="pill cond">Ожидание 2 ч</span><span class="arrow">→</span><span class="pill ai">ИИ: оценка</span><span class="arrow">→</span><span class="pill act">5★ → ссылка</span></div></div>
+          <div class="sc-row" onclick="openBuilder()"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Рассылка на кемпы</div><div class="sc-flow"><span class="pill trg">Сегмент базы</span><span class="arrow">→</span><span class="pill act">✉️ Рассылка</span><span class="arrow">→</span><span class="pill ai">ИИ-ответы</span><span class="arrow">→</span><span class="pill act">Заявка в CRM</span></div></div>
+          <div class="sc-row" onclick="openBuilder()"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Входящий в Б24</div><div class="sc-flow"><span class="pill trg">Сообщение в Макс</span><span class="arrow">→</span><span class="pill act">Открытая линия Б24</span><span class="arrow">→</span><span class="pill act">Лид</span></div></div>
+          <div class="sc-row" onclick="openBuilder()"><span class="switch" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Разбор звонков</div><div class="sc-flow"><span class="pill trg">📞 Пропущенный</span><span class="arrow">→</span><span class="pill ai">ИИ: причина</span><span class="arrow">→</span><span class="pill act">Задача менеджеру</span></div></div>
+        </div>
+        <!-- конструктор -->
+        <div id="scen-build" hidden>
+          <div style="margin-bottom:14px"><span class="link" onclick="closeBuilder()">← К сценариям</span></div>
+          <div class="page-head"><div><div class="h1">Конструктор сценария</div><div class="sub">Кликните узел для редактирования. «+» между узлами добавляет шаг.</div></div><button class="btn2 pri">Сохранить и запустить</button></div>
+          <div class="card">
+            <div class="flow">
+              <div class="node trg"><div class="node-top"><div class="node-ic">⚡</div><div><div class="node-t">Триггер срабатывания</div><div class="node-sub">Событие CRM</div></div></div><div class="node-body">Сделка <b>«Успешно реализовано»</b> в AmoCRM</div></div>
+              <div class="conn"></div><button class="addbtn">+</button><div class="conn"></div>
+              <div class="node delay"><div class="node-top"><div class="node-ic">⏱️</div><div><div class="node-t">Подождать</div><div class="node-sub">задержка</div></div></div><div class="node-body"><b>2 часа</b> после закрытия сделки</div></div>
+              <div class="conn"></div><button class="addbtn">+</button><div class="conn"></div>
+              <div class="node msg"><div class="node-top"><div class="node-ic">💬</div><div><div class="node-t">Запрос обратной связи</div><div class="node-sub">каскад Макс → TG → WA</div></div></div><div class="node-body">@Имя, добрый день! Спасибо, что выбрали @Компания.\nОцените заказ от 1 до 5 ⭐</div></div>
+              <div class="conn"></div><button class="addbtn">+</button><div class="conn"></div>
+              <div class="node cond" style="max-width:520px"><div class="node-top"><div class="node-ic">🤖</div><div><div class="node-t">Если / То / Иначе — оценка</div><div class="node-sub">ИИ определяет оценку и тональность</div></div></div></div>
+              <div class="conn"></div>
+              <div class="branch">
+                <div class="bcol"><span class="bh good">5★ — позитив</span><div class="node msg"><div class="node-top"><div class="node-ic">💬</div><div class="node-t">Благодарность + ссылка</div></div><div class="node-body">Спасибо! Оставьте отзыв: @Ссылка 🎁 промокод</div></div></div>
+                <div class="bcol"><span class="bh bad">≤4 — негатив</span><div class="node msg"><div class="node-top"><div class="node-ic">💬</div><div class="node-t">Уточнить причину</div></div><div class="node-body">Что было не так? Сохраняем в базу, ссылку не шлём — перехват негатива</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ИНТЕГРАЦИИ -->
+      <div class="pane" id="p-int">
+        <div class="page-head"><div><div class="h1">Интеграции</div><div class="sub">Подключите CRM и каналы один раз — их используют все модули и сценарии</div></div></div>
+        <div class="subtabs">
+          <button class="subtab on" onclick="sub('crm',this)">CRM</button>
+          <button class="subtab" onclick="sub('chan',this)">Каналы</button>
+          <button class="subtab" onclick="sub('conn',this)">Подключения</button>
+        </div>
+        <!-- CRM -->
+        <div class="subpane on" id="s-crm">
+          <div class="card"><div class="card-t">Источник событий и данных</div><div class="card-s">откуда берём события и данные клиента</div>
+            <div class="tiles">
+              <div class="tile sel"><div class="ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/amocrm.webp"></div><div class="nm">AmoCRM</div><div class="ds">Подключено · 3 воронки</div></div>
+              <div class="tile"><div class="ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/bitrix24.webp"></div><div class="nm">Битрикс24</div><div class="ds">Подключить по OAuth</div></div>
+              <div class="tile"><div class="ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/iiko.webp"></div><div class="nm">iiko</div><div class="ds">Подключить по API</div></div>
+              <div class="tile"><div class="ic">🟦</div><div class="nm">1С</div><div class="ds">Скоро · заявка</div></div>
+              <div class="tile"><div class="ic">💇</div><div class="nm">YCLIENTS</div><div class="ds">Скоро · заявка</div></div>
+              <div class="tile"><div class="ic">➕</div><div class="nm">Webhook / API</div><div class="ds">Своя интеграция</div></div>
+            </div>
+          </div>
+        </div>
+        <!-- Каналы -->
+        <div class="subpane" id="s-chan">
+          <div class="card"><div class="card-t">Каналы связи</div><div class="card-s">1 проект = 1 уникальный номер в Макс / Telegram / WhatsApp</div>
+            <div class="tiles">
+              <div class="tile sel"><div class="ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"></div><div class="nm">Макс</div><div class="ds">Личный + бот</div></div>
+              <div class="tile sel"><div class="ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"></div><div class="nm">Telegram</div><div class="ds">Личный + бот</div></div>
+              <div class="tile sel"><div class="ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"></div><div class="nm">WhatsApp</div><div class="ds">Личный аккаунт</div></div>
+              <div class="tile"><div class="ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"></div><div class="nm">ВКонтакте</div><div class="ds">Сообщество</div></div>
+            </div>
+            <div class="card-t" style="margin:20px 0 10px">Каскад доставки</div>
+            <div class="cascade">
+              <div class="cnode"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp">Макс</div><span class="arrow">→</span>
+              <div class="cnode"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp">Telegram</div><span class="arrow">→</span>
+              <div class="cnode"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp">WhatsApp</div><span class="arrow">→</span>
+              <div class="cnode">🤖 Бот-резерв</div>
+            </div>
+            <div class="note">Сообщение уходит в первый канал каскада. Если доставка не подтверждена — пробуем следующий. Один клиент получает запрос только по одному каналу.</div>
+          </div>
+        </div>
+        <!-- Подключения -->
+        <div class="subpane" id="s-conn">
+          <div class="grid2">
+            <div class="card"><div class="card-t">CRM и источники</div>
+              <div class="conn-row"><div class="conn-ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/amocrm.webp"></div><div class="conn-m"><div class="nm">AmoCRM</div><div class="ds"><span class="dot on"></span>Подключено · 3 воронки</div></div><button class="btn2 gh">Настроить</button></div>
+              <div class="conn-row"><div class="conn-ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/bitrix24.webp"></div><div class="conn-m"><div class="nm">Битрикс24</div><div class="ds"><span class="dot on"></span>Подключено по OAuth</div></div><button class="btn2 gh">Настроить</button></div>
+              <div class="conn-row"><div class="conn-ic">💳</div><div class="conn-m"><div class="nm">ЮKassa</div><div class="ds"><span class="dot off"></span>Не подключено</div></div><button class="btn2 ol">Подключить</button></div>
+            </div>
+            <div class="card"><div class="card-t">Каналы</div>
+              <div class="conn-row"><div class="conn-ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"></div><div class="conn-m"><div class="nm">Макс</div><div class="ds"><span class="dot on"></span>+7 964 ··· · прогрет</div></div><button class="btn2 gh">QR</button></div>
+              <div class="conn-row"><div class="conn-ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"></div><div class="conn-m"><div class="nm">Telegram</div><div class="ds"><span class="dot on"></span>Личный + бот-резерв</div></div><button class="btn2 gh">QR</button></div>
+              <div class="conn-row"><div class="conn-ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"></div><div class="conn-m"><div class="nm">WhatsApp</div><div class="ds"><span class="dot on"></span>+7 964 ··· · прогрет</div></div><button class="btn2 gh">QR</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- МОДУЛИ -->
+      <div class="pane" id="p-mods">
+        <div class="page-head"><div><div class="h1">Модули</div><div class="sub">Маркетплейс продуктов DailyGrow. Включите нужные — подхватят подключённые CRM и каналы.</div></div></div>
+        <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="card" style="margin:0"><div style="display:flex;gap:10px;align-items:flex-start"><div class="conn-ic">⭐</div><div style="flex:1"><div class="nm td-n">Запрос отзывов</div><div class="ds" style="font-size:12px;color:var(--ink-3)">Сбор отзывов, перехват негатива</div></div><span class="switch on" onclick="this.classList.toggle('on')"></span></div></div>
+          <div class="card" style="margin:0"><div style="display:flex;gap:10px;align-items:flex-start"><div class="conn-ic">✉️</div><div style="flex:1"><div class="nm td-n">Рассылки</div><div class="ds" style="font-size:12px;color:var(--ink-3)">Сегменты, каскад, антибан</div></div><span class="switch on" onclick="this.classList.toggle('on')"></span></div></div>
+          <div class="card" style="margin:0"><div style="display:flex;gap:10px;align-items:flex-start"><div class="conn-ic">💬</div><div style="flex:1"><div class="nm td-n">Мессенджеры в Б24</div><div class="ds" style="font-size:12px;color:var(--ink-3)">Открытые линии Макс/TG/WA</div></div><span class="switch on" onclick="this.classList.toggle('on')"></span></div></div>
+          <div class="card" style="margin:0"><div style="display:flex;gap:10px;align-items:flex-start"><div class="conn-ic">📞</div><div style="flex:1"><div class="nm td-n">AI-анализ звонков</div><div class="ds" style="font-size:12px;color:var(--ink-3)">Речевая аналитика, скрипты</div></div><span class="switch" onclick="this.classList.toggle('on')"></span></div></div>
+          <div class="card" style="margin:0"><div style="display:flex;gap:10px;align-items:flex-start"><div class="conn-ic">📅</div><div style="flex:1"><div class="nm td-n">Онлайн-запись</div><div class="ds" style="font-size:12px;color:var(--ink-3)">Запись, аренда, события</div></div><span class="switch" onclick="this.classList.toggle('on')"></span></div></div>
+          <div class="card" style="margin:0"><div style="display:flex;gap:10px;align-items:flex-start"><div class="conn-ic">🤖</div><div style="flex:1"><div class="nm td-n">ИИ-ассистент</div><div class="ds" style="font-size:12px;color:var(--ink-3)">Автоответы по базе знаний</div></div><span class="switch" onclick="this.classList.toggle('on')"></span></div></div>
+        </div>
+      </div>
+
+      <!-- НАСТРОЙКИ -->
+      <div class="pane" id="p-set">
+        <div class="page-head"><div><div class="h1">Настройки</div><div class="sub">Профиль, компания и команда</div></div></div>
+        <div class="grid2">
+          <div class="card"><div class="card-t">Профиль</div><div class="card-s">вход по телефону через бота</div>
+            <label class="field"><span class="lbl">Имя</span><input class="inp" value="Денис Турушев"></label>
+            <label class="field"><span class="lbl">Телефон</span><input class="inp" value="+7 985 ··· 44 55"></label>
+            <div class="conn-row" style="border-top:1px solid var(--line);margin-top:6px"><div class="conn-ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"></div><div class="conn-m"><div class="nm">Бот Макс</div><div class="ds"><span class="dot on"></span>привязан</div></div></div>
+            <div class="conn-row"><div class="conn-ic"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"></div><div class="conn-m"><div class="nm">Бот Telegram</div><div class="ds"><span class="dot off"></span>привязать</div></div><button class="btn2 ol">Привязать</button></div>
+          </div>
+          <div class="card"><div class="card-t">Команда</div><div class="card-s">сотрудники и права</div>
+            <table><thead><tr><th>Сотрудник</th><th>Роль</th><th>Вход</th></tr></thead><tbody>
+              <tr><td class="td-n">Денис Турушев</td><td>Владелец</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"> TG</td></tr>
+              <tr><td class="td-n">Мария Админ</td><td>Администратор</td><td><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"> Макс</td></tr>
+            </tbody></table>
+            <button class="btn2 gh" style="margin-top:14px">+ Пригласить сотрудника</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- модалка добавления записи -->
+<div class="modal-bg" id="m-rec"><div class="modal">
+  <span class="modal-x" onclick="closeRec()">&times;</span>
+  <h3>Новая запись</h3><div class="ms">Добавьте лид или клиента вручную — попадёт в CRM и доступен сценариям</div>
+  <label class="field"><span class="lbl">Имя клиента</span><input class="inp" placeholder="Иван Иванов"></label>
+  <div class="row2"><label class="field"><span class="lbl">Телефон</span><input class="inp" placeholder="+7 ..."></label><label class="field"><span class="lbl">Канал</span><select><option>Макс</option><option>Telegram</option><option>WhatsApp</option><option>ВКонтакте</option></select></label></div>
+  <div class="row2"><label class="field"><span class="lbl">CRM / источник</span><select><option>AmoCRM</option><option>Битрикс24</option><option>Webhook</option></select></label><label class="field"><span class="lbl">Сценарий</span><select><option>Запрос отзыва</option><option>Рассылка · кемпы</option><option>Без сценария</option></select></label></div>
+  <button class="btn" style="margin-top:4px" onclick="addRec()">Создать запись</button>
+</div></div>

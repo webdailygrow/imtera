@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Grow — Запрос отзывов</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: #f5f6fa; color: #1a1a2e; font-size: 14px; min-height: 100vh; }
+.topbar { position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 100; background: #fff; border-bottom: 1px solid #e8e9ef; display: flex; align-items: center; padding: 0 16px; gap: 12px; }
+.topbar-logo { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: #1d5bd4; min-width: 160px; }
+.topbar-logo svg { width: 20px; height: 20px; }
+.topbar-divider { width: 1px; height: 24px; background: #e8e9ef; }
+.company-select { display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 32px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; color: #374151; background: #fff; min-width: 180px; }
+.company-select svg { margin-left: auto; color: #9ca3af; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.user-info { text-align: right; margin-right: 6px; }
+.user-name { font-size: 12px; font-weight: 600; color: #374151; }
+.user-balance { font-size: 11px; color: #6b7280; }
+.topbar-action { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; color: #6b7280; }
+.topbar-action:hover { background: #f3f4f6; }
+.main { margin-top: 48px; }
+.content { padding: 24px; max-width: 1600px; margin: 0 auto; }
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; gap: 12px; flex-wrap: wrap; }
+.page-title { font-size: 24px; font-weight: 700; }
+.page-sub { font-size: 13px; color: #9ca3af; margin-top: 4px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; border: 1px solid transparent; }
+.btn-primary { background: #1d5bd4; color: #fff; } .btn-primary:hover { background: #1a4fc0; }
+.btn-outline { border-color: #c7d2fe; background: #fff; color: #1d5bd4; } .btn-outline:hover { background: #eff4ff; }
+.btn-ghost { background: #fff; border-color: #d1d5db; color: #374151; } .btn-ghost:hover { background: #f9fafb; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid #e8e9ef; margin: 18px 0 22px; flex-wrap: wrap; }
+.tab { padding: 10px 16px; font-size: 14px; font-weight: 500; color: #6b7280; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; display: flex; align-items: center; gap: 7px; }
+.tab:hover { color: #1d5bd4; } .tab.active { color: #1d5bd4; font-weight: 600; border-bottom-color: #1d5bd4; }
+.tab .badge { font-size: 10px; font-weight: 700; background: #eff4ff; color: #1d5bd4; border-radius: 20px; padding: 1px 7px; }
+.pane { display: none; } .pane.active { display: block; }
+.card { background: #fff; border: 1px solid #e8e9ef; border-radius: 14px; padding: 18px; }
+.card-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mi { width: 16px; height: 16px; border-radius: 4px; object-fit: cover; vertical-align: middle; }
+.ci { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; vertical-align: middle; }
+.ci-row { display: inline-flex; gap: 6px; align-items: center; }
+.ci.off { filter: grayscale(1); opacity: .3; }
+.chan-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+.chan-chip img { width: 14px; height: 14px; border-radius: 3px; }
+.chan-chip.max { background: #ede9fe; color: #6d28d9; } .chan-chip.tg { background: #e0f2fe; color: #0284c7; }
+.stat-cards { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 12px; }
+.stat-card { background: #fff; border: 1px solid #e8e9ef; border-radius: 14px; padding: 16px; }
+.stat-name { font-size: 12px; color: #6b7280; font-weight: 500; }
+.stat-val { font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 8px; line-height: 1; }
+.stat-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; }
+.stat-badge.g { background: #f0fdf4; color: #16a34a; } .stat-badge.r { background: #fef2f2; color: #dc2626; } .stat-badge.b { background: #eff4ff; color: #1d5bd4; }
+.stat-sub { font-size: 12px; color: #9ca3af; margin-top: 8px; }
+.block { background: #fff; border: 1px solid #e8e9ef; border-radius: 14px; padding: 18px; }
+.block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.block-title { font-size: 16px; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { padding: 10px; text-align: left; font-size: 12px; font-weight: 500; color: #9ca3af; border-bottom: 1px solid #eef0f3; white-space: nowrap; }
+td { padding: 12px 10px; border-bottom: 1px solid #f3f4f6; color: #374151; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: #fafbff; }
+.td-name { font-weight: 600; color: #1a1a2e; }
+.status { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; display: inline-block; }
+.status.on { background: #f0fdf4; color: #16a34a; } .status.off { background: #f3f4f6; color: #6b7280; } .status.draft { background: #fefce8; color: #d97706; }
+.switch { position: relative; width: 38px; height: 22px; background: #d1d5db; border-radius: 20px; cursor: pointer; transition: .2s; flex-shrink: 0; display:inline-block; }
+.switch.on { background: #1d5bd4; }
+.switch::after { content:''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: .2s; }
+.switch.on::after { left: 18px; }
+/* wizard */
+.wizard { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start; }
+.steps { background: #fff; border: 1px solid #e8e9ef; border-radius: 14px; padding: 10px; position: sticky; top: 66px; }
+.step { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; cursor: pointer; }
+.step:hover { background: #f9fafb; } .step.active { background: #eff4ff; }
+.step-num { width: 26px; height: 26px; border-radius: 50%; background: #f0f1f5; color: #6b7280; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step.active .step-num { background: #1d5bd4; color: #fff; } .step.done .step-num { background: #16a34a; color: #fff; }
+.step-txt { font-size: 13px; font-weight: 500; color: #374151; }
+.step-txt small { display: block; font-size: 11px; color: #9ca3af; font-weight: 400; }
+.step-pane { display: none; } .step-pane.active { display: block; }
+.wiz-actions { display: flex; justify-content: space-between; margin-top: 18px; }
+.opt-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap: 12px; }
+.opt { border: 1px solid #e8e9ef; border-radius: 12px; padding: 16px; cursor: pointer; transition: .15s; position: relative; }
+.opt:hover { border-color: #c7d2fe; } .opt.sel { border-color: #1d5bd4; background: #eff4ff; }
+.opt.sel::after { content:'✓'; position: absolute; top: 10px; right: 12px; color: #1d5bd4; font-weight: 700; }
+.opt-ico { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; background:#f7f8fc; font-size:18px; }
+.opt-ico img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; }
+.opt-name { font-size: 14px; font-weight: 600; }
+.opt-desc { font-size: 12px; color: #9ca3af; margin-top: 4px; }
+label.field { display: block; margin-bottom: 16px; }
+.field-lbl { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 7px; display: block; }
+.field-hint { font-size: 12px; color: #9ca3af; margin-top: 5px; }
+select, input[type=text], input[type=number], textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; color: #1a1a2e; background: #fff; }
+textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+select:focus, input:focus, textarea:focus { outline: none; border-color: #1d5bd4; box-shadow: 0 0 0 3px rgba(29,91,212,.1); }
+.cond-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+.cond-row select, .cond-row input { flex: 1; }
+.cond-del { color: #dc2626; cursor: pointer; padding: 6px; }
+.cascade { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.cascade-node { border: 1px solid #e8e9ef; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; background: #fafbff; font-weight:600; }
+.cascade-node img { width: 24px; height: 24px; border-radius: 6px; }
+.cascade-arrow { color: #9ca3af; font-size: 20px; } .cascade-arrow small { display: block; font-size: 10px; color: #9ca3af; text-align: center; }
+.chan-layout { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+.chan-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #e8e9ef; border-radius:10px; margin-bottom:8px; cursor:pointer; }
+.chan-item:hover { border-color:#c7d2fe; }
+.chan-item.on { border-color:#c7d2fe; background:#f7faff; }
+.chan-item img { width:22px; height:22px; border-radius:6px; }
+.chan-item .cn { font-size:13px; font-weight:500; flex:1; } .chan-item .cs { font-size:11px; color:#9ca3af; }
+.casc-list { min-height:40px; }
+.casc-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #e8e9ef; border-radius:10px; margin-bottom:8px; background:#fafbff; }
+.casc-row img { width:22px; height:22px; border-radius:6px; }
+.casc-row .co { width:20px; height:20px; border-radius:6px; background:#eff4ff; color:#1d5bd4; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.casc-row .cn { flex:1; font-size:13px; font-weight:500; }
+.casc-row .csub { font-size:11px; color:#9ca3af; }
+.casc-row .grip { color:#c0c0c8; cursor:grab; }
+.casc-row.dragging { opacity:.4; } .casc-row.drop-hint { box-shadow:inset 0 2px 0 #1d5bd4; }
+.casc-empty { font-size:12px; color:#9ca3af; padding:14px; border:1px dashed #e8e9ef; border-radius:10px; text-align:center; }
+.logic-row { display: flex; gap: 12px; padding: 14px; border: 1px solid #e8e9ef; border-radius: 12px; margin-bottom: 10px; align-items: flex-start; }
+.logic-cond { font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+.logic-cond.good { background: #f0fdf4; color: #16a34a; } .logic-cond.bad { background: #fef2f2; color: #dc2626; } .logic-cond.wait { background: #fefce8; color: #d97706; }
+.logic-body { flex: 1; font-size: 13px; color: #374151; line-height: 1.5; } .logic-body b { color: #1a1a2e; }
+.phone-preview { max-width: 320px; background: #ece5dd; border-radius: 16px; padding: 14px; }
+.bubble { background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; box-shadow: 0 1px 1px rgba(0,0,0,.06); white-space: pre-wrap; }
+.bubble.out { background: #d9fdd3; margin-left: 30px; } .bubble + .bubble { margin-top: 8px; }
+.token { color: #1d5bd4; font-weight: 600; }
+.note-box { background: #eff4ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #374151; line-height: 1.5; margin-top: 14px; }
+.note-box b { color: #1d5bd4; }
+.ai-badge { font-size: 10px; font-weight: 700; color: #1d5bd4; background: #eff4ff; border-radius: 4px; padding: 1px 6px; }
+.tone-tiles { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.tone-tile { border-radius: 12px; padding: 14px 8px; text-align: center; }
+.tone-tile.pos { background: #f0fdf4; } .tone-tile.neu { background: #fefce8; } .tone-tile.neg { background: #fef2f2; }
+.tone-tile-pct { font-size: 22px; font-weight: 700; }
+.tone-tile.pos .tone-tile-pct { color: #16a34a; } .tone-tile.neu .tone-tile-pct { color: #d97706; } .tone-tile.neg .tone-tile-pct { color: #dc2626; }
+.tone-tile-lbl { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+.tags-title { font-size: 11px; font-weight: 600; color: #9ca3af; letter-spacing: .04em; }
+.tag-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+.tag-name { color: #1d5bd4; width: 120px; flex-shrink: 0; }
+.tag-track { flex: 1; height: 7px; background: #f0f1f5; border-radius: 6px; overflow: hidden; }
+.tag-fill { display: block; height: 100%; border-radius: 6px; background: #86efac; }
+.tag-pct { width: 38px; text-align: right; font-weight: 600; color: #16a34a; }
+.dialog-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f3f4f6; align-items: center; }
+.dialog-row:last-child { border-bottom: none; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; background: #eff4ff; color: #1d5bd4; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.dialog-info { flex: 1; min-width: 0; }
+.dialog-name { font-size: 13px; font-weight: 600; display:flex; align-items:center; gap:6px; }
+.dialog-last { font-size: 12px; color: #9ca3af; }
+.grade { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 8px; }
+.grade.g5 { background: #f0fdf4; color: #16a34a; } .grade.g3 { background: #fefce8; color: #d97706; } .grade.g1 { background: #fef2f2; color: #dc2626; } .grade.gw { background: #f3f4f6; color: #9ca3af; }
+/* мессенджер */
+.msgr { display:grid; grid-template-columns:320px 1fr; gap:0; border:1px solid #e8e9ef; border-radius:14px; overflow:hidden; background:#fff; height:calc(100vh - 200px); min-height:520px; }
+.msgr-left { border-right:1px solid #e8e9ef; display:flex; flex-direction:column; min-height:0; }
+.msgr-left-top { padding:12px; border-bottom:1px solid #f3f4f6; }
+.msgr-search { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px; color:#9ca3af; font-size:13px; margin-bottom:8px; }
+.msgr-filters { display:flex; gap:8px; }
+.msgr-filters .pill { flex:1; justify-content:space-between; padding:6px 10px; font-size:12px; }
+.msgr-tabs { display:flex; gap:2px; padding:8px 12px 0; border-bottom:1px solid #f3f4f6; }
+.msgr-tab { padding:6px 10px; font-size:13px; color:#6b7280; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+.msgr-tab.active { color:#1d5bd4; font-weight:600; border-bottom-color:#1d5bd4; }
+.msgr-list { overflow-y:auto; flex:1; }
+.chat-item { display:flex; gap:10px; padding:11px 12px; border-bottom:1px solid #f3f4f6; cursor:pointer; }
+.chat-item:hover, .chat-item.active { background:#f7faff; }
+.chat-item.active { box-shadow:inset 3px 0 0 #1d5bd4; }
+.chat-av { width:40px; height:40px; border-radius:50%; flex-shrink:0; object-fit:cover; }
+.chat-mid { flex:1; min-width:0; }
+.chat-top { display:flex; justify-content:space-between; gap:6px; }
+.chat-name { font-size:13px; font-weight:600; color:#1a1a2e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chat-time { font-size:11px; color:#9ca3af; flex-shrink:0; }
+.chat-last { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:2px 0 4px; }
+.chat-tags { display:flex; gap:4px; flex-wrap:wrap; }
+.chat-tag { font-size:10px; padding:1px 6px; border-radius:5px; background:#f0f1f5; color:#6b7280; white-space:nowrap; }
+.chat-tag.lead { background:#eff4ff; color:#1d5bd4; }
+.chat-badge { min-width:18px; height:18px; padding:0 5px; border-radius:20px; background:#1d5bd4; color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.msgr-right { display:flex; flex-direction:column; min-width:0; }
+.msgr-head { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid #f3f4f6; }
+.msgr-head-name { font-size:15px; font-weight:700; }
+.msgr-head-sub { font-size:12px; color:#9ca3af; }
+.msgr-body { flex:1; overflow-y:auto; padding:18px; background:#f3f5fb; display:flex; flex-direction:column; gap:10px; }
+.mb { max-width:70%; padding:9px 12px; border-radius:12px; font-size:13px; line-height:1.5; white-space:pre-wrap; }
+.mb.in { background:#fff; align-self:flex-start; border-top-left-radius:4px; }
+.mb.out { background:#d9fdd3; align-self:flex-end; border-top-right-radius:4px; }
+.mb-time { font-size:10px; color:#9ca3af; margin-top:4px; text-align:right; }
+.msgr-input { display:flex; align-items:center; gap:10px; padding:12px 16px; border-top:1px solid #f3f4f6; }
+.msgr-input input { flex:1; border:1px solid #d1d5db; border-radius:10px; padding:10px 12px; }
+.msgr-send { width:40px; height:40px; border-radius:10px; background:#1d5bd4; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.msgr-back { display:none; cursor:pointer; color:#1d5bd4; font-weight:600; font-size:20px; margin-right:4px; }
+@media (max-width:900px){
+  .msgr{ grid-template-columns:1fr; height:auto; min-height:auto; }
+  .msgr-left{ border-right:none; }
+  .msgr .msgr-right{ display:none; }
+  .msgr.show-chat .msgr-left{ display:none; }
+  .msgr.show-chat .msgr-right{ display:flex; height:calc(100vh - 160px); }
+  .msgr-back{ display:inline; }
+}
+/* конструктор сценария (flow-билдер) */
+.flow { display:flex; flex-direction:column; align-items:center; }
+.flow-node { width:100%; max-width:560px; border:1px solid #e8e9ef; border-left:4px solid #9ca3af; border-radius:12px; padding:12px 14px; background:#fff; cursor:pointer; transition:.15s; }
+.flow-node:hover { border-color:#c7d2fe; box-shadow:0 2px 8px rgba(29,91,212,.06); }
+.flow-node.n-trigger { border-left-color:#1d5bd4; } .flow-node.n-message { border-left-color:#22c55e; }
+.flow-node.n-condition { border-left-color:#f59e0b; } .flow-node.n-delay { border-left-color:#8b5cf6; } .flow-node.n-action { border-left-color:#ec4899; } .flow-node.n-ai { border-left-color:#1d5bd4; }
+.n-ai .flow-node-ico { background:#eff4ff; }
+.flow-node-top { display:flex; align-items:center; gap:8px; }
+.flow-node-ico { width:26px; height:26px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.n-trigger .flow-node-ico { background:#eff4ff; } .n-message .flow-node-ico { background:#f0fdf4; }
+.n-condition .flow-node-ico { background:#fffbeb; } .n-delay .flow-node-ico { background:#f5f3ff; } .n-action .flow-node-ico { background:#fdf2f8; }
+.flow-node-title { font-size:13px; font-weight:600; color:#1a1a2e; }
+.flow-node-sub { font-size:11px; color:#9ca3af; }
+.flow-node-del { margin-left:auto; color:#c0c0c8; cursor:pointer; font-size:15px; padding:2px 6px; }
+.flow-node-del:hover { color:#dc2626; }
+.flow-node-body { font-size:12px; color:#6b7280; margin-top:8px; white-space:pre-wrap; line-height:1.45; border-top:1px solid #f3f4f6; padding-top:8px; }
+.flow-edit { margin-top:8px; display:none; }
+.flow-node.editing .flow-edit { display:block; } .flow-node.editing .flow-node-body { display:none; }
+.flow-conn { width:2px; height:18px; background:#dfe3ea; }
+.flow-add { width:24px; height:24px; border-radius:50%; border:1px dashed #c7d2fe; background:#fff; color:#1d5bd4; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.flow-add:hover { background:#eff4ff; }
+.flow-menu { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin:6px 0; }
+.flow-menu.hide { display:none; }
+.flow-menu button { font-size:11px; padding:5px 10px; border:1px solid #e8e9ef; border-radius:8px; background:#fff; cursor:pointer; font-family:'Inter',sans-serif; }
+.flow-menu button:hover { border-color:#1d5bd4; color:#1d5bd4; }
+.flow-branch { width:100%; max-width:560px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.flow-branch-col { border:1px dashed #e8e9ef; border-radius:12px; padding:10px; }
+.flow-branch-h { font-size:12px; font-weight:700; padding:4px 8px; border-radius:7px; display:inline-block; margin-bottom:8px; }
+.flow-branch-h.good { background:#f0fdf4; color:#16a34a; } .flow-branch-h.bad { background:#fef2f2; color:#dc2626; }
+.flow-branch .flow-node { max-width:none; margin-bottom:8px; }
+.sc-layout { display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start; }
+.node-editor { position:sticky; top:66px; border:1px solid #e8e9ef; border-radius:14px; padding:16px; background:#fafbff; min-height:200px; }
+.node-editor .ne-h { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; margin-bottom:14px; }
+.node-editor .ne-h .flow-node-ico { width:26px; height:26px; border-radius:7px; display:flex; align-items:center; justify-content:center; }
+.node-editor .ne-empty { color:#9ca3af; font-size:13px; text-align:center; padding:30px 10px; }
+.flow-node.sel { border-color:#1d5bd4 !important; box-shadow:0 0 0 2px rgba(29,91,212,.15); }
+.var-chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.var-chip { font-size:11px; font-weight:600; color:#1d5bd4; background:#eff4ff; border-radius:6px; padding:3px 8px; cursor:pointer; }
+.var-chip:hover { background:#dbe7ff; }
+@media (max-width:1200px){ .sc-layout{ grid-template-columns:1fr; } .node-editor{ position:static; } .chan-layout{ grid-template-columns:1fr; } }
+/* фильтры дашборда */
+.filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.date-btn { padding: 6px 14px; border-radius: 8px; border: 1px solid transparent; background: transparent; font-size: 13px; cursor: pointer; color: #374151; font-family: 'Inter', sans-serif; }
+.date-btn:hover { color: #1d5bd4; } .date-btn.active { border-color: #c7d2fe; color: #1d5bd4; font-weight: 600; background: #eff4ff; }
+.pill { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; font-size: 13px; cursor: pointer; color: #374151; font-weight: 500; }
+.pill svg { color: #9ca3af; }
+.rd-head { font-size: 22px; font-weight: 700; display:flex; align-items:center; gap:8px; }
+.rd-star-row { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:13px; }
+.rd-check { width:15px; height:15px; accent-color:#1d5bd4; }
+.rd-lbl { width:34px; color:#374151; font-weight:600; }
+.rd-track { flex:1; height:22px; background:#f0f1f5; border-radius:6px; overflow:hidden; }
+.rd-fill { height:100%; display:flex; align-items:center; padding-left:10px; font-size:12px; font-weight:600; }
+.rd-num { width:26px; text-align:right; color:#9ca3af; }
+/* настройки филиалов (таблица + аккордеон) */
+.fil-detail { display:none; }
+.fil-detail.open { display: table-row; }
+.fil-detail > td { background:#fafbff !important; padding: 0; }
+.fil-detail-inner { padding: 18px; display:grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.chan-line { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #eef0f3; }
+.chan-line:last-child { border-bottom: none; }
+.chan-line img { width: 22px; height: 22px; border-radius: 6px; }
+.chan-line .cl-name { font-size: 13px; font-weight: 500; color: #374151; width: 86px; }
+.chan-line .cl-num { font-size: 12px; color: #9ca3af; flex: 1; }
+.dot-s { width: 8px; height: 8px; border-radius: 50%; display:inline-block; margin-right:5px; }
+.dot-s.on { background: #16a34a; } .dot-s.off { background: #dc2626; }
+.link-list { min-height: 20px; }
+.link-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #eef0f3; font-size: 13px; }
+.link-row:last-child { border-bottom: none; }
+.link-ord { width: 20px; height: 20px; border-radius: 6px; background: #eff4ff; color: #1d5bd4; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.link-plat { display:flex; align-items:center; gap:6px; width: 100px; font-weight: 500; color: #374151; }
+.link-plat img { width: 16px; height: 16px; border-radius: 4px; }
+.link-url { flex: 1; color: #9ca3af; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-grip { color: #c0c0c8; cursor: grab; padding-left:8px; }
+.link-del { color:#c0c0c8; cursor:pointer; margin-left:auto; padding:0 4px; font-size:14px; } .link-del:hover { color:#dc2626; }
+.link-plat select { padding:5px 6px; font-size:12px; width:auto; }
+input.link-url { border:1px solid #d1d5db; border-radius:6px; padding:5px 8px; font-size:12px; }
+.link-row.dragging { opacity: .4; } .link-row.drop-hint { box-shadow: inset 0 2px 0 #1d5bd4; }
+.expand-caret { transition: transform .15s; display:inline-block; }
+.fil-row.open .expand-caret { transform: rotate(90deg); }
+/* модалка QR */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(20,22,40,.5); z-index:200; align-items:center; justify-content:center; }
+.modal-bg.open { display:flex; }
+.modal { background:#fff; border-radius:16px; padding:24px; width:440px; max-width:92vw; }
+.modal-title { font-size:17px; font-weight:700; margin-bottom:4px; }
+.modal-sub { font-size:13px; color:#9ca3af; margin-bottom:18px; }
+.qr-box { width:180px; height:180px; margin:0 auto 16px; border:1px solid #e8e9ef; border-radius:12px; display:flex; align-items:center; justify-content:center; }
+.qr-box svg { width:160px; height:160px; }
+.qr-steps { font-size:12px; color:#6b7280; line-height:1.7; margin-bottom:16px; } .qr-steps b { color:#374151; }
+.modal-x { float:right; cursor:pointer; color:#9ca3af; font-size:20px; line-height:1; }
+@media (max-width: 1200px) {
+  .stat-cards { grid-template-columns: repeat(2,1fr); }
+  .wizard { grid-template-columns: 1fr; }
+  .steps { position: static; display: flex; overflow-x: auto; }
+  .grid-2, .flow-grid, .fil-detail-inner { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .content { padding: 14px; }
+  .page-title { font-size: 20px; }
+  .company-select { min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .user-info { display: none; }
+  .topbar-logo { min-width: 0; }
+  .topbar-action:nth-child(n+3) { display: none; }
+  .page-head { flex-direction: column; }
+  .page-head .btn { width: 100%; justify-content: center; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tab { white-space: nowrap; padding: 10px 12px; }
+  .stat-cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-val { font-size: 22px; }
+  .filter-bar { gap: 6px; }
+  .grid-2[style] { grid-template-columns: 1fr !important; }
+  .block, .card, .fil-card { padding: 14px; overflow-x: auto; }
+  table { min-width: 560px; }
+  .steps { gap: 6px; }
+  .step { flex-direction: column; text-align: center; min-width: 92px; padding: 8px; }
+  .step-txt small { display: none; }
+  .flow-branch { grid-template-columns: 1fr; }
+  .opt-grid { grid-template-columns: 1fr 1fr !important; }
+  .cascade { gap: 8px; }
+  .phone-preview { max-width: 100%; }
+  .modal { width: 92vw; }
+  .fil-detail-inner { padding: 12px; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Daily Grow</div>
+  <div class="topbar-divider"></div>
+  <div class="company-select">Сочно точно<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+  <div class="topbar-right">
+    <div class="user-info"><div class="user-name">Денис Турушев</div><div class="user-balance">Баланс: 32 697.83 Р</div></div>
+    <div class="topbar-action">💬</div><div class="topbar-action">❓</div><div class="topbar-action">🔔</div><div class="topbar-action">⚙️</div><div class="topbar-action">🚪</div>
+  </div>
+</div>
+
+<div class="main"><div class="content">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Запрос отзывов</div>
+      <div class="page-sub">Автоматический сбор отзывов у клиентов из CRM через Макс, Telegram, WhatsApp и ВКонтакте с ИИ-обработкой ответов</div>
+    </div>
+    <button class="btn btn-primary" onclick="go('tab-setup')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Новая кампания</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="tab-dashboard" onclick="go('tab-dashboard')">Дашборд</div>
+    <div class="tab" data-tab="tab-campaigns" onclick="go('tab-campaigns')">Кампании <span class="badge">3</span></div>
+    <div class="tab" data-tab="tab-dialogs" onclick="go('tab-dialogs')">Диалоги <span class="badge">12</span></div>
+    <div class="tab" data-tab="tab-connections" onclick="go('tab-connections')">Настройки</div>
+  </div>
+
+  <!-- ═══════════ ДАШБОРД ═══════════ -->
+  <div class="pane active" id="tab-dashboard">
+    <div class="filter-bar">
+      <div class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>30 авг. — 30 сен. 2026</div>
+      <button class="date-btn" onclick="setPeriod('d7',this)">7 дней</button><button class="date-btn active" onclick="setPeriod('d30',this)">30 дней</button><button class="date-btn" onclick="setPeriod('w90',this)">90 дней</button><button class="date-btn" onclick="setPeriod('m180',this)">180 дней</button><button class="date-btn" onclick="setPeriod('m365',this)">1 год</button>
+      <div class="pill">Все филиалы <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="pill">Все каналы <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+    </div>
+    <div class="stat-cards">
+      <div class="stat-card"><div class="stat-name">Всего клиентов</div><div class="stat-val" style="margin-top:8px">80 209 <span class="stat-badge g">↑ 0.24%</span></div><div class="stat-sub">80 014 → 80 209</div></div>
+      <div class="stat-card"><div class="stat-name">Отправлено</div><div class="stat-val" style="margin-top:8px">1 842 <span class="stat-badge b">100%</span></div><div class="stat-sub">за период</div></div>
+      <div class="stat-card"><div class="stat-name">Доставлено</div><div class="stat-val" style="margin-top:8px">1 704 <span class="stat-badge g">92.5%</span></div><div class="stat-sub">Макс 71% · TG 29%</div></div>
+      <div class="stat-card"><div class="stat-name">Ответы</div><div class="stat-val" style="margin-top:8px">988 <span class="stat-badge b">58%</span></div><div class="stat-sub">Конверсия в ответ</div></div>
+      <div class="stat-card"><div class="stat-name">Конверсия в отзыв</div><div class="stat-val" style="margin-top:8px">16.9% <span class="stat-badge g">↑</span></div><div class="stat-sub">312 опубликовано</div></div>
+    </div>
+    <div class="stat-cards">
+      <div class="stat-card"><div class="stat-name">Положительные оценки</div><div class="stat-val" style="margin-top:8px;color:#16a34a">742</div><div class="stat-sub">оценка 5★</div></div>
+      <div class="stat-card"><div class="stat-name">Негативные оценки</div><div class="stat-val" style="margin-top:8px;color:#ef6b6b">64 <span class="stat-badge" style="background:#fdeaea;color:#e06767">≤4★</span></div><div class="stat-sub">перехвачено</div></div>
+      <div class="stat-card"><div class="stat-name">Блокировки</div><div class="stat-val" style="margin-top:8px">2 <span class="stat-badge g">0.1%</span></div><div class="stat-sub">номеров за период</div></div>
+      <div class="stat-card"><div class="stat-name">Переходы по ссылкам</div><div class="stat-val" style="margin-top:8px">448 <span class="stat-badge g">100%</span></div><div class="stat-sub">на карточку</div></div>
+      <div class="stat-card"><div class="stat-name">Перехваченный негатив</div><div class="stat-val" style="margin-top:8px">64 <span class="stat-badge g">100%</span></div><div class="stat-sub">не попало на площадки</div></div>
+    </div>
+    <div class="grid-2" style="margin-top:12px;grid-template-columns:1.5fr 1fr">
+      <div class="card">
+        <div class="card-title" id="chart-title">Отправки по дням</div>
+        <div id="chart-legend" style="display:flex;gap:16px;margin-bottom:12px;font-size:12px;color:#374151"></div>
+        <div style="position:relative">
+          <svg id="bar-chart" viewBox="0 0 620 240" style="width:100%;height:auto"></svg>
+          <div id="chart-tip" style="position:absolute;display:none;pointer-events:none;background:#1a1a2e;color:#fff;font-size:11px;line-height:1.5;padding:8px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);box-shadow:0 4px 12px rgba(0,0,0,.2);z-index:5"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="rd-head">4.6 <svg width="20" height="20" viewBox="0 0 24 24" fill="#f5a623"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></div>
+        <div style="font-size:12px;color:#9ca3af;margin:4px 0 12px">Запросов: 1 842 · Ответов: 988 · Оценок: 806</div>
+        <div class="rd-star-row"><input class="rd-check" type="checkbox" checked><span class="rd-lbl">5★</span><div class="rd-track"><div class="rd-fill" style="width:92%;background:#86e0a3;color:#15803d">92%</div></div><span class="rd-num">742</span></div>
+        <div class="rd-star-row"><input class="rd-check" type="checkbox" checked><span class="rd-lbl">4★</span><div class="rd-track"><div class="rd-fill" style="width:5%;background:#cfe89a;color:#5c7a1e">5%</div></div><span class="rd-num">38</span></div>
+        <div class="rd-star-row"><input class="rd-check" type="checkbox" checked><span class="rd-lbl">3★</span><div class="rd-track"><div class="rd-fill" style="width:2%;background:#fbe28a;color:#a16207">2%</div></div><span class="rd-num">14</span></div>
+        <div class="rd-star-row"><input class="rd-check" type="checkbox" checked><span class="rd-lbl">2★</span><div class="rd-track"><div class="rd-fill" style="width:1%;background:#fac89a;color:#c2410c">1%</div></div><span class="rd-num">7</span></div>
+        <div class="rd-star-row"><input class="rd-check" type="checkbox" checked><span class="rd-lbl">1★</span><div class="rd-track"><div class="rd-fill" style="width:1%;background:#f6b1b1;color:#b91c1c">1%</div></div><span class="rd-num">5</span></div>
+        <div class="tags-title" style="margin:16px 0 8px;display:flex;align-items:center;gap:6px">ТОНАЛЬНОСТЬ <span class="ai-badge">ИИ</span></div>
+        <div class="tone-tiles"><div class="tone-tile pos"><div class="tone-tile-pct">82%</div><div class="tone-tile-lbl">позитив</div></div><div class="tone-tile neu"><div class="tone-tile-pct">1%</div><div class="tone-tile-lbl">нейтраль</div></div><div class="tone-tile neg"><div class="tone-tile-pct">17%</div><div class="tone-tile-lbl">негатив</div></div></div>
+        <div class="tags-title" style="margin:16px 0 10px;display:flex;align-items:center;gap:6px">ПРО ЧТО ПИШУТ · ТЕГИ <span class="ai-badge">ИИ</span></div>
+        <div id="tags-body"></div>
+      </div>
+    </div>
+    <div class="block" style="margin-top:12px">
+      <div class="card-title">Статистика по филиалам</div>
+      <table>
+        <thead><tr><th>Филиал</th><th>Каналы</th><th>Отправлено</th><th>Доставлено</th><th>Ответов</th><th>Конверсия, %</th><th>Оценка 5★</th><th>Блокировок</th></tr></thead>
+        <tbody>
+          <tr style="font-weight:700"><td>Итого за период</td><td></td><td>1 842</td><td>1 704</td><td>988</td><td>58.0</td><td>742</td><td>2</td></tr>
+          <tr><td>Точно-сочно Высоцкого</td><td><span class="ci-row"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"></span></td><td>780</td><td>726</td><td>452</td><td>62.3</td><td>338</td><td>1</td></tr>
+          <tr><td>Точно-сочно Ясная</td><td><span class="ci-row"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"></span></td><td>642</td><td>588</td><td>336</td><td>57.1</td><td>252</td><td>1</td></tr>
+          <tr><td>Столовая Ремарк</td><td><span class="ci-row"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"></span></td><td>420</td><td>390</td><td>200</td><td>51.3</td><td>152</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════ КАМПАНИИ ═══════════ -->
+  <div class="pane" id="tab-campaigns">
+    <div class="block">
+      <div class="block-head"><div class="block-title">Кампании по филиалам</div><button class="btn btn-primary" style="margin-left:auto" onclick="go('tab-setup')">+ Добавить кампанию</button></div>
+      <table>
+        <thead><tr><th>Филиал</th><th>CRM</th><th>Пресет</th><th>Триггер</th><th>Каналы</th><th>Отправлено</th><th>Конверсия</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+          <tr onclick="go('tab-setup')" style="cursor:pointer"><td class="td-name">Точно-сочно Высоцкого</td><td><img class="mi" src="https://raw.githubusercontent.com/webdailygrow/icons/main/amocrm.webp"> AmoCRM</td><td>🍽️ Рестораны</td><td>Сделка «Успешно реализовано»</td><td><span class="ci-row"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"></span></td><td>780</td><td><b style="color:#16a34a">62%</b></td><td><span class="status on">Активна</span></td><td><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span></td></tr>
+          <tr onclick="go('tab-setup')" style="cursor:pointer"><td class="td-name">Точно-сочно Ясная</td><td><img class="mi" src="https://raw.githubusercontent.com/webdailygrow/icons/main/amocrm.webp"> AmoCRM</td><td>🍽️ Рестораны</td><td>Сделка «Успешно реализовано»</td><td><span class="ci-row"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"></span></td><td>642</td><td><b style="color:#16a34a">57%</b></td><td><span class="status on">Активна</span></td><td><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span></td></tr>
+          <tr onclick="go('tab-setup')" style="cursor:pointer"><td class="td-name">Столовая Ремарк</td><td><img class="mi" src="https://raw.githubusercontent.com/webdailygrow/icons/main/iiko.webp"> iiko</td><td>🍽️ Рестораны</td><td>Оплата картой лояльности</td><td><span class="ci-row"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"></span></td><td>120</td><td><b style="color:#d97706">51%</b></td><td><span class="status draft">Черновик</span></td><td><span class="switch" onclick="event.stopPropagation();this.classList.toggle('on')"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════ НАСТРОЙКА (МАСТЕР) ═══════════ -->
+  <div class="pane" id="tab-setup">
+    <div style="margin-bottom:14px"><span style="color:#1d5bd4;cursor:pointer;font-size:13px;font-weight:600" onclick="go('tab-campaigns')">← К кампаниям</span></div>
+    <div class="wizard">
+      <div class="steps">
+        <div class="step active" data-step="s1" onclick="goStep('s1')"><div class="step-num">1</div><div class="step-txt">Филиал и CRM<small>источник сделок</small></div></div>
+        <div class="step" data-step="s2" onclick="goStep('s2')"><div class="step-num">2</div><div class="step-txt">Пресет ниши<small>готовые сценарии</small></div></div>
+        <div class="step" data-step="s4" onclick="goStep('s4')"><div class="step-num">3</div><div class="step-txt">Каналы<small>каскад доставки</small></div></div>
+        <div class="step" data-step="s5" onclick="goStep('s5')"><div class="step-num">4</div><div class="step-txt">Сценарий<small>событие + сообщения</small></div></div>
+        <div class="step" data-step="s6" onclick="goStep('s6')"><div class="step-num">5</div><div class="step-txt">ИИ-обработка<small>логика ответов</small></div></div>
+        <div class="step" data-step="s7" onclick="goStep('s7')"><div class="step-num">6</div><div class="step-txt">Скорость и запуск<small>антибан</small></div></div>
+      </div>
+      <div>
+        <!-- Шаг 1: CRM -->
+        <div class="step-pane active" id="s1">
+          <div class="card">
+            <div class="card-title">Шаг 1. Филиал и CRM-система</div>
+            <label class="field"><span class="field-lbl">Филиал</span>
+              <select><option>Точно-сочно Высоцкого</option><option>Точно-сочно Ясная</option><option>Точно-сочно 8 марта</option><option>Столовая Ремарк</option></select>
+            </label>
+            <span class="field-lbl">CRM-система <span class="field-hint" style="display:inline">— откуда берём событие и данные клиента</span></span>
+            <div class="opt-grid">
+              <div class="opt sel" onclick="pick(this)"><div class="opt-ico"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/amocrm.webp"></div><div class="opt-name">AmoCRM</div><div class="opt-desc">Подключено · 3 воронки</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/bitrix24.webp"></div><div class="opt-name">Битрикс24</div><div class="opt-desc">Подключить по OAuth</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/iiko.webp"></div><div class="opt-name">iiko</div><div class="opt-desc">Подключить по API</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/1cbitrix.webp"></div><div class="opt-name">1С</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">💇</div><div class="opt-name">YCLIENTS</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">🟥</div><div class="opt-name">RetailCRM</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">🟩</div><div class="opt-name">МойСклад</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">🍽️</div><div class="opt-name">Poster</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">🛵</div><div class="opt-name">Frontpad</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">🎁</div><div class="opt-name">БонусПлюс</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">🔧</div><div class="opt-name">RemOnline</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">🍔</div><div class="opt-name">Dooglys</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">💳</div><div class="opt-name">UDS</div><div class="opt-desc">Скоро · заявка</div></div>
+              <div class="opt" onclick="pick(this)"><div class="opt-ico">➕</div><div class="opt-name">Webhook / API</div><div class="opt-desc">Своя интеграция</div></div>
+            </div>
+          </div>
+          <div class="wiz-actions"><span></span><button class="btn btn-primary" onclick="goStep('s2')">Далее →</button></div>
+        </div>
+
+        <!-- Шаг 2: Пресет ниши -->
+        <div class="step-pane" id="s2">
+          <div class="card">
+            <div class="card-title">Шаг 2. Пресет ниши</div>
+            <p class="field-hint" style="margin-bottom:14px">Пресет — это <b>готовый набор из 6 сообщений и логики</b> под вашу сферу: приветствие, ответы на оценки, повторный запрос, скидка за скриншот. После выбора всё подставится в шаг «Сценарий» — останется поправить детали.</p>
+            <div class="opt-grid">
+              <div class="opt sel" onclick="pickPreset(this,'horeca')"><div class="opt-ico">🍽️</div><div class="opt-name">Рестораны и доставка</div><div class="opt-desc">Блюда, скорость, подарок к заказу</div></div>
+              <div class="opt" onclick="pickPreset(this,'beauty')"><div class="opt-ico">💇</div><div class="opt-name">Салоны красоты</div><div class="opt-desc">Мастер, атмосфера, скидка на визит</div></div>
+              <div class="opt" onclick="pickPreset(this,'med')"><div class="opt-ico">🏥</div><div class="opt-name">Медицина и клиники</div><div class="opt-desc">Врач, сервис, мягкие формулировки</div></div>
+              <div class="opt" onclick="pickPreset(this,'retail')"><div class="opt-ico">🛒</div><div class="opt-name">Розница</div><div class="opt-desc">Ассортимент, обслуживание</div></div>
+              <div class="opt" onclick="pickPreset(this,'auto')"><div class="opt-ico">🚗</div><div class="opt-name">Автоуслуги</div><div class="opt-desc">Качество работ, сроки</div></div>
+              <div class="opt" onclick="pickPreset(this,'hotel')"><div class="opt-ico">🏨</div><div class="opt-name">Отели</div><div class="opt-desc">Номер, чистота, ресепшн</div></div>
+              <div class="opt" onclick="pickPreset(this,'turizm_review')"><div class="opt-ico">🧳</div><div class="opt-name">Туризм · Отзыв</div><div class="opt-desc">Отзыв через 2–3 дня после возвращения</div></div>
+              <div class="opt" onclick="pickPreset(this,'turizm_bday')"><div class="opt-ico">🎂</div><div class="opt-name">Туризм · День рождения</div><div class="opt-desc">Поздравление + промокод по дате рождения</div></div>
+              <div class="opt" onclick="pickPreset(this,'turizm_early')"><div class="opt-ico">✈️</div><div class="opt-name">Туризм · Раннее бронирование</div><div class="opt-desc">Через 3–6 мес после возвращения</div></div>
+              <div class="opt" onclick="pickPreset(this,'manual')"><div class="opt-ico">✏️</div><div class="opt-name">Настроить вручную</div><div class="opt-desc">Пустой сценарий с нуля</div></div>
+            </div>
+          </div>
+          <div class="wiz-actions"><button class="btn btn-ghost" onclick="goStep('s1')">← Назад</button><button class="btn btn-primary" onclick="goStep('s4')">Далее →</button></div>
+        </div>
+
+        <!-- Шаг 3: Каналы -->
+        <div class="step-pane" id="s4">
+          <div class="card">
+            <div class="card-title">Шаг 3. Каналы и каскад доставки</div>
+            <div class="chan-layout">
+              <div>
+                <div class="tags-title" style="margin-bottom:10px">ДОСТУПНЫЕ КАНАЛЫ</div>
+                <div id="chan-list"></div>
+              </div>
+              <div>
+                <div class="tags-title" style="margin-bottom:10px">ПОРЯДОК КАСКАДА <span class="field-hint" style="display:inline;text-transform:none;letter-spacing:0">— перетащите ⠿</span></div>
+                <div id="cascade-list" class="casc-list"></div>
+                <div class="note-box" style="margin-top:12px">📲 Пишем в первый канал; если доставка не подтверждена — пробуем следующий по порядку. Один клиент получит запрос только по одному каналу.</div>
+              </div>
+            </div>
+          </div>
+          <div class="wiz-actions"><button class="btn btn-ghost" onclick="goStep('s2')">← Назад</button><button class="btn btn-primary" onclick="goStep('s5')">Далее →</button></div>
+        </div>
+
+        <!-- Шаг 5: Сценарий-конструктор -->
+        <div class="step-pane" id="s5">
+          <div class="card">
+            <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+              <span>Шаг 4. Сценарий</span>
+              <span class="field-hint" id="constructor-preset">Пресет: 🍽️ Рестораны</span>
+            </div>
+            <p class="field-hint" style="margin-bottom:14px">Событие запуска задаётся в узле <b>«Триггер»</b>. Кликните любой узел — редактор откроется справа. «＋» между узлами добавляет шаг.</p>
+            <div class="sc-layout">
+              <div id="constructor" class="flow"></div>
+              <div class="node-editor" id="node-editor"></div>
+            </div>
+          </div>
+          <div class="wiz-actions"><button class="btn btn-ghost" onclick="goStep('s4')">← Назад</button><button class="btn btn-primary" onclick="goStep('s6')">Далее →</button></div>
+        </div>
+
+        <!-- Шаг 6: ИИ -->
+        <div class="step-pane" id="s6">
+          <div class="card">
+            <div class="card-title">Шаг 5. ИИ-обработка ответов <span class="ai-badge">ИИ</span></div>
+            <p style="font-size:13px;color:#6b7280;margin-bottom:16px;line-height:1.5">ИИ сам читает ответ клиента (цифру или свободный текст вроде «всё супер» / «долго ждал»), определяет оценку и тональность и выбирает следующее сообщение — словарь слов не нужен.</p>
+            <div class="logic-row"><span class="logic-cond good">Оценка 5</span><div class="logic-body">Благодарность + <b>ссылка на отзыв</b> (<span class="token">{ReviewLink}</span>) + <b>промокод/подарок</b>.</div></div>
+            <div class="logic-row"><span class="logic-cond bad">Оценка ≤ 4</span><div class="logic-body">Уточняем, что не так, <b>сохраняем в базу</b> и <b>не отправляем ссылку</b> на площадку → перехват негатива.</div></div>
+            <div class="logic-row"><span class="logic-cond wait">Нет ответа</span><div class="logic-body">Через заданное время — один повторный запрос. Без ответа повторно — закрываем диалог.</div></div>
+            <div class="grid-2">
+              <label class="field"><span class="field-lbl">Положительной считается оценка, начиная с</span><select><option>4 (1–3 → негатив)</option><option>5 (1–4 → негатив)</option><option>3</option></select></label>
+              <label class="field"><span class="field-lbl">Шкала оценки</span><select><option>от 1 до 5</option><option>от 1 до 10</option></select></label>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span class="field-lbl">Follow-up через</span><select><option>24 часа</option><option>12 часов</option><option>48 часов</option></select></label>
+              <label class="field"><span class="field-lbl">Скидка за отзыв (по скриншоту)</span><select><option>Включено — ИИ распознаёт скриншот → промокод</option><option>Выключено</option></select></label>
+            </div>
+            <div class="note-box">🔗 <b>{ReviewLink}</b> — переменная. Конкретную ссылку и её ротацию (Яндекс → 2ГИС → Google → база) задаёте в разделе «Настройки» у филиала.</div>
+          </div>
+          <div class="wiz-actions"><button class="btn btn-ghost" onclick="goStep('s5')">← Назад</button><button class="btn btn-primary" onclick="goStep('s7')">Далее →</button></div>
+        </div>
+
+        <!-- Шаг 7: Антибан -->
+        <div class="step-pane" id="s7">
+          <div class="card">
+            <div class="card-title">Шаг 6. Распределение нагрузки (антибан)</div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><span style="font-size:13px;font-weight:500">Использовать интервал между отправками</span></div>
+            <p class="field-hint" style="margin-bottom:16px">Если выключено — отправка до 10 сообщений/сек (риск бана номера).</p>
+            <div class="grid-2">
+              <label class="field"><span class="field-lbl">Мин. интервал, минут</span><input type="number" value="80"></label>
+              <label class="field"><span class="field-lbl">Макс. интервал, минут</span><input type="number" value="160"></label>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span class="field-lbl">Дневной лимит новых чатов на номер</span><input type="number" value="20"></label>
+              <label class="field"><span class="field-lbl">Окно отправки</span><select><option>10:00 – 20:00 (часовой пояс клиента)</option><option>Круглосуточно</option></select></label>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span class="field-lbl">Прогрев нового номера</span><select><option>10 дней (реком.)</option><option>Выключить</option></select></label>
+              <label class="field"><span class="field-lbl">Частотный кап на клиента</span><select><option>Не чаще 1 раза в 7 дней</option><option>Не чаще 1 раза в 14 дней</option><option>Каждое событие</option></select></label>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span class="field-lbl">Повторный запрос отзыва через (дней)</span><input type="number" value="180"><span class="field-hint">По умолчанию 180 (6 месяцев). Тому же клиенту снова запросим отзыв — со следующей площадкой по ротации.</span></label>
+              <label class="field"><span class="field-lbl">Повторные запросы</span><select><option>Включены</option><option>Только один раз</option></select></label>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin:6px 0 4px"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><span style="font-size:13px;font-weight:600">Добавлять команду СТОП (отписка)</span></div>
+            <p class="field-hint" style="margin-bottom:12px">Клиент отвечает «СТОП» → попадает в стоп-лист. Снижает жалобы и риск бана.</p>
+          </div>
+          <div class="wiz-actions"><button class="btn btn-ghost" onclick="goStep('s6')">← Назад</button>
+            <div style="display:flex;gap:8px"><button class="btn btn-outline">Тест-сообщение</button><button class="btn btn-primary" onclick="alert('Кампания сохранена и запущена')">✓ Сохранить и запустить</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ ДИАЛОГИ (мессенджер) ═══════════ -->
+  <div class="pane" id="tab-dialogs">
+    <div class="msgr">
+      <div class="msgr-left">
+        <div class="msgr-left-top">
+          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:10px">✈ Написать первым</button>
+          <div class="msgr-search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Поиск по чатам</div>
+          <div class="msgr-filters"><div class="pill">Все филиалы <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div><div class="pill">Все оценки <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div></div>
+        </div>
+        <div class="msgr-tabs"><span class="msgr-tab active">Все</span><span class="msgr-tab">Новые</span><span class="msgr-tab">Ожидают</span><span class="msgr-tab">Архив</span></div>
+        <div class="msgr-list" id="chat-list"></div>
+      </div>
+      <div class="msgr-right" id="msgr-right"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ НАСТРОЙКИ (филиалы: таблица + аккордеон) ═══════════ -->
+  <div class="pane" id="tab-connections">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="block-title">Филиалы проекта «Сочно точно»</div>
+      <button class="btn btn-primary">+ Добавить филиал</button>
+    </div>
+    <div class="block">
+      <table>
+        <thead><tr><th style="width:24px"></th><th>Филиал</th><th>Номер</th><th>Каналы</th><th>Ссылки</th><th>Статус</th></tr></thead>
+        <tbody>
+          <tr class="fil-row" onclick="toggleFil(this)"><td><span class="expand-caret">▸</span></td><td class="td-name">Точно-сочно Высоцкого</td><td>+7 (906) •••-79-06</td><td><span class="ci-row"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"></span></td><td>3 площадки</td><td><span class="status on">Активен</span></td></tr>
+          <tr class="fil-detail"><td colspan="6"><div class="fil-detail-inner">
+            <div>
+              <div class="tags-title" style="margin-bottom:10px">КАНАЛЫ · 1 ФИЛИАЛ — 1 НОМЕР</div>
+              <div class="chan-line"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><span class="cl-name">Макс</span><span class="cl-num"><span class="dot-s on"></span>+7 906 •• 79-06</span><button class="btn btn-ghost">Отключить</button></div>
+              <div class="chan-line"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><span class="cl-name">Telegram</span><span class="cl-num"><span class="dot-s on"></span>+7 906 •• 79-06</span><button class="btn btn-ghost">Отключить</button></div>
+              <div class="chan-line"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"><span class="cl-name">WhatsApp</span><span class="cl-num"><span class="dot-s on"></span>+7 906 •• 79-06</span><button class="btn btn-ghost">Отключить</button></div>
+              <div class="chan-line"><img class="off" style="width:22px;height:22px;filter:grayscale(1);opacity:.3" src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"><span class="cl-name">ВКонтакте</span><span class="cl-num"><span class="dot-s off"></span>не подключён</span><button class="btn btn-primary" onclick="event.stopPropagation();openQR('ВКонтакте')">Подключить</button></div>
+              <label class="field" style="margin-top:14px"><span class="field-lbl">Название филиала</span><input type="text" value="Точно-сочно Высоцкого"></label>
+              <label class="field"><span class="field-lbl">Адрес (в сообщениях)</span><input type="text" value="г. Екатеринбург, ул. Высоцкого, 12"></label>
+            </div>
+            <div>
+              <div class="tags-title" style="margin-bottom:10px">ССЫЛКИ · РОТАЦИЯ (перетащите ⠿)</div>
+              <div class="link-list">
+                <div class="link-row" draggable="true"><span class="link-ord"></span><span class="link-plat"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp">Яндекс</span><span class="link-url">yandex.ru/…/reviews</span><span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span><span class="link-grip">⠿</span></div>
+                <div class="link-row" draggable="true"><span class="link-ord"></span><span class="link-plat"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp">2ГИС</span><span class="link-url">2gis.ru/firm/…/reviews</span><span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span><span class="link-grip">⠿</span></div>
+                <div class="link-row" draggable="true"><span class="link-ord"></span><span class="link-plat"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/gmaps.webp">Google</span><span class="link-url">g.page/r/…/review</span><span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span><span class="link-grip">⠿</span></div>
+                <div class="link-row" draggable="true"><span class="link-ord"></span><span class="link-plat">🗄️ В базу</span><span class="link-url">сохранить без ссылки</span><span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span><span class="link-grip">⠿</span></div>
+              </div>
+              <button class="btn btn-ghost" style="margin-top:10px" onclick="addPlat(event,this)">+ Добавить площадку</button>
+            </div>
+          </div></td></tr>
+
+          <tr class="fil-row" onclick="toggleFil(this)"><td><span class="expand-caret">▸</span></td><td class="td-name">Точно-сочно Ясная</td><td>+7 (911) •••-79-11</td><td><span class="ci-row"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><img class="ci off" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"><img class="ci" src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"></span></td><td>2 площадки</td><td><span class="status on">Активен</span></td></tr>
+          <tr class="fil-detail"><td colspan="6"><div class="fil-detail-inner">
+            <div>
+              <div class="tags-title" style="margin-bottom:10px">КАНАЛЫ · 1 ФИЛИАЛ — 1 НОМЕР</div>
+              <div class="chan-line"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp"><span class="cl-name">Макс</span><span class="cl-num"><span class="dot-s on"></span>+7 911 •• 79-11</span><button class="btn btn-ghost">Отключить</button></div>
+              <div class="chan-line"><img class="off" style="width:22px;height:22px;filter:grayscale(1);opacity:.3" src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp"><span class="cl-name">Telegram</span><span class="cl-num"><span class="dot-s off"></span>не подключён</span><button class="btn btn-primary" onclick="event.stopPropagation();openQR('Telegram')">Подключить</button></div>
+              <div class="chan-line"><img class="off" style="width:22px;height:22px;filter:grayscale(1);opacity:.3" src="https://raw.githubusercontent.com/webdailygrow/icons/main/whatsapp.webp"><span class="cl-name">WhatsApp</span><span class="cl-num"><span class="dot-s off"></span>не подключён</span><button class="btn btn-primary" onclick="event.stopPropagation();openQR('WhatsApp')">Подключить</button></div>
+              <div class="chan-line"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/vk.webp"><span class="cl-name">ВКонтакте</span><span class="cl-num"><span class="dot-s on"></span>Сообщество «…Ясная»</span><button class="btn btn-ghost">Отключить</button></div>
+            </div>
+            <div>
+              <div class="tags-title" style="margin-bottom:10px">ССЫЛКИ · РОТАЦИЯ (перетащите ⠿)</div>
+              <div class="link-list">
+                <div class="link-row" draggable="true"><span class="link-ord"></span><span class="link-plat"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp">2ГИС</span><span class="link-url">2gis.ru/firm/…/reviews</span><span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span><span class="link-grip">⠿</span></div>
+                <div class="link-row" draggable="true"><span class="link-ord"></span><span class="link-plat"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp">Яндекс</span><span class="link-url">yandex.ru/…/reviews</span><span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span><span class="link-grip">⠿</span></div>
+                <div class="link-row" draggable="true"><span class="link-ord"></span><span class="link-plat">🗄️ В базу</span><span class="link-url">сохранить без ссылки</span><span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span><span class="link-grip">⠿</span></div>
+              </div>
+              <button class="btn btn-ghost" style="margin-top:10px" onclick="addPlat(event,this)">+ Добавить площадку</button>
+            </div>
+          </div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div></div>
+
+<!-- Модалка QR -->
+<div class="modal-bg" id="qr-modal">
+  <div class="modal">
+    <span class="modal-x" onclick="closeQR()">✕</span>
+    <div class="modal-title">Подключение <span id="qr-chan">Макс</span></div>
+    <div class="modal-sub">Отсканируйте QR-код в приложении — аккаунт привяжется к филиалу</div>
+    <div class="qr-box">
+      <svg viewBox="0 0 100 100" shape-rendering="crispEdges"><rect width="100" height="100" fill="#fff"/><g fill="#1a1a2e"><rect x="6" y="6" width="24" height="24"/><rect x="12" y="12" width="12" height="12" fill="#fff"/><rect x="70" y="6" width="24" height="24"/><rect x="76" y="12" width="12" height="12" fill="#fff"/><rect x="6" y="70" width="24" height="24"/><rect x="12" y="76" width="12" height="12" fill="#fff"/><rect x="40" y="10" width="6" height="6"/><rect x="52" y="10" width="6" height="6"/><rect x="40" y="22" width="6" height="6"/><rect x="10" y="40" width="6" height="6"/><rect x="22" y="40" width="6" height="6"/><rect x="40" y="40" width="6" height="6"/><rect x="52" y="46" width="6" height="6"/><rect x="64" y="40" width="6" height="6"/><rect x="76" y="46" width="6" height="6"/><rect x="88" y="40" width="6" height="6"/><rect x="40" y="52" width="6" height="6"/><rect x="58" y="58" width="6" height="6"/><rect x="70" y="64" width="6" height="6"/><rect x="82" y="58" width="6" height="6"/><rect x="40" y="70" width="6" height="6"/><rect x="52" y="76" width="6" height="6"/><rect x="64" y="82" width="6" height="6"/><rect x="76" y="76" width="6" height="6"/><rect x="88" y="82" width="6" height="6"/><rect x="46" y="88" width="6" height="6"/></g></svg>
+    </div>
+    <div class="qr-steps"><b>1.</b> Откройте приложение на телефоне с номером филиала<br><b>2.</b> Настройки → Устройства → Подключить устройство<br><b>3.</b> Наведите камеру на QR-код<br><b>4.</b> Номер привяжется к филиалу</div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="closeQR()">Проверить подключение</button>
+  </div>
+</div>
+
+<script>
+function go(tab){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  const tb=document.querySelector('.tab[data-tab="'+tab+'"]'); if(tb)tb.classList.add('active');
+  else document.querySelector('.tab[data-tab="tab-campaigns"]').classList.add('active');
+  window.scrollTo(0,0);
+}
+function goStep(id){
+  document.querySelectorAll('#tab-setup .step-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const steps=[...document.querySelectorAll('#tab-setup .step')];
+  const idx=steps.findIndex(s=>s.dataset.step===id);
+  steps.forEach((s,i)=>{s.classList.remove('active','done'); if(i<idx)s.classList.add('done'); if(i===idx)s.classList.add('active');});
+  window.scrollTo(0,0);
+}
+function pick(el,multi){ if(!multi) el.parentElement.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel')); el.classList.toggle('sel'); }
+// ── Каналы и каскад (список + drag) ──
+const CHANNELS=[
+  {id:'max',ch:'Макс',ic:'max',sub:'Личный аккаунт',on:true},
+  {id:'tg',ch:'Telegram',ic:'telegram',sub:'Личный аккаунт',on:true},
+  {id:'wa',ch:'WhatsApp',ic:'whatsapp',sub:'Личный аккаунт',on:false},
+  {id:'vk',ch:'ВКонтакте',ic:'vk',sub:'Сообщество',on:false},
+  {id:'tgbot',ch:'Telegram-бот',ic:'telegram',sub:'Резерв · стабильно',on:false},
+  {id:'maxbot',ch:'Макс-бот',ic:'max',sub:'Резерв · без бана',on:false},
+];
+let cascOrder=['max','tg'];
+function chById(id){return CHANNELS.find(c=>c.id===id);}
+function renderChannels(){
+  const list=document.getElementById('chan-list'); if(!list)return;
+  list.innerHTML=CHANNELS.map(c=>'<div class="chan-item'+(c.on?' on':'')+'" onclick="toggleChan(\''+c.id+'\')"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/'+c.ic+'.webp"><div style="flex:1"><div class="cn">'+c.ch+'</div><div class="cs">'+c.sub+'</div></div><span class="switch'+(c.on?' on':'')+'"></span></div>').join('');
+  renderCascade();
+}
+function toggleChan(id){
+  const c=chById(id); c.on=!c.on;
+  if(c.on){ if(!cascOrder.includes(id))cascOrder.push(id); } else { cascOrder=cascOrder.filter(x=>x!==id); }
+  renderChannels();
+}
+function renderCascade(){
+  const el=document.getElementById('cascade-list'); if(!el)return;
+  const on=cascOrder.filter(id=>chById(id).on);
+  if(!on.length){ el.innerHTML='<div class="casc-empty">Включите каналы слева — они появятся здесь</div>'; return; }
+  el.innerHTML=on.map((id,i)=>{const c=chById(id);return '<div class="casc-row" draggable="true" data-id="'+id+'"><span class="co">'+(i+1)+'</span><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/'+c.ic+'.webp"><div style="flex:1"><div class="cn">'+c.ch+'</div><div class="csub">'+(i===0?'первый · сразу':'если не доставлено выше')+'</div></div><span class="grip">⠿</span></div>';}).join('');
+  bindCascDnD(el);
+}
+function bindCascDnD(el){
+  let drag=null;
+  el.querySelectorAll('.casc-row').forEach(r=>{
+    r.addEventListener('dragstart',()=>{drag=r;r.classList.add('dragging');});
+    r.addEventListener('dragend',()=>{r.classList.remove('dragging');el.querySelectorAll('.drop-hint').forEach(x=>x.classList.remove('drop-hint'));drag=null;
+      cascOrder=[...el.querySelectorAll('.casc-row')].map(x=>x.dataset.id).concat(cascOrder.filter(id=>!chById(id).on));
+      renderCascade();});
+  });
+  el.addEventListener('dragover',e=>{e.preventDefault();if(!drag)return;
+    const rows=[...el.querySelectorAll('.casc-row:not(.dragging)')];
+    el.querySelectorAll('.drop-hint').forEach(x=>x.classList.remove('drop-hint'));
+    const after=rows.reduce((c,row)=>{const b=row.getBoundingClientRect();const o=e.clientY-b.top-b.height/2;return(o<0&&o>c.offset)?{offset:o,el:row}:c;},{offset:-Infinity,el:null}).el;
+    if(after==null)el.appendChild(drag);else{el.insertBefore(drag,after);after.classList.add('drop-hint');}
+  });
+}
+function openQR(chan){ document.getElementById('qr-chan').textContent=chan; document.getElementById('qr-modal').classList.add('open'); }
+function closeQR(){ document.getElementById('qr-modal').classList.remove('open'); }
+
+// ── Пресеты: готовые наборы сообщений ──
+const PRESETS = {
+  horeca: { label:'🍽️ Рестораны', steps:[
+    ['trg','Запрос обратной связи','{ClientName}, добрый день! 😊\nСпасибо, что выбрали {OrganizationName}! 🙌\n\n⭐ Оцените ваш заказ от 1 до 5'],
+    ['good','Ответ на 5★','❤️ Огромное спасибо за оценку!\nБудем рады отзыву здесь: 👉 {ReviewLink}\n🎁 Дарим промокод 9703'],
+    ['bad','Ответ на негатив (≤4)','🙏 Спасибо, что поделились. Разберём ситуацию.\n• Что было не так с заказом?\n• Как мы могли бы исправить?'],
+    ['wait','Повторный запрос','🙇 Не хотим беспокоить, но ваше мнение важно.\nОцените нас цифрой от 1 до 5 🙂'],
+    ['good','Позитив на повтор','🌟 Спасибо, это очень приятно!\n🎁 Промокод 9703 — Ролл Сырный Краб XL в подарок'],
+    ['gift','Скидка за скриншот','Оставьте отзыв 👉 {ReviewLink} и пришлите скриншот — вышлем промокод на скидку 25% 🎁'],
+  ]},
+  beauty: { label:'💇 Салоны красоты', steps:[
+    ['trg','Запрос обратной связи','{ClientName}, здравствуйте! 💇\nСпасибо, что доверили нам свой образ в {OrganizationName}!\n\n⭐ Оцените визит от 1 до 5'],
+    ['good','Ответ на 5★','✨ Спасибо за оценку! Нам очень приятно.\nБудем благодарны за отзыв: 👉 {ReviewLink}\n💝 Дарим скидку 15% на следующий визит'],
+    ['bad','Ответ на негатив (≤4)','🙏 Спасибо за честность. Хотим стать лучше.\n• Что вас расстроило?\n• Как исправить ситуацию?'],
+    ['wait','Повторный запрос','🌸 Уделите секунду — оцените ваш визит от 1 до 5 🙂'],
+    ['good','Позитив на повтор','💖 Спасибо, ждём вас снова!\n💝 Скидка 15% на следующую запись'],
+    ['gift','Скидка за скриншот','Оставьте отзыв 👉 {ReviewLink} и пришлите скриншот — подарим скидку 20% 💝'],
+  ]},
+  med: { label:'🏥 Медицина', steps:[
+    ['trg','Запрос обратной связи','{ClientName}, здравствуйте.\nСпасибо, что обратились в {OrganizationName}.\n\nПожалуйста, оцените приём от 1 до 5 — это поможет нам быть лучше.'],
+    ['good','Ответ на 5★','Благодарим за высокую оценку 🙏\nБудем признательны за отзыв: 👉 {ReviewLink}'],
+    ['bad','Ответ на негатив (≤4)','Спасибо, что сообщили. Нам важно разобраться.\n• Что вызвало недовольство?\n• Что мы можем улучшить?'],
+    ['wait','Повторный запрос','Напоминаем о просьбе оценить приём от 1 до 5. Спасибо!'],
+    ['good','Позитив на повтор','Благодарим за доверие и высокую оценку 🙏\nБудем рады отзыву: 👉 {ReviewLink}'],
+    ['gift','Скидка за скриншот','Оставьте отзыв 👉 {ReviewLink} и пришлите скриншот — подарим скидку на повторный приём.'],
+  ]},
+  retail: { label:'🛒 Розница', steps:[
+    ['trg','Запрос обратной связи','{ClientName}, добрый день!\nСпасибо за покупку в {OrganizationName}!\n\n⭐ Оцените обслуживание от 1 до 5'],
+    ['good','Ответ на 5★','Спасибо за оценку! 🛍️\nБудем рады отзыву: 👉 {ReviewLink}\n🎁 Промокод на скидку 10%'],
+    ['bad','Ответ на негатив (≤4)','🙏 Спасибо за отзыв. Хотим исправиться.\n• Что было не так?\n• Как улучшить сервис?'],
+    ['wait','Повторный запрос','Оцените вашу покупку одной цифрой от 1 до 5 🙂'],
+    ['good','Позитив на повтор','Спасибо! Ждём вас снова 🛍️\n🎁 Промокод на скидку 10%'],
+    ['gift','Скидка за скриншот','Оставьте отзыв 👉 {ReviewLink} и пришлите скриншот — вышлем промокод 🎁'],
+  ]},
+  auto: { label:'🚗 Автоуслуги', steps:[
+    ['trg','Запрос обратной связи','{ClientName}, здравствуйте!\nСпасибо, что выбрали {OrganizationName}.\n\n⭐ Оцените качество работ от 1 до 5'],
+    ['good','Ответ на 5★','Спасибо за оценку! 🔧\nБудем благодарны за отзыв: 👉 {ReviewLink}\n🎁 Скидка на следующее ТО'],
+    ['bad','Ответ на негатив (≤4)','🙏 Спасибо, что сообщили. Разберёмся.\n• Что вас не устроило?\n• Как исправить?'],
+    ['wait','Повторный запрос','Оцените, пожалуйста, наши работы от 1 до 5 🙂'],
+    ['good','Позитив на повтор','Спасибо! Будем рады видеть вас снова 🔧\n🎁 Скидка на следующее ТО'],
+    ['gift','Скидка за скриншот','Оставьте отзыв 👉 {ReviewLink} и пришлите скриншот — подарим скидку 🎁'],
+  ]},
+  hotel: { label:'🏨 Отели', steps:[
+    ['trg','Запрос обратной связи','{ClientName}, здравствуйте!\nСпасибо, что выбрали {OrganizationName}!\n\n⭐ Оцените ваше проживание от 1 до 5'],
+    ['good','Ответ на 5★','Спасибо за оценку! 🏨\nБудем рады отзыву: 👉 {ReviewLink}\n🎁 Скидка на следующее бронирование'],
+    ['bad','Ответ на негатив (≤4)','🙏 Спасибо за отзыв. Нам важно стать лучше.\n• Что вас разочаровало?\n• Как исправить?'],
+    ['wait','Повторный запрос','Оцените, пожалуйста, проживание от 1 до 5 🙂'],
+    ['good','Позитив на повтор','Спасибо! Ждём вас снова 🏨\n🎁 Скидка на следующее бронирование'],
+    ['gift','Скидка за скриншот','Оставьте отзыв 👉 {ReviewLink} и пришлите скриншот — подарим скидку 🎁'],
+  ]},
+  turizm_review: { label:'🧳 Туризм · Отзыв', kind:'review', trig:{sub:'Дата возвращения (tour_end_date)',raw:'Тур завершён + 2–3 дня'}, steps:[
+    ['trg','Запрос обратной связи','{ClientName}, здравствуйте! ✈️\nКак прошёл ваш отдых? Спасибо, что путешествуете с {OrganizationName}!\n\n⭐ Оцените поездку от 1 до 5'],
+    ['good','Ответ на 5★','❤️ Спасибо, рады, что всё понравилось!\nБудем благодарны за отзыв: 👉 {ReviewLink}\n🎁 Дарим промокод на следующий тур'],
+    ['bad','Ответ на негатив (≤4)','🙏 Спасибо, что поделились. Нам важно стать лучше.\n• Что можно было улучшить в поездке?\n• Как мы могли бы помочь?'],
+    ['wait','Повторный запрос','🙇 Уделите минуту — оцените ваш отдых от 1 до 5 🙂'],
+    ['good','Позитив на повтор','🌟 Спасибо! Будем рады снова видеть вас в путешествии ✈️\n🎁 Промокод на следующий тур'],
+    ['gift','Скидка за скриншот','Оставьте отзыв 👉 {ReviewLink} и пришлите скриншот — вышлем промокод на скидку 🎁'],
+  ]},
+  turizm_bday: { label:'🎂 Туризм · День рождения', kind:'simple', wait:'3 дня', trig:{sub:'Дата рождения (dr)',raw:'День рождения туриста'}, steps:[
+    ['trg','Поздравление','{ClientName}, с Днём рождения! 🎉\n{OrganizationName} желает ярких впечатлений и лёгких дорог ✈️\n🎁 Ваш подарок — промокод на скидку к следующему туру'],
+    ['wait','Напоминание о подарке','🎁 Напоминаем: ваш именинный промокод активен. Подобрать тур со скидкой? Ответьте — поможем 🙂'],
+  ]},
+  turizm_early: { label:'✈️ Туризм · Раннее бронирование', kind:'simple', wait:'5 дней', trig:{sub:'Дата возвращения + 3–6 мес',raw:'Через 3–6 месяцев после возвращения'}, steps:[
+    ['trg','Предложение раннего бронирования','{ClientName}, здравствуйте! ✈️\nСоскучились по морю? Открыто раннее бронирование на новый сезон — лучшие отели и цены ниже.\n🎁 Спецпредложение для постоянных туристов {OrganizationName}'],
+    ['wait','Повторное касание','Напоминаем про раннее бронирование — мест по акции немного 🙂 Ответьте «да», и мы подберём варианты под ваш бюджет.'],
+  ]},
+  manual: { label:'✏️ Вручную', steps:[
+    ['trg','Запрос обратной связи','{ClientName}, здравствуйте! Оцените нас от 1 до 5 🙂'],
+    ['good','Ответ на 5★','Спасибо! Будем рады отзыву: 👉 {ReviewLink}'],
+    ['bad','Ответ на негатив (≤4)','Спасибо за отзыв. Что мы можем улучшить?'],
+    ['wait','Повторный запрос','Напоминаем: оцените нас от 1 до 5 🙂'],
+    ['good','Позитив на повтор','Спасибо! 👉 {ReviewLink}'],
+    ['gift','Скидка за скриншот','Пришлите скриншот отзыва — вышлем промокод 🎁'],
+  ]},
+};
+let curPreset='horeca';
+const ICO={trigger:'⚡',message:'💬',condition:'⑃',delay:'⏱',action:'✓',ai:'🧠'};
+function tok(v){return v.replace(/{ClientName}/g,'<span class="token">@Имя</span>').replace(/{OrganizationName}/g,'<span class="token">@Организация</span>').replace(/{ReviewLink}/g,'<span class="token">@Ссылка</span>');}
+function esc(v){return v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+function pickPreset(el,key){
+  el.parentElement.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+  curPreset=key;
+  renderConstructor();
+}
+
+// узел flow
+function nodeHTML(type,title,sub,body,deletable){
+  return '<div class="flow-node n-'+type+'" data-type="'+type+'" data-title="'+esc(title)+'" data-raw="'+(body!=null?esc(body):'')+'" data-hasbody="'+(body!=null?1:0)+'" onclick="selectNode(event,this)">'+
+    '<div class="flow-node-top"><span class="flow-node-ico">'+ICO[type]+'</span>'+
+    '<div><div class="flow-node-title">'+title+'</div>'+(sub?'<div class="flow-node-sub">'+sub+'</div>':'')+'</div>'+
+    (deletable?'<span class="flow-node-del" onclick="delNode(event,this)" title="Удалить">✕</span>':'')+'</div>'+
+    (body!=null?'<div class="flow-node-body">'+tok(body)+'</div>':'')+'</div>';
+}
+let selNode=null;
+const NTYPE={trigger:'Триггер срабатывания',message:'Сообщение',condition:'Условие (оценка)',delay:'Ожидание',action:'Действие',ai:'Обработка ИИ'};
+function selectNode(e,el){
+  if(e&&e.stopPropagation)e.stopPropagation();
+  if(e&&e.target&&e.target.classList&&e.target.classList.contains('flow-node-del'))return;
+  document.querySelectorAll('.flow-node.sel').forEach(n=>n.classList.remove('sel'));
+  el.classList.add('sel'); selNode=el; buildEditor(el);
+}
+function insertVar(v){ if(!selNode)return; const ta=document.getElementById('ne-body'); if(!ta)return; ta.value+=v; ta.dispatchEvent(new Event('input')); ta.focus(); }
+function critChange(v){
+  const box=document.getElementById('ne-crit-val'); if(!box)return;
+  box.style.display='';
+  if(v==='Оценке клиента'){
+    box.innerHTML='<span class="field-lbl">Условие оценки</span><div style="display:flex;gap:8px"><select style="flex:1"><option>≥ больше или равно</option><option>≤ меньше или равно</option><option>= равно</option><option>&lt; меньше</option><option>&gt; больше</option></select><input type="number" min="1" step="1" value="5" style="flex:1"></div><span class="field-hint">Введите любое число по вашей шкале (1–5, 1–10 и т.д.)</span>';
+  } else if(v==='Тональности ответа (ИИ)'){
+    box.innerHTML='<span class="field-lbl">Тональность</span><select><option>Позитив</option><option>Нейтраль</option><option>Негатив</option></select>';
+  } else if(v==='Каналу доставки'){
+    box.innerHTML='<span class="field-lbl">Канал</span><select><option>Макс</option><option>Telegram</option><option>WhatsApp</option><option>ВКонтакте</option></select>';
+  } else { box.style.display='none'; box.innerHTML=''; }
+}
+function buildEditor(el){
+  const ed=document.getElementById('node-editor'), type=el.dataset.type, hasbody=el.dataset.hasbody==='1';
+  let h='<div class="ne-h"><span class="flow-node-ico n-'+type+'" style="background:#eef1f7">'+ICO[type]+'</span>'+NTYPE[type]+'</div>';
+  h+='<label class="field"><span class="field-lbl">Название шага</span><input id="ne-title" value="'+el.dataset.title+'"></label>';
+  if(type==='trigger'){
+    h+='<label class="field"><span class="field-lbl">Событие-триггер</span><select><option>Сделка «Успешно реализовано»</option><option>Заказ «Доставлен»</option><option>Оплата картой лояльности</option><option>Тег на сделке</option><option>Дата возвращения из тура (tour_end_date)</option><option>День рождения туриста (dr)</option></select></label>';
+    h+='<label class="field"><span class="field-lbl">Фильтр: сумма сделки</span><select><option>≥ 1000 ₽</option><option>Любая</option></select></label>';
+    h+='<label class="field"><span class="field-lbl">Задержка перед запросом</span><select><option>Через 2 часа</option><option>Сразу</option><option>Через 1 день</option></select></label>';
+  } else if(type==='delay'){
+    h+='<label class="field"><span class="field-lbl">Ждать</span><div style="display:flex;gap:8px"><input id="ne-delay-n" type="number" min="1" value="24" style="flex:1"><select id="ne-delay-u" style="flex:1"><option>час.</option><option>мин.</option><option>дней</option></select></div></label>';
+  } else if(type==='ai'){
+    h+='<label class="field"><span class="field-lbl">Что определяет ИИ</span><select><option>Оценку + тональность</option><option>Только оценку (1–5)</option><option>Категорию обращения (теги)</option></select></label>';
+    h+='<div class="note-box" style="margin-top:0">ИИ читает свободный ответ клиента и передаёт результат в следующее условие. Словарь слов не нужен.</div>';
+  } else if(type==='condition'){
+    h+='<label class="field"><span class="field-lbl">Ветвление по</span><select id="ne-crit" onchange="critChange(this.value)"><option>Оценке клиента</option><option>Тональности ответа (ИИ)</option><option>Каналу доставки</option><option>Ответил ли клиент</option></select></label>';
+    h+='<div class="field" id="ne-crit-val"></div>';
+    const hs=selNode.querySelectorAll('.flow-branch-h');
+    h+='<label class="field"><span class="field-lbl">Ветка «Да / То»</span><input id="ne-b-good" value="'+(hs[0]?esc(hs[0].textContent):'Да')+'" oninput="if(selNode.querySelectorAll(\'.flow-branch-h\')[0])selNode.querySelectorAll(\'.flow-branch-h\')[0].textContent=this.value"></label>';
+    h+='<label class="field"><span class="field-lbl">Ветка «Нет / Иначе»</span><input id="ne-b-bad" value="'+(hs[1]?esc(hs[1].textContent):'Нет')+'" oninput="if(selNode.querySelectorAll(\'.flow-branch-h\')[1])selNode.querySelectorAll(\'.flow-branch-h\')[1].textContent=this.value"></label>';
+    h+='<div class="note-box" style="margin-top:0">В каждую ветку можно добавить сообщения, задержки, действия и <b>вложенные условия</b> через «＋ шаг». Порог и шкала оценки — на шаге «ИИ-обработка».</div>';
+  }
+  if(hasbody){
+    h+='<label class="field"><span class="field-lbl">Текст сообщения</span><textarea id="ne-body" style="min-height:150px">'+el.dataset.raw+'</textarea></label>';
+    h+='<div class="var-chips"><span class="var-chip" onclick="insertVar(\'{ClientName}\')">@Имя</span><span class="var-chip" onclick="insertVar(\'{OrganizationName}\')">@Организация</span><span class="var-chip" onclick="insertVar(\'{ReviewLink}\')">@Ссылка</span></div>';
+    h+='<div class="field-lbl" style="margin:14px 0 6px">Превью</div><div class="phone-preview"><div class="bubble '+(type==='action'||el.querySelector('.flow-node-body')?'':'')+'" id="ne-prev"></div></div>';
+  }
+  h+='<div style="display:flex;gap:8px;margin-top:16px"><button class="btn btn-primary" style="flex:1;justify-content:center" onclick="saveNode()">Сохранить</button><button class="btn btn-ghost" onclick="closeEditor()">Отмена</button></div>';
+  ed.innerHTML=h;
+  const ti=document.getElementById('ne-title'); if(ti)ti.oninput=()=>{selNode.dataset.title=ti.value;selNode.querySelector('.flow-node-title').textContent=ti.value;};
+  const ta=document.getElementById('ne-body');
+  if(ta){ const prev=document.getElementById('ne-prev'); const upd=()=>{selNode.dataset.raw=ta.value;selNode.querySelector('.flow-node-body').innerHTML=tok(ta.value);prev.innerHTML=tok(ta.value);}; ta.oninput=upd; upd(); }
+  const dn=document.getElementById('ne-delay-n'), du=document.getElementById('ne-delay-u');
+  if(dn&&du){ const upd=()=>{const sub=selNode.querySelector('.flow-node-sub'); if(sub)sub.textContent=dn.value+' '+du.value;}; dn.oninput=upd; du.onchange=upd; }
+  const cr=document.getElementById('ne-crit'); if(cr)critChange(cr.value);
+}
+function saveNode(){ const ed=document.getElementById('node-editor'); const b=ed.querySelector('.btn-primary'); if(b){const t=b.textContent;b.textContent='✓ Сохранено';b.disabled=true;setTimeout(()=>{b.textContent=t;b.disabled=false;},1200);} }
+function closeEditor(){ document.querySelectorAll('.flow-node.sel').forEach(n=>n.classList.remove('sel')); selNode=null; const ed=document.getElementById('node-editor'); if(ed)ed.innerHTML='<div class="ne-empty">👈 Кликните узел, чтобы отредактировать его здесь</div>'; }
+function delNode(e,el){ e.stopPropagation();
+  const node=el.closest('.flow-node');
+  if(selNode===node){ selNode=null; const ed=document.getElementById('node-editor'); if(ed)ed.innerHTML='<div class="ne-empty">👈 Кликните узел, чтобы отредактировать его здесь</div>'; }
+  if(node.closest('.flow-branch-col')){ node.remove(); return; }          // шаг внутри ветки — удаляем только его
+  const wrap=node.closest('.flow-unit'); if(wrap)wrap.remove(); else node.remove(); // шаг верхнего уровня — удаляем весь блок
+  refreshConns(document.getElementById('constructor'));
+}
+
+function unit(inner){ return '<div class="flow-unit">'+inner+'</div>'; }
+function connHTML(){ return '<div class="flow-conn-wrap" style="display:flex;flex-direction:column;align-items:center"><div class="flow-conn"></div><button class="flow-add" onclick="addHere(this)" title="Добавить шаг">＋</button><div class="flow-conn"></div></div>'; }
+
+function renderConstructor(){
+  const c=document.getElementById('constructor');
+  const P=PRESETS[curPreset], m=P.steps;
+  document.getElementById('constructor-preset').textContent='Пресет: '+P.label;
+  const trigSub=P.trig?P.trig.sub:'Событие CRM';
+  const trigRaw=P.trig?P.trig.raw:'Сделка «Успешно реализовано»';
+  let h='';
+  h+=unit(nodeHTML('trigger','Триггер срабатывания',trigSub,trigRaw,false));
+  if(P.kind==='simple'){
+    // Линейный сценарий: поздравление / предложение → ожидание → повторное касание
+    h+=unit(nodeHTML('message',m[0][1],null,m[0][2],true));
+    h+=unit(nodeHTML('delay','Подождать',(P.wait||'3 дня')+' — если нет ответа',null,true));
+    h+=unit(nodeHTML('message',m[1][1],null,m[1][2],true));
+    c.innerHTML=h;
+    refreshConns(c);
+    const ed0=document.getElementById('node-editor'); if(ed0)ed0.innerHTML='<div class="ne-empty">👈 Кликните узел, чтобы отредактировать его здесь</div>';
+    selNode=null;
+    return;
+  }
+  h+=unit(nodeHTML('delay','Подождать','2 часа после закрытия сделки',null,true));
+  h+=unit(nodeHTML('message','Запрос обратной связи',null,m[0][2],true));
+  // условие с ветвлением
+  h+='<div class="flow-unit"><div class="flow-node n-condition" data-type="condition" data-title="Если / То / Иначе — оценка клиента" data-hasbody="0" onclick="selectNode(event,this)"><div class="flow-node-top"><span class="flow-node-ico">⑃</span><div><div class="flow-node-title">Если / То / Иначе — оценка клиента</div><div class="flow-node-sub">ИИ определяет оценку и тональность</div></div><span class="flow-node-del" onclick="delNode(event,this)" title="Удалить">✕</span></div>'+
+    '<div class="flow-branch" style="margin-top:12px">'+
+      '<div class="flow-branch-col"><span class="flow-branch-h good">✅ 5★ — позитив</span>'+
+        nodeHTML('message','Благодарность + ссылка + подарок',null,m[1][2],true)+
+        nodeHTML('action','Скидка за скриншот','ИИ распознаёт скриншот → промокод',m[5][2],true)+
+        '<button class="flow-add" style="border-radius:8px;width:auto;padding:4px 12px;margin-top:4px" onclick="addInCol(event,this)">＋ шаг</button>'+
+      '</div>'+
+      '<div class="flow-branch-col"><span class="flow-branch-h bad">⚠️ ≤4 — негатив</span>'+
+        nodeHTML('message','Уточнить причину',null,m[2][2],true)+
+        nodeHTML('action','Сохранить в базу','Перехват — ссылка не отправляется',null,true)+
+        '<button class="flow-add" style="border-radius:8px;width:auto;padding:4px 12px;margin-top:4px" onclick="addInCol(event,this)">＋ шаг</button>'+
+      '</div>'+
+    '</div></div></div>';
+  h+=unit(nodeHTML('delay','Подождать','24 часа — если клиент не ответил',null,true));
+  h+=unit(nodeHTML('message','Повторный запрос',null,m[3][2],true));
+  c.innerHTML=h;
+  refreshConns(c);
+  const ed=document.getElementById('node-editor'); if(ed)ed.innerHTML='<div class="ne-empty">👈 Кликните узел, чтобы отредактировать его здесь</div>';
+  selNode=null;
+}
+function refreshConns(c){
+  c.querySelectorAll(':scope > .flow-conn-wrap').forEach(x=>x.remove());
+  const units=[...c.querySelectorAll(':scope > .flow-unit')];
+  units.forEach((u,i)=>{ if(i>0) c.insertBefore(htmlToEl(connHTML()),u); });
+}
+function htmlToEl(s){ const d=document.createElement('div'); d.innerHTML=s; return d.firstChild; }
+function branchColHTML(cls,label,nodesStr){ return '<div class="flow-branch-col"><span class="flow-branch-h '+cls+'">'+label+'</span>'+nodesStr+'<button class="flow-add" style="border-radius:8px;width:auto;padding:4px 12px;margin-top:4px" onclick="addInCol(event,this)">＋ шаг</button></div>'; }
+function conditionBlockHTML(){
+  return '<div class="flow-node n-condition" data-type="condition" data-title="Если / То / Иначе" data-hasbody="0" onclick="selectNode(event,this)">'+
+    '<div class="flow-node-top"><span class="flow-node-ico">⑃</span><div><div class="flow-node-title">Если / То / Иначе</div><div class="flow-node-sub">вложенное условие</div></div><span class="flow-node-del" onclick="delNode(event,this)">✕</span></div>'+
+    '<div class="flow-branch" style="margin-top:12px">'+
+      branchColHTML('good','✅ Да (То)',nodeHTML('message','Сообщение',null,'{ClientName}, …',true))+
+      branchColHTML('bad','⛔ Нет (Иначе)',nodeHTML('message','Сообщение',null,'{ClientName}, …',true))+
+    '</div></div>';
+}
+function newNode(type){
+  if(type==='message')return nodeHTML('message','Новое сообщение',null,'{ClientName}, …',true);
+  if(type==='delay')return nodeHTML('delay','Подождать','1 час.',null,true);
+  if(type==='action')return nodeHTML('action','Новое действие','что делает',null,true);
+  if(type==='ai')return nodeHTML('ai','Обработка ИИ','определить оценку и тональность',null,true);
+  if(type==='condition')return conditionBlockHTML();
+}
+function toggleMenu(btn,mode){
+  const ex=btn.parentElement.querySelector(':scope > .type-menu'); if(ex){ex.remove();return;}
+  document.querySelectorAll('.type-menu').forEach(m=>m.remove());
+  const menu=htmlToEl('<div class="type-menu flow-menu" data-mode="'+mode+'"><button onclick="insNode(event,this,\'message\')">💬 Сообщение</button><button onclick="insNode(event,this,\'delay\')">⏱ Ожидание</button><button onclick="insNode(event,this,\'condition\')">⑃ Условие</button><button onclick="insNode(event,this,\'ai\')">🧠 Обработка ИИ</button><button onclick="insNode(event,this,\'action\')">✓ Действие</button></div>');
+  btn.after(menu);
+}
+function addHere(btn){ toggleMenu(btn,'line'); }
+function addInCol(e,btn){ e.stopPropagation(); toggleMenu(btn,'col'); }
+function insNode(e,mb,type){ e.stopPropagation();
+  const menu=mb.closest('.type-menu'), mode=menu.dataset.mode, btn=menu.previousElementSibling;
+  if(mode==='line'){ const wrap=btn.closest('.flow-conn-wrap'); const u=htmlToEl(unit(newNode(type))); wrap.after(u); menu.remove(); refreshConns(document.getElementById('constructor')); }
+  else { const n=htmlToEl(newNode(type)); btn.before(n); menu.remove(); }
+}
+
+// ── Аккордеон филиалов ──
+function toggleFil(row){
+  row.classList.toggle('open');
+  const det=row.nextElementSibling;
+  if(det&&det.classList.contains('fil-detail')){ det.classList.toggle('open'); initDnD(); }
+}
+
+// ── Площадки ротации: добавить / удалить ──
+const PLATS={'Яндекс':'ymaps','2ГИС':'2gis','Google':'gmaps','ВКонтакте':'vk','В базу':''};
+function addPlat(e,btn){ e.stopPropagation();
+  const list=btn.parentElement.querySelector('.link-list'); if(!list)return;
+  const row=document.createElement('div'); row.className='link-row'; row.draggable=true;
+  row.innerHTML='<span class="link-ord"></span>'+
+    '<span class="link-plat"><select onclick="event.stopPropagation()">'+Object.keys(PLATS).map(p=>'<option>'+p+'</option>').join('')+'</select></span>'+
+    '<input class="link-url" onclick="event.stopPropagation()" placeholder="ссылка на отзывы">'+
+    '<span class="link-del" onclick="event.stopPropagation();delPlat(this)" title="Удалить">✕</span>'+
+    '<span class="link-grip">⠿</span>';
+  list.appendChild(row); renumber(list);
+}
+function delPlat(el){ const row=el.closest('.link-row'); const list=row.parentElement; row.remove(); renumber(list); }
+// ── Drag-and-drop ротации ──
+function renumber(list){ [...list.querySelectorAll('.link-row')].forEach((r,i)=>{ r.querySelector('.link-ord').textContent=i+1; }); }
+function getAfter(list,y){
+  const rows=[...list.querySelectorAll('.link-row:not(.dragging)')];
+  return rows.reduce((c,row)=>{const b=row.getBoundingClientRect();const o=y-b.top-b.height/2;return (o<0&&o>c.offset)?{offset:o,el:row}:c;},{offset:-Infinity,el:null}).el;
+}
+function initDnD(){
+  document.querySelectorAll('.link-list').forEach(list=>{
+    if(list.dataset.dnd)return; list.dataset.dnd='1'; renumber(list);
+    let dragEl=null;
+    list.addEventListener('dragstart',e=>{const r=e.target.closest('.link-row');if(!r)return;dragEl=r;r.classList.add('dragging');});
+    list.addEventListener('dragend',()=>{if(dragEl)dragEl.classList.remove('dragging');list.querySelectorAll('.drop-hint').forEach(r=>r.classList.remove('drop-hint'));dragEl=null;renumber(list);});
+    list.addEventListener('dragover',e=>{e.preventDefault();const a=getAfter(list,e.clientY);list.querySelectorAll('.drop-hint').forEach(r=>r.classList.remove('drop-hint'));if(!dragEl)return;if(a==null)list.appendChild(dragEl);else{list.insertBefore(dragEl,a);a.classList.add('drop-hint');}renumber(list);});
+  });
+}
+
+const SERIES_META=[{key:'sent',name:'Отправлено',color:'#60a5fa'},{key:'deliv',name:'Доставлено',color:'#f87171'},{key:'answ',name:'Отвечено',color:'#fbbf24'}];
+// генератор синтетических данных
+function gen(n,base,amp){const a=[];for(let i=0;i<n;i++){a.push(Math.round(base+amp*(0.5+0.5*Math.sin(i/n*6.28))+ (i%3)*amp*0.1));}return a;}
+function lbls(n,step,unit){const a=[];for(let i=0;i<n;i++)a.push(((i*step)||'')+ '');return a;}
+const PERIODS={
+  d7:{title:'Отправки по дням',labels:['24.09','25.09','26.09','27.09','28.09','29.09','30.09'],max:60,
+    sent:[28,34,26,42,38,48,44],deliv:[25,31,24,39,35,44,41],answ:[15,19,14,24,21,27,25]},
+  d30:{title:'Отправки по дням',max:80,
+    labels:Array.from({length:30},(_,i)=>((i+1))+'.09'),
+    sent:gen(30,40,30),deliv:gen(30,36,28),answ:gen(30,22,16)},
+  w90:{title:'Отправки по неделям',max:200,
+    labels:['нед 1','нед 2','нед 3','нед 4','нед 5','нед 6','нед 7','нед 8','нед 9','нед 10','нед 11','нед 12','нед 13'],
+    sent:gen(13,130,60),deliv:gen(13,118,56),answ:gen(13,70,34)},
+  m180:{title:'Отправки по месяцам',max:900,labels:['апр','май','июн','июл','авг','сен'],
+    sent:[520,610,580,700,760,820],deliv:[480,560,540,650,700,760],answ:[290,340,320,400,450,490]},
+  m365:{title:'Отправки по месяцам',max:900,labels:['окт','ноя','дек','янв','фев','мар','апр','май','июн','июл','авг','сен'],
+    sent:[300,340,380,360,410,470,520,610,580,700,760,820],deliv:[270,310,350,330,380,440,480,560,540,650,700,760],answ:[160,190,210,200,240,280,290,340,320,400,450,490]},
+};
+const CHART={W:620,H:240,padL:34,padB:34,padT:10,max:180,weeks:[],series:[]};
+let chartHidden=(()=>{try{return JSON.parse(localStorage.getItem('dg_chart_hidden')||'[]');}catch(e){return [];}})();
+function setPeriod(key,btn){
+  document.querySelectorAll('.date-btn').forEach(x=>x.classList.remove('active')); if(btn)btn.classList.add('active');
+  const p=PERIODS[key]||PERIODS.d30;
+  CHART.max=p.max; CHART.weeks=p.labels;
+  CHART.series=SERIES_META.map(m=>({name:m.name,color:m.color,key:m.key,data:p[m.key]}));
+  const t=document.getElementById('chart-title'); if(t)t.textContent=p.title;
+  buildBarChart();
+}
+function renderLegend(){
+  const el=document.getElementById('chart-legend'); if(!el)return;
+  el.innerHTML=SERIES_META.map(m=>{const off=chartHidden.includes(m.name);return '<span class="leg" onclick="toggleSeries(\''+m.name+'\')" style="cursor:pointer;display:flex;align-items:center;gap:5px;opacity:'+(off?'.4':'1')+'"><span style="display:inline-block;width:10px;height:10px;background:'+m.color+';border-radius:2px"></span>'+m.name+'</span>';}).join('');
+}
+function toggleSeries(name){
+  if(chartHidden.includes(name))chartHidden=chartHidden.filter(x=>x!==name); else chartHidden.push(name);
+  try{localStorage.setItem('dg_chart_hidden',JSON.stringify(chartHidden));}catch(e){}
+  renderLegend(); buildBarChart();
+}
+function chartX(i){const n=CHART.weeks.length;return CHART.padL+((CHART.W-CHART.padL-20)*i/(n-1));}
+function chartY(v){const plotH=CHART.H-CHART.padB-CHART.padT;return CHART.padT+plotH*(1-v/CHART.max);}
+// сглаженный путь (Catmull-Rom → Bézier)
+function smoothPath(data){
+  const p=data.map((v,i)=>[chartX(i),chartY(v)]);
+  if(p.length<2)return '';
+  let d='M'+p[0][0]+','+p[0][1];
+  for(let i=0;i<p.length-1;i++){
+    const p0=p[i-1]||p[i], p1=p[i], p2=p[i+1], p3=p[i+2]||p2;
+    const c1x=p1[0]+(p2[0]-p0[0])/6, c1y=p1[1]+(p2[1]-p0[1])/6;
+    const c2x=p2[0]-(p3[0]-p1[0])/6, c2y=p2[1]-(p3[1]-p1[1])/6;
+    d+=' C'+c1x+','+c1y+' '+c2x+','+c2y+' '+p2[0]+','+p2[1];
+  }
+  return d;
+}
+function vis(s){return !chartHidden.includes(s.name);}
+function buildBarChart(){
+  const svg=document.getElementById('bar-chart'); if(!svg)return;
+  const n=CHART.weeks.length; let html='';
+  const step=CHART.max/4;
+  for(let g=0;g<=4;g++){const v=Math.round(step*g),y=chartY(v);html+=`<line x1="${CHART.padL}" y1="${y}" x2="${CHART.W-10}" y2="${y}" stroke="#eef0f3"/><text x="${CHART.padL-6}" y="${y+3}" text-anchor="end" font-size="10" fill="#c0c0c8">${v}</text>`;}
+  const lblEvery=n>14?Math.ceil(n/8):1;
+  CHART.weeks.forEach((w,i)=>{ if(i%lblEvery===0||i===n-1) html+=`<text x="${chartX(i)}" y="${CHART.H-8}" text-anchor="middle" font-size="9" fill="#9ca3af">${w}</text>`;});
+  CHART.series.filter(vis).forEach(s=>{ html+=`<path d="${smoothPath(s.data)}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`; });
+  html+=`<line id="ch-vline" x1="0" y1="${CHART.padT}" x2="0" y2="${CHART.H-CHART.padB}" stroke="#c7d2fe" stroke-dasharray="3 3" style="display:none"/>`;
+  if(n<=31) CHART.series.filter(vis).forEach(s=>{ s.data.forEach((v,i)=>{html+=`<circle class="ch-dot" data-i="${i}" cx="${chartX(i)}" cy="${chartY(v)}" r="${n>14?2:3}" fill="#fff" stroke="${s.color}" stroke-width="2"/>`;}); });
+  svg.innerHTML=html;
+  svg.onmousemove=e=>{
+    const r=svg.getBoundingClientRect(), sx=(e.clientX-r.left)/r.width*CHART.W;
+    let i=Math.round((sx-CHART.padL)/((CHART.W-CHART.padL-20)/(n-1)));
+    i=Math.max(0,Math.min(n-1,i));
+    const tip=document.getElementById('chart-tip'), vl=document.getElementById('ch-vline');
+    vl.setAttribute('x1',chartX(i)); vl.setAttribute('x2',chartX(i)); vl.style.display='';
+    document.querySelectorAll('.ch-dot').forEach(d=>d.setAttribute('r',d.dataset.i==i?'5':(n>14?'2':'3')));
+    tip.style.display='block';
+    tip.style.left=(chartX(i)/CHART.W*r.width)+'px';
+    tip.style.top=(chartY(CHART.max)/CHART.H*r.height)+'px';
+    tip.innerHTML='<b>'+CHART.weeks[i]+'</b>'+CHART.series.filter(vis).map(s=>'<br><span style="color:'+s.color+'">●</span> '+s.name+': '+s.data[i]).join('');
+  };
+  svg.onmouseleave=()=>{const tip=document.getElementById('chart-tip'),vl=document.getElementById('ch-vline');if(tip)tip.style.display='none';if(vl)vl.style.display='none';document.querySelectorAll('.ch-dot').forEach(d=>d.setAttribute('r',n>14?'2':'3'));};
+}
+// ── Мессенджер ──
+const CHATS=[
+  {id:0,name:'Мария Ш — Точно-сочно',time:'13:08',last:'5, всё понравилось!',ic:'max',tags:['5★','интеграция IIKO'],grade:'5★',phone:'+7 993 245 03 68',lead:'Заявка на ИИ-рассылки',
+    msgs:[['in','Добрый день! Оцените, пожалуйста, ваш заказ от 1 до 5 🙂','12:40'],['out','5, всё понравилось! Спасибо','12:51'],['in','❤️ Огромное спасибо! Будем рады отзыву здесь: 👉 yandex.ru/…\n🎁 Дарим промокод 9703','12:52'],['out','Оставила отзыв, спасибо за подарок!','13:08']]},
+  {id:1,name:'Юлия Гирник — Ясная',time:'11:42',last:'3, долго ждала',ic:'telegram',tags:['3★','перехват'],grade:'3★',phone:'+7 902 118 44 21',lead:'Запрос обратной связи',
+    msgs:[['in','Юлия, добрый день! Оцените ваш визит от 1 до 5','11:20'],['out','3, долго ждала заказ','11:40'],['in','🙏 Спасибо, что поделились. Что стало причиной? Как мы могли бы исправить?','11:42']]},
+  {id:2,name:'Екатерина Яшина — Высоцкого',time:'11:11',last:'Нет ответа → follow-up',ic:'max',tags:['ожидает'],grade:'—',phone:'+7 950 771 09 15',lead:'Запрос обратной связи',
+    msgs:[['in','Екатерина, добрый день! Оцените нас от 1 до 5 🙂','09:00'],['in','🙇 Не хотим беспокоить, но ваше мнение важно. Оцените одной цифрой 🙂','11:11']]},
+  {id:3,name:'Артём Панов — Ясная',time:'вчера',last:'шаурма остыла',ic:'telegram',tags:['2★','негатив'],grade:'2★',phone:'+7 912 664 20 03',lead:'Запрос обратной связи',
+    msgs:[['in','Артём, оцените заказ от 1 до 5','вчера'],['out','2, шаурма остыла','вчера'],['in','🙏 Извините за это. Что именно пошло не так? Мы разберёмся и вернёмся.','вчера']]},
+  {id:4,name:'Денис Кот — Высоцкого',time:'вчера',last:'отлично, спасибо',ic:'max',tags:['5★'],grade:'5★',phone:'+7 908 900 11 22',lead:'Запрос обратной связи',
+    msgs:[['in','Денис, оцените ваш заказ от 1 до 5','вчера'],['out','отлично, спасибо','вчера'],['in','❤️ Спасибо! Отзыв здесь: 👉 2gis.ru/… 🎁 промокод 9703','вчера']]},
+];
+function renderChats(){
+  const list=document.getElementById('chat-list'); if(!list)return;
+  list.innerHTML=CHATS.map(c=>'<div class="chat-item'+(c.id===0?' active':'')+'" onclick="openChat('+c.id+')">'+
+    '<img class="chat-av" src="https://raw.githubusercontent.com/webdailygrow/icons/main/avatar.webp">'+
+    '<div class="chat-mid"><div class="chat-top"><span class="chat-name">'+c.name+'</span><span class="chat-time">'+c.time+'</span></div>'+
+    '<div class="chat-last">'+c.last+'</div>'+
+    '<div class="chat-tags">'+c.tags.map(t=>'<span class="chat-tag'+(t.includes('★')?' lead':'')+'">'+t+'</span>').join('')+'</div></div>'+
+    (c.id===2||c.id===1?'<span class="chat-badge">'+(c.id===2?1:2)+'</span>':'')+'</div>').join('');
+}
+function openChat(id,keepList){
+  document.querySelectorAll('.chat-item').forEach((x,i)=>x.classList.toggle('active',i===id));
+  const c=CHATS[id], r=document.getElementById('msgr-right');
+  if(!keepList) document.querySelector('.msgr').classList.add('show-chat');
+  r.innerHTML='<div class="msgr-head"><span class="msgr-back" onclick="document.querySelector(\'.msgr\').classList.remove(\'show-chat\')">←</span><img class="chat-av" src="https://raw.githubusercontent.com/webdailygrow/icons/main/avatar.webp">'+
+    '<div style="flex:1"><div class="msgr-head-name">'+c.name+' <img class="mi" src="https://raw.githubusercontent.com/webdailygrow/icons/main/'+c.ic+'.webp"></div>'+
+    '<div class="msgr-head-sub">'+c.phone+' · '+c.lead+'</div></div>'+
+    '<span class="grade '+(c.grade==='5★'?'g5':c.grade==='3★'?'g3':c.grade==='2★'?'g1':'gw')+'">'+c.grade+'</span></div>'+
+    '<div class="msgr-body">'+c.msgs.map(m=>'<div class="mb '+m[0]+'">'+m[1]+'<div class="mb-time">'+m[2]+(m[0]==='in'?'':' ✓✓')+'</div></div>').join('')+'</div>'+
+    '<div class="msgr-input"><input placeholder="Напишите сообщение…"><div class="msgr-send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div></div>';
+}
+const TAGS=[['качество блюд',87],['персонал',69],['время ожидания',89],['цены',86],['атмосфера',94],['порции',81],['доставка',78]];
+function tagColor(v){ // мягкая палитра, единая с распределением оценок: 5→1
+  if(v>=85)return['#86e0a3','#15803d'];
+  if(v>=70)return['#cfe89a','#5c7a1e'];
+  if(v>=55)return['#fbe28a','#a16207'];
+  if(v>=40)return['#fac89a','#c2410c'];
+  return['#f6b1b1','#b91c1c'];
+}
+function renderTags(){const b=document.getElementById('tags-body');if(!b)return;b.innerHTML=TAGS.map(t=>{const c=tagColor(t[1]);return `<div class="tag-row"><span class="tag-name">${t[0]}</span><span class="tag-track"><span class="tag-fill" style="width:${t[1]}%;background:${c[0]}"></span></span><span class="tag-pct" style="color:${c[1]}">${t[1]}%</span></div>`;}).join('');}
+document.addEventListener('DOMContentLoaded',()=>{ renderLegend(); setPeriod('d30',document.querySelectorAll('.date-btn')[1]); renderConstructor(); renderTags(); renderChannels(); renderChats(); openChat(0,true); });
+</script>
+</body>
+</html>
