@@ -165,7 +165,7 @@
         +'<button data-v="week" class="'+(view==='week'?'on':'')+'">Неделя</button>'
         +'<button data-v="month" class="'+(view==='month'?'on':'')+'">Месяц</button>'
       +'</div>'
-      +'<div class="rc-seg" id="rc-layout"><button data-l="tile" class="'+(layout==='tile'?'on':'')+'">▦ Плитка</button><button data-l="table" class="'+(layout==='table'?'on':'')+'">☰ Таблица</button></div>'
+      +'<div class="rc-seg" id="rc-layout"><button data-l="tile" class="'+(layout==='tile'?'on':'')+'" title="Плитка" style="font-size:15px;line-height:1">▦</button><button data-l="table" class="'+(layout==='table'?'on':'')+'" title="Таблица" style="font-size:15px;line-height:1">☰</button></div>'
       +'<div class="rc-sel"><button class="rc-selbtn" data-pop="staff">Сотрудники и ресурсы: '+(staffSel.length===STAFF.length?'все':staffSel.length)+' ▾</button>'
         +'<div class="rc-pop" id="pop-staff" style="min-width:240px">'
           +'<div class="rc-seg" style="margin-bottom:8px"><button data-tab="staff" class="'+(filterTab==='staff'?'on':'')+'">Сотрудники</button><button data-tab="res" class="'+(filterTab==='res'?'on':'')+'">Ресурсы</button></div>'
@@ -231,7 +231,7 @@
     var rows=EVENTS.filter(function(e){return inRange(e.date)&&okServ(e)&&staffSel.indexOf(e.s)>=0;}).sort(function(a,b){return (a.date+a.t)<(b.date+b.t)?-1:1;});
     if(!rows.length)return '<div class="jg" style="padding:28px;text-align:center;color:var(--ink-3)">Нет событий в выбранном периоде</div>';
     var sn=function(id){return (STAFF.filter(function(x){return x.id===id;})[0]||{}).n||'—';};
-    return '<div class="rc-table"><table class="dgtable"><thead><tr><th>Дата</th><th>Время</th><th>Событие</th><th>Сотрудник / ресурс</th><th>Услуга</th><th>Места</th><th>Статус</th></tr></thead><tbody>'
+    return '<div class="rc-table" style="background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:4px"><table class="dgtable" style="background:var(--card)"><thead><tr><th>Дата</th><th>Время</th><th>Событие</th><th>Сотрудник / ресурс</th><th>Услуга</th><th>Места</th><th>Статус</th></tr></thead><tbody>'
       +rows.map(function(e){var d=new Date(e.date+'T00:00:00');return '<tr data-id="'+e.id+'" style="cursor:pointer"><td style="white-space:nowrap;color:var(--ink-3)">'+d.getDate()+' '+MON[d.getMonth()].slice(0,3)+' <span style="font-size:11px">('+DOWS[d.getDay()]+')</span></td><td style="white-space:nowrap"><b>'+e.t+'</b></td><td>'+e.title+'</td><td>'+sn(e.s)+'</td><td style="color:var(--ink-3)">'+e.sr+'</td><td style="white-space:nowrap">'+cap(e)+'</td><td><span class="dg-st" style="background:'+sBg(e)+';color:'+sColor(e)+'">'+STX[e.st]+'</span></td></tr>';}).join('')
       +'</tbody></table></div>';
   }
