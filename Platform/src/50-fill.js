@@ -26,13 +26,14 @@
 
   /* Сценарии — библиотека */
   var scenList=document.getElementById('scen-list');
+  /* иконка,название,триггер,действие,вкл, отправлено,ответы,конверсия% */
   var SCEN=[
-    ['⏰','Напоминание о тренировке','За 24 ч до события','Сообщение в Макс / Telegram',1,'1 240 раз'],
-    ['⭐','Запрос отзыва после визита','Отметка «Пришёл»','Через 2 ч — запрос отзыва',1,'860 раз'],
-    ['💳','Доплата по сплиту','Создан сплит','Ссылка на оплату + напоминание за 3 ч',1,'320 раз'],
-    ['🎫','Окончание абонемента','Осталось ≤ 2 занятий','Предложение продлить',1,'180 раз'],
-    ['🔄','Реактивация клиента','Не был 30 дней','Спецпредложение со скидкой',0,'540 раз'],
-    ['🛒','Брошенная запись','Не оплатил за 15 мин','Напоминание завершить оплату',1,'95 раз']
+    ['⏰','Напоминание о тренировке','За 24 ч до события','Сообщение в Макс / Telegram',1,1240,980,79],
+    ['⭐','Запрос отзыва после визита','Отметка «Пришёл»','Через 2 ч — запрос отзыва',1,860,540,63],
+    ['💳','Доплата по сплиту','Создан сплит','Ссылка на оплату + напоминание за 3 ч',1,320,290,91],
+    ['🎫','Окончание абонемента','Осталось ≤ 2 занятий','Предложение продлить',1,180,96,53],
+    ['🔄','Реактивация клиента','Не был 30 дней','Спецпредложение со скидкой',0,540,118,22],
+    ['🛒','Брошенная запись','Не оплатил за 15 мин','Напоминание завершить оплату',1,95,61,64]
   ];
   var SEP='<div class="conn"></div><button class="addbtn">+</button><div class="conn"></div>';
   var ICO={trg:'⚡',delay:'⏱️',msg:'💬',act:'✅'};
@@ -206,15 +207,72 @@
     var nd=e.target.closest('[data-ni]');if(nd){openNodeEditor({kind:'step',i:+nd.getAttribute('data-ni')});return;}
   });
 
-  if(scenList){
-    elAppend(scenList,'<div class="card" style="margin-top:16px"><div class="card-t">Библиотека сценариев</div><div class="card-s">нажмите на сценарий — откроется в конструкторе; тумблер включает/выключает</div>'
+  function fmt(n){return (+n).toLocaleString('ru-RU');}
+  function pct(a,b){return b?Math.round(a/b*100)+'%':'—';}
+  function miniStat(l,v){return '<div style="flex:1"><div style="font-size:11px;color:var(--ink-4)">'+l+'</div><div style="font-size:15px;font-weight:800;margin-top:1px">'+v+'</div></div>';}
+  window.scenTab=function(id,el){
+    document.getElementById('scen-tab-lib').hidden=(id!=='lib');
+    document.getElementById('scen-tab-hist').hidden=(id!=='hist');
+    if(el){var p=el.parentNode.querySelectorAll('.subtab');for(var i=0;i<p.length;i++)p[i].classList.remove('on');el.classList.add('on');}
+  };
+
+  var libEl=document.getElementById('scen-tab-lib');
+  if(libEl){
+    elAppend(libEl,'<div class="card" style="margin-top:16px"><div class="card-t">Библиотека сценариев</div><div class="card-s">нажмите на сценарий — откроется в конструкторе; тумблер включает/выключает</div>'
       +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px" id="scen-lib">'
-      +SCEN.map(function(s,i){return '<div class="card sc-card" data-key="'+i+'" style="border-radius:12px;cursor:pointer"><div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><div style="font-weight:700">'+s[1]+'</div><div style="font-size:12px;color:var(--ink-3);margin-top:4px">'+s[2]+' → '+s[3]+'</div></div><span class="sw2 sc-sw '+(s[4]?'on':'')+'"></span></div><div style="font-size:11px;color:var(--ink-4);margin-top:10px">Сработало: '+s[5]+' · <span style="color:var(--brand);font-weight:600">Открыть →</span></div></div>';}).join('')
+      +SCEN.map(function(s,i){return '<div class="card sc-card" data-key="'+i+'" style="border-radius:12px;cursor:pointer"><div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><div style="font-weight:700">'+s[1]+'</div><div style="font-size:12px;color:var(--ink-3);margin-top:4px">'+s[2]+' → '+s[3]+'</div></div><span class="sw2 sc-sw '+(s[4]?'on':'')+'"></span></div>'
+        +'<div style="display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">'+miniStat('Отправлено',fmt(s[5]))+miniStat('Ответы',fmt(s[6]))+miniStat('Конверсия','<span style="color:var(--brand-600,#1d5bd4)">'+s[7]+'%</span>')+'</div></div>';}).join('')
       +'</div></div>');
     document.getElementById('scen-lib').addEventListener('click',function(e){
       if(e.target.classList.contains('sc-sw')){e.target.classList.toggle('on');return;}
       var c=e.target.closest('.sc-card');if(c)window.openScenario(+c.getAttribute('data-key'));
     });
+  }
+
+  /* ---- История отправок ---- */
+  var histEl=document.getElementById('scen-tab-hist');
+  if(histEl){
+    /* дата, сценарий, канал, отправлено, доставлено, прочитано, ответы */
+    var HIST_AUTO=[
+      ['07.10 · 14:20','Напоминание о тренировке','Макс → Telegram',248,241,205,196],
+      ['07.10 · 09:00','Запрос отзыва после визита','Макс → TG → WA',172,166,131,98],
+      ['06.10 · 18:30','Доплата по сплиту','в канал участника',64,63,60,58],
+      ['06.10 · 12:10','Окончание абонемента','Макс → Telegram',36,34,22,14],
+      ['05.10 · 20:00','Брошенная запись','в канал клиента',19,18,15,12],
+      ['05.10 · 10:00','Реактивация клиента','в канал клиента',108,101,44,20]
+    ];
+    /* дата, рассылка, аудитория, канал, отправлено, доставлено, прочитано, ответы */
+    var HIST_MAN=[
+      ['06.10 · 19:00','Кемп в Сочи — набор','Сегмент «активные»','Макс → Telegram',420,406,298,63],
+      ['03.10 · 15:30','−20% на аренду кортов','Вся база','Макс → WhatsApp',1180,1121,642,88],
+      ['29.09 · 11:00','Открытие нового зала','Сегмент «район»','Telegram',540,520,301,41]
+    ];
+    function sum(rows,fromIdx){var t=[0,0,0,0];rows.forEach(function(r){for(var k=0;k<4;k++)t[k]+=r[fromIdx+k];});return t;}
+    function statStrip(t){return '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0">'
+      +'<div class="statc"><div class="l">Отправлено</div><div class="n">'+fmt(t[0])+'</div></div>'
+      +'<div class="statc"><div class="l">Доставлено</div><div class="n">'+fmt(t[1])+' <span style="font-size:12px;color:var(--ink-3)">'+pct(t[1],t[0])+'</span></div></div>'
+      +'<div class="statc"><div class="l">Прочитано</div><div class="n">'+fmt(t[2])+' <span style="font-size:12px;color:var(--ink-3)">'+pct(t[2],t[0])+'</span></div></div>'
+      +'<div class="statc"><div class="l">Ответы · конверсия</div><div class="n">'+fmt(t[3])+' <span style="font-size:12px;color:var(--brand-600,#1d5bd4)">'+pct(t[3],t[0])+'</span></div></div></div>';}
+    function renderHist(tab){
+      var body;
+      if(tab==='man'){
+        var t=sum(HIST_MAN,4);
+        body=statStrip(t)+'<table class="dgtable"><thead><tr><th>Дата</th><th>Рассылка</th><th>Аудитория</th><th>Канал</th><th>Отпр.</th><th>Доставл.</th><th>Прочит.</th><th>Ответы</th><th>Конв.</th></tr></thead><tbody>'
+          +HIST_MAN.map(function(r){return '<tr><td style="color:var(--ink-3);white-space:nowrap">'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+fmt(r[4])+'</td><td>'+fmt(r[5])+'</td><td>'+fmt(r[6])+'</td><td>'+fmt(r[7])+'</td><td><span class="dg-st st-ok">'+pct(r[7],r[4])+'</span></td></tr>';}).join('')
+          +'</tbody></table>';
+      } else {
+        var ta=sum(HIST_AUTO,3);
+        body=statStrip(ta)+'<table class="dgtable"><thead><tr><th>Дата</th><th>Сценарий</th><th>Канал</th><th>Отпр.</th><th>Доставл.</th><th>Прочит.</th><th>Ответы</th><th>Конв.</th></tr></thead><tbody>'
+          +HIST_AUTO.map(function(r){return '<tr><td style="color:var(--ink-3);white-space:nowrap">'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+r[2]+'</td><td>'+fmt(r[3])+'</td><td>'+fmt(r[4])+'</td><td>'+fmt(r[5])+'</td><td>'+fmt(r[6])+'</td><td><span class="dg-st st-ok">'+pct(r[6],r[3])+'</span></td></tr>';}).join('')
+          +'</tbody></table>';
+      }
+      document.getElementById('hist-body').innerHTML=body;
+    }
+    window.histTab=function(tab,el){renderHist(tab);if(el){var p=el.parentNode.querySelectorAll('.subtab');for(var i=0;i<p.length;i++)p[i].classList.remove('on');el.classList.add('on');}};
+    elAppend(histEl,'<div class="card" style="margin-top:16px"><div class="card-t">История отправок</div><div class="card-s">сколько отправлено, доставлено, прочитано и получило ответ — по каждому запуску</div>'
+      +'<div class="subtabs" style="margin-top:12px"><button class="subtab on" onclick="histTab(\'auto\',this)">Автоматические</button><button class="subtab" onclick="histTab(\'man\',this)">Ручные</button></div>'
+      +'<div id="hist-body"></div></div>');
+    renderHist('auto');
   }
 
   /* Интеграции — статусы */

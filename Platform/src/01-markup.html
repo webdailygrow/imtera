@@ -165,10 +165,12 @@
       <div class="pane" id="p-scen">
         <div id="scen-list">
           <div class="page-head"><div><div class="h1">AI Рассылки</div><div class="sub">Запрос отзыва, день рождения, ручные рассылки. Событие → действие, с обучением ИИ на ваших данных.</div></div><button class="btn2 pri" onclick="openBuilder()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Создать сценарий</button></div>
-          <div class="sc-row" onclick="openBuilder()"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Запрос отзыва</div><div class="sc-flow"><span class="pill trg">Сделка «Успешно»</span><span class="arrow">→</span><span class="pill cond">Ожидание 2 ч</span><span class="arrow">→</span><span class="pill ai">ИИ: оценка</span><span class="arrow">→</span><span class="pill act">5★ → ссылка</span></div></div>
-          <div class="sc-row" onclick="openBuilder()"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Рассылка на кемпы</div><div class="sc-flow"><span class="pill trg">Сегмент базы</span><span class="arrow">→</span><span class="pill act">✉️ Рассылка</span><span class="arrow">→</span><span class="pill ai">ИИ-ответы</span><span class="arrow">→</span><span class="pill act">Заявка в CRM</span></div></div>
-          <div class="sc-row" onclick="openBuilder()"><span class="switch on" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Входящий в Б24</div><div class="sc-flow"><span class="pill trg">Сообщение в Макс</span><span class="arrow">→</span><span class="pill act">Открытая линия Б24</span><span class="arrow">→</span><span class="pill act">Лид</span></div></div>
-          <div class="sc-row" onclick="openBuilder()"><span class="switch" onclick="event.stopPropagation();this.classList.toggle('on')"></span><div style="width:160px;font-weight:700">Разбор звонков</div><div class="sc-flow"><span class="pill trg">📞 Пропущенный</span><span class="arrow">→</span><span class="pill ai">ИИ: причина</span><span class="arrow">→</span><span class="pill act">Задача менеджеру</span></div></div>
+          <div class="subtabs" style="margin-top:14px">
+            <button class="subtab on" onclick="scenTab('lib',this)">Сценарии</button>
+            <button class="subtab" onclick="scenTab('hist',this)">История отправок</button>
+          </div>
+          <div id="scen-tab-lib"></div>
+          <div id="scen-tab-hist" hidden></div>
         </div>
         <!-- конструктор -->
         <div id="scen-build" hidden>

@@ -17,4 +17,7 @@ result = b"\n".join(parts)
 os.makedirs("dist", exist_ok=True)
 with open(OUT, "wb") as f:
     f.write(result)
-print(f"собрано: {OUT}  ({len(result)} байт, версия {man.get('version')})")
+# корневой снапшот рядом с src/ (его открывают локально по file://)
+with open("dailygrow_platform.html", "wb") as f:
+    f.write(result)
+print(f"собрано: {OUT} + dailygrow_platform.html  ({len(result)} байт, версия {man.get('version')})")
