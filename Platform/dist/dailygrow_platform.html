@@ -1506,25 +1506,138 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       {type:'cond',t:'Если / То — оплата',sub:'проверка статуса'}],
       branch:{good:{t:'Оплачено',body:'Подтвердить запись, слот закреплён'},bad:{t:'Нет',body:'Освободить слот в журнале'}}}
   ];
-  function nodeHTML(s){
-    if(s.type==='cond')return '<div class="node cond" style="max-width:520px"><div class="node-top"><div class="node-ic">🤖</div><div><div class="node-t">'+s.t+'</div><div class="node-sub">'+(s.sub||'ИИ-ветвление')+'</div></div></div></div>';
-    return '<div class="node '+s.type+'"><div class="node-top"><div class="node-ic">'+(ICO[s.type]||'•')+'</div><div><div class="node-t">'+s.t+'</div><div class="node-sub">'+(s.sub||'')+'</div></div></div>'+(s.body?'<div class="node-body">'+s.body+'</div>':'')+'</div>';
+  /* ---- справочники для редактора (зависят от интеграций) ---- */
+  var CHAN=['Макс','Telegram','WhatsApp','ВКонтакте'];
+  var TRGSRC=[
+    ['Событие в журнале','Создана запись на тренировку · наступает <b>T-24 ч</b>'],
+    ['Статус записи','Клиент отмечен как <b>«Пришёл»</b>'],
+    ['Оплаты / сплит','Создан <b>сплит</b> — сумма разделена на участников'],
+    ['Абонементы','После списания занятия остаток <b>≤ 2</b>'],
+    ['Сегмент базы','Клиент <b>не был 30 дней</b>'],
+    ['Онлайн-запись','Запись начата, но <b>не оплачена 15 мин</b>'],
+    ['Сделка в CRM','Сделка <b>«Успешно»</b> в AmoCRM'],
+    ['Входящее сообщение','Новое сообщение в канале']
+  ];
+  var ENDACT=[
+    ['Отметка в журнале','Статус записи обновлён, сценарий завершён'],
+    ['Сделка / задача в CRM','Создать или обновить сделку и закрыть сценарий'],
+    ['Убрать из сегмента','Клиент исключён из рассылки'],
+    ['Просто завершить','Действий больше нет — сценарий закрыт']
+  ];
+  var ADDT=[['msg','Сообщение','💬'],['delay','Задержка','⏱️'],['cond','Условие / ИИ','🤖']];
+  function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function mdb(t){return esc(t).replace(/\*([^*]+)\*/g,'<b>$1</b>').replace(/\n/g,'<br>');}
+  function unmdb(h){return String(h||'').replace(/<br\s*\/?>/g,'\n').replace(/<\/?b>/g,'*').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');}
+  function newStep(type){
+    if(type==='msg')return {type:'msg',t:'Сообщение',sub:'каскад Макс → Telegram',body:'@Имя, текст сообщения…'};
+    if(type==='delay')return {type:'delay',t:'Подождать',sub:'задержка',body:'<b>1 час</b>'};
+    return {type:'cond',t:'Если / То',sub:'ИИ ловит ответ клиента'};
   }
+
+  function nodeHTML(s,i){
+    var ic=s.type==='cond'?'🤖':(ICO[s.type]||'•'), ex=s.type==='cond'?' style="max-width:520px"':'';
+    return '<div class="node '+s.type+'" data-ni="'+i+'"'+ex+'><div class="node-top"><div class="node-ic">'+ic+'</div><div><div class="node-t">'+s.t+'</div><div class="node-sub">'+(s.sub||'')+'</div></div></div>'+(s.body?'<div class="node-body">'+s.body+'</div>':'')+'</div>';
+  }
+  function sepHTML(i){return '<div class="conn"></div><button class="addbtn" data-add="'+i+'">+</button><div class="conn"></div>';}
+  function endHTML(e){var a=ENDACT[e.act||0];return '<div class="conn"></div><div class="node act" data-end="1" style="border-left:4px solid #e0524c"><div class="node-top"><div class="node-ic">🏁</div><div><div class="node-t">Завершить</div><div class="node-sub">'+a[0]+'</div></div></div><div class="node-body">'+(e.note||a[1])+'</div></div>';}
   function flowHTML(d){
-    var h=d.steps.map(nodeHTML).join(SEP);
+    var h=d.steps.map(function(s,i){return nodeHTML(s,i)+(i<d.steps.length-1?sepHTML(i):'');}).join('');
     if(d.branch)h+='<div class="conn"></div><div class="branch">'
-      +'<div class="bcol"><span class="bh good">'+d.branch.good.t+'</span><div class="node msg"><div class="node-top"><div class="node-ic">💬</div><div class="node-t">Ответ</div></div><div class="node-body">'+d.branch.good.body+'</div></div></div>'
-      +'<div class="bcol"><span class="bh bad">'+d.branch.bad.t+'</span><div class="node msg"><div class="node-top"><div class="node-ic">💬</div><div class="node-t">Ответ</div></div><div class="node-body">'+d.branch.bad.body+'</div></div></div>'
+      +'<div class="bcol"><span class="bh good">'+d.branch.good.t+'</span><div class="node msg" data-branch="good"><div class="node-top"><div class="node-ic">💬</div><div class="node-t">Ответ</div></div><div class="node-body">'+d.branch.good.body+'</div></div></div>'
+      +'<div class="bcol"><span class="bh bad">'+d.branch.bad.t+'</span><div class="node msg" data-branch="bad"><div class="node-top"><div class="node-ic">💬</div><div class="node-t">Ответ</div></div><div class="node-body">'+d.branch.bad.body+'</div></div></div>'
       +'</div>';
+    h+=endHTML(d.end||(d.end={act:0,note:''}));
     return h;
   }
+
+  /* ---- рабочая модель + рендер ---- */
+  var CUR=null;
+  function clone(o){return JSON.parse(JSON.stringify(o));}
+  function renderFlow(){var f=document.querySelector('#scen-build .flow');if(f)f.innerHTML=flowHTML(CUR);}
   window.openScenario=function(i){
     var d=SCEN_DEFS[i];if(!d)return;
-    var flowEl=document.querySelector('#scen-build .flow');if(flowEl)flowEl.innerHTML=flowHTML(d);
-    var subEl=document.querySelector('#scen-build .page-head .sub');if(subEl)subEl.textContent=d.title+' · кликните узел для редактирования';
-    var h1=document.querySelector('#scen-build .page-head .h1');if(h1)h1.textContent=d.title;
-    if(typeof openBuilder==='function')openBuilder();
+    CUR=clone(d);if(!CUR.end)CUR.end={act:0,note:''};
+    var subEl=document.querySelector('#scen-build .page-head .sub');if(subEl)subEl.textContent=CUR.title+' · кликните узел для редактирования';
+    var h1=document.querySelector('#scen-build .page-head .h1');if(h1)h1.textContent=CUR.title;
+    renderFlow();
+    if(typeof _openBuilder==='function')_openBuilder();
   };
+  /* конструктор без выбора из библиотеки («Создать сценарий», sc-row) — грузим шаблон */
+  var _openBuilder=window.openBuilder;
+  window.openBuilder=function(){if(!CUR){window.openScenario(0);return;}_openBuilder&&_openBuilder();};
+
+  /* ---- панель редактирования узла ---- */
+  var ndw=document.createElement('div');ndw.className='dw';ndw.id='dw-node';ndw.innerHTML='<div class="dw-panel"></div>';document.body.appendChild(ndw);
+  var INP='width:100%;padding:9px 11px;border:1px solid var(--line-strong,#d1d5db);border-radius:9px;font:inherit;font-size:13px;box-sizing:border-box';
+  var curSave=null;
+  function fld(l,inner){return '<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:600;color:var(--ink-3);margin-bottom:5px">'+l+'</div>'+inner+'</div>';}
+  function val(id){var e=document.getElementById(id);return e?e.value:'';}
+  function ta(id,v){return '<textarea id="'+id+'" style="'+INP+';min-height:70px;resize:vertical">'+esc(v)+'</textarea>';}
+  function panel(title,sub,body,delI){
+    ndw.querySelector('.dw-panel').innerHTML='<div class="dw-h"><div><div style="font-weight:700">'+title+'</div><div style="font-size:12px;color:var(--ink-3)">'+(sub||'')+'</div></div><button class="dw-x" data-cx="1" style="margin-left:auto">×</button></div>'
+      +'<div class="dw-b">'+body+'</div>'
+      +'<div class="dw-f"><button class="bn bn-pri" data-save="1">Сохранить</button>'+(delI!=null?'<button class="bn bn-gh" data-del="'+delI+'" style="margin-left:auto;color:#e0524c">Удалить шаг</button>':'')+'</div>';
+    ndw.classList.add('open');
+  }
+  function openNodeEditor(ref){
+    if(ref.kind==='end'){
+      var e=CUR.end;
+      panel('Завершить','финальное действие сценария',
+        fld('Действие','<select id="ne-act" style="'+INP+'">'+ENDACT.map(function(o,k){return '<option value="'+k+'"'+(k===(e.act||0)?' selected':'')+'>'+o[0]+'</option>';}).join('')+'</select>')
+        +fld('Комментарий',ta('ne-note',unmdb(e.note||ENDACT[e.act||0][1]))));
+      curSave=function(){e.act=+val('ne-act');e.note=mdb(val('ne-note'));};return;
+    }
+    if(ref.kind==='branch'){
+      var br=CUR.branch[ref.b];
+      panel('Ответ · ветка',ref.b==='good'?'положительная':'отрицательная',
+        fld('Заголовок ветки','<input id="ne-bt" style="'+INP+'" value="'+esc(br.t)+'">')
+        +fld('Текст ответа',ta('ne-bb',unmdb(br.body))));
+      curSave=function(){br.t=val('ne-bt');br.body=mdb(val('ne-bb'));};return;
+    }
+    var s=CUR.steps[ref.i], delI=(s.type==='trg'?null:ref.i);
+    if(s.type==='trg'){
+      panel('Триггер срабатывания','с чего начинается сценарий',
+        fld('Источник события','<select id="ne-src" style="'+INP+'">'+TRGSRC.map(function(o){return '<option'+(o[0]===s.sub?' selected':'')+'>'+o[0]+'</option>';}).join('')+'</select>')
+        +fld('Описание',ta('ne-body',unmdb(s.body)))
+        +'<div class="card-s">Источники зависят от подключённых интеграций: журнал, CRM, оплаты, абонементы, каналы.</div>');
+      curSave=function(){var k=val('ne-src');s.sub=k;var f=TRGSRC.filter(function(o){return o[0]===k;})[0];s.body=mdb(val('ne-body'))||(f?f[1]:'');};
+    } else if(s.type==='delay'){
+      panel('Подождать','задержка перед следующим шагом',
+        fld('Сколько ждать','<input id="ne-amt" style="'+INP+'" value="'+esc(unmdb(s.body).replace(/[*]/g,''))+'" placeholder="например: 24 часа до начала события">')
+        +'<div class="card-s">Можно указывать относительно события (до начала) или предыдущего шага (после).</div>',delI);
+      curSave=function(){var a=val('ne-amt').trim();s.body=a?'<b>'+esc(a.split(' ').slice(0,2).join(' '))+'</b> '+esc(a.split(' ').slice(2).join(' ')):s.body;};
+    } else if(s.type==='msg'){
+      panel('Сообщение','текст и каналы доставки',
+        fld('Каналы (каскад по приоритету)','<div style="display:flex;flex-wrap:wrap;gap:8px">'+CHAN.map(function(c){var on=(s.sub||'').indexOf(c)>=0;return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer"><input type="checkbox" class="ne-ch" value="'+c+'"'+(on?' checked':'')+'>'+c+'</label>';}).join('')+'</div>')
+        +fld('Текст',ta('ne-body',unmdb(s.body)))
+        +'<div class="card-s">Переменные: @Имя, @Услуга, @Время, @Ссылка, @Сумма. <b>*жирный*</b> через звёздочки.</div>',delI);
+      curSave=function(){var ch=[].slice.call(document.querySelectorAll('.ne-ch')).filter(function(x){return x.checked;}).map(function(x){return x.value;});s.sub=ch.length?'каскад '+ch.join(' → '):'канал не выбран';s.body=mdb(val('ne-body'));};
+    } else { /* cond */
+      panel('Условие / ИИ-ветвление','ИИ анализирует ответ клиента',
+        fld('Название','<input id="ne-t" style="'+INP+'" value="'+esc(s.t)+'">')
+        +fld('Что проверяет ИИ',ta('ne-sub',s.sub||'')),delI);
+      curSave=function(){s.t=val('ne-t');s.sub=val('ne-sub');};
+    }
+  }
+  function openAddPicker(after){
+    ndw.querySelector('.dw-panel').innerHTML='<div class="dw-h"><div><div style="font-weight:700">Добавить шаг</div><div style="font-size:12px;color:var(--ink-3)">после шага '+(after+1)+'</div></div><button class="dw-x" data-cx="1" style="margin-left:auto">×</button></div>'
+      +'<div class="dw-b">'+ADDT.map(function(a){return '<div class="bk-opt" data-new="'+a[0]+'" data-after="'+after+'"><span class="ic">'+a[2]+'</span><div><div class="t">'+a[1]+'</div></div></div>';}).join('')+'</div>';
+    ndw.classList.add('open');
+  }
+  ndw.addEventListener('click',function(e){
+    var nw=e.target.closest('[data-new]');if(nw){var af=+nw.getAttribute('data-after');CUR.steps.splice(af+1,0,newStep(nw.getAttribute('data-new')));renderFlow();openNodeEditor({kind:'step',i:af+1});return;}
+    var sv=e.target.closest('[data-save]');if(sv){if(curSave)curSave();renderFlow();ndw.classList.remove('open');return;}
+    var dl=e.target.closest('[data-del]');if(dl){CUR.steps.splice(+dl.getAttribute('data-del'),1);renderFlow();ndw.classList.remove('open');return;}
+    if(e.target===ndw||e.target.closest('[data-cx]'))ndw.classList.remove('open');
+  });
+  var sbEl=document.getElementById('scen-build');
+  if(sbEl)sbEl.addEventListener('click',function(e){
+    if(!CUR)return;
+    var a=e.target.closest('[data-add]');if(a){openAddPicker(+a.getAttribute('data-add'));return;}
+    var en=e.target.closest('[data-end]');if(en){openNodeEditor({kind:'end'});return;}
+    var br=e.target.closest('[data-branch]');if(br){openNodeEditor({kind:'branch',b:br.getAttribute('data-branch')});return;}
+    var nd=e.target.closest('[data-ni]');if(nd){openNodeEditor({kind:'step',i:+nd.getAttribute('data-ni')});return;}
+  });
 
   if(scenList){
     elAppend(scenList,'<div class="card" style="margin-top:16px"><div class="card-t">Библиотека сценариев</div><div class="card-s">нажмите на сценарий — откроется в конструкторе; тумблер включает/выключает</div>'
