@@ -137,7 +137,8 @@
     {id:cid(),s:'mar',date:'2026-11-10',t:'19:00',title:'Классическая тренировка',sr:'Классическая тренировка',st:'open',cap:1,clients:sampleClients(1,true)}
   ];
   var DOWS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-  var view='day', staffSel=STAFF.map(function(x){return x.id;}), servSel='all', filterTab='staff';
+  var view='day', layout='tile', staffSel=STAFF.map(function(x){return x.id;}), servSel='all', filterTab='staff';
+  try{var _sl=localStorage.getItem('dg-sched-layout');if(_sl==='tile'||_sl==='table')layout=_sl;}catch(e){}
   function initials(n){var p=n.split(' ');return (p[0][0]||'')+(p[1]?p[1][0]:'');}
 
   var rec=document.getElementById('p-rec');
@@ -164,6 +165,7 @@
         +'<button data-v="week" class="'+(view==='week'?'on':'')+'">Неделя</button>'
         +'<button data-v="month" class="'+(view==='month'?'on':'')+'">Месяц</button>'
       +'</div>'
+      +'<div class="rc-seg" id="rc-layout"><button data-l="tile" class="'+(layout==='tile'?'on':'')+'">▦ Плитка</button><button data-l="table" class="'+(layout==='table'?'on':'')+'">☰ Таблица</button></div>'
       +'<div class="rc-sel"><button class="rc-selbtn" data-pop="staff">Сотрудники и ресурсы: '+(staffSel.length===STAFF.length?'все':staffSel.length)+' ▾</button>'
         +'<div class="rc-pop" id="pop-staff" style="min-width:240px">'
           +'<div class="rc-seg" style="margin-bottom:8px"><button data-tab="staff" class="'+(filterTab==='staff'?'on':'')+'">Сотрудники</button><button data-tab="res" class="'+(filterTab==='res'?'on':'')+'">Ресурсы</button></div>'
@@ -220,7 +222,20 @@
     }
     return h+'</div>';
   }
-  function grid(){return view==='day'?dayGrid():view==='week'?weekGrid():monthGrid();}
+  function inRange(di){
+    if(view==='day')return di===iso(anchor);
+    if(view==='week'){var a=iso(weekStart(anchor)),b=iso(addD(weekStart(anchor),6));return di>=a&&di<=b;}
+    var d=new Date(di+'T00:00:00');return d.getMonth()===anchor.getMonth()&&d.getFullYear()===anchor.getFullYear();
+  }
+  function tableGrid(){
+    var rows=EVENTS.filter(function(e){return inRange(e.date)&&okServ(e)&&staffSel.indexOf(e.s)>=0;}).sort(function(a,b){return (a.date+a.t)<(b.date+b.t)?-1:1;});
+    if(!rows.length)return '<div class="jg" style="padding:28px;text-align:center;color:var(--ink-3)">Нет событий в выбранном периоде</div>';
+    var sn=function(id){return (STAFF.filter(function(x){return x.id===id;})[0]||{}).n||'—';};
+    return '<div class="rc-table"><table class="dgtable"><thead><tr><th>Дата</th><th>Время</th><th>Событие</th><th>Сотрудник / ресурс</th><th>Услуга</th><th>Места</th><th>Статус</th></tr></thead><tbody>'
+      +rows.map(function(e){var d=new Date(e.date+'T00:00:00');return '<tr data-id="'+e.id+'" style="cursor:pointer"><td style="white-space:nowrap;color:var(--ink-3)">'+d.getDate()+' '+MON[d.getMonth()].slice(0,3)+' <span style="font-size:11px">('+DOWS[d.getDay()]+')</span></td><td style="white-space:nowrap"><b>'+e.t+'</b></td><td>'+e.title+'</td><td>'+sn(e.s)+'</td><td style="color:var(--ink-3)">'+e.sr+'</td><td style="white-space:nowrap">'+cap(e)+'</td><td><span class="dg-st" style="background:'+sBg(e)+';color:'+sColor(e)+'">'+STX[e.st]+'</span></td></tr>';}).join('')
+      +'</tbody></table></div>';
+  }
+  function grid(){return layout==='table'?tableGrid():view==='day'?dayGrid():view==='week'?weekGrid():monthGrid();}
   function render(){host.innerHTML=toolbar()+'<div id="rc-grid">'+grid()+'</div>';}
   function regrid(){document.getElementById('rc-grid').innerHTML=grid();}
   render();
@@ -231,6 +246,10 @@
     if(tab){filterTab=tab.getAttribute('data-tab');render();var ps=document.getElementById('pop-staff');if(ps)ps.classList.add('open');return;}
     var vb=e.target.closest('[data-v]');
     if(vb){view=vb.getAttribute('data-v');render();return;}
+    var lb=e.target.closest('[data-l]');
+    if(lb){layout=lb.getAttribute('data-l');try{localStorage.setItem('dg-sched-layout',layout);}catch(e2){}render();return;}
+    var trr=e.target.closest('.rc-table tr[data-id]');
+    if(trr){openEventEdit(trr.getAttribute('data-id'));return;}
     if(e.target.closest('[data-today]')){anchor=new Date(TODAY);render();return;}
     var nb=e.target.closest('[data-nav]');
     if(nb){var dir=+nb.getAttribute('data-nav');anchor=addD(anchor,view==='day'?dir:view==='week'?dir*7:0);if(view==='month')anchor=new Date(anchor.getFullYear(),anchor.getMonth()+dir,1);render();return;}

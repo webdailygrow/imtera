@@ -1,5 +1,5 @@
 {
-  "version": "v32",
+  "version": "v33",
   "source": "dailygrow_platform.html",
   "modules": [
     "00-head.html",
