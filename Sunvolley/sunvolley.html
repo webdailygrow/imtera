@@ -120,6 +120,10 @@ h1,h2,h3,.dsp{font-family:'Montserrat','Inter',sans-serif}
 .pay-opt .pm{flex:1}.pay-opt .pm .pt{font-weight:700;font-size:15px}.pay-opt .pm .ps{font-size:12px;color:var(--muted);margin-top:2px}
 .pay-opt .radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex-shrink:0}
 .pay-opt.sel .radio{border-color:var(--yellow);background:radial-gradient(var(--yellow) 42%,transparent 46%)}
+.date-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.date-pill{flex:0 0 auto;border:1px solid var(--line);background:none;color:var(--muted);border-radius:11px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.date-pill:hover{border-color:var(--yellow)}
+.date-pill.on{border-color:var(--yellow);background:var(--yellow);color:#111}
 .yk-note{font-size:12px;color:var(--faint);text-align:center;margin:14px 0 6px}
 .yk-note b{color:#b98bff}
 .ok-c{width:66px;height:66px;border-radius:50%;background:var(--green-bg);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:32px;margin:4px auto 14px}
@@ -610,9 +614,46 @@ function bookStart(name,when,price){PENDING={name:name,when:when,price:price};cl
 function openCode(){closeM();qs('#m-code').classList.add('open');}
 function payPending(){closeM();if(PENDING)openPay(PENDING.name,PENDING.when,PENDING.price);}
 function openEntry(){closeM();qs('#m-entry').classList.add('open');}
-var SLOTS={'Аренда корта':[['Сб 3 окт, 11:00 · Корт 1','2 400 ₽/ч'],['Сб 3 окт, 19:00 · Корт 2','2 400 ₽/ч'],['Вс 4 окт, 10:00 · Корт 1','2 400 ₽/ч']],'Корт с тренером':[['Сб 3 окт, 12:00 · Мартынов','3 400 ₽/ч'],['Вс 4 окт, 18:00 · Орлова','3 400 ₽/ч']],'Тренировка':[['Сб 3 окт, 10:00 · Детская Пляжка','1 500 ₽'],['Сб 3 окт, 19:00 · Классика ЦСКА','1 200 ₽'],['Сб 3 окт, 20:30 · Пляжка','1 400 ₽']],'Кэмп / выезд':[['Турция. Яхтинг · 10–17 окт','150 000 ₽'],['Кемп в Турции · 24 окт – 1 ноя','от 29 000 ₽'],['Кимры · 6–8 ноя','от 14 000 ₽']]};
-function openSlots(cat){closeM();var list=(SLOTS[cat]||[]);var card=document.getElementById('slots-card');card.__cat=cat;card.__list=list;var html='<span class=&quot;modal-x&quot; onclick=&quot;closeM()&quot;>×</span>'+'<div style=&quot;font-size:13px;color:#9bbcf5;cursor:pointer;margin-bottom:8px&quot; onclick=&quot;openEntry()&quot;>‹ Назад</div>'+'<h3>'+cat+'</h3><p class=&quot;sub&quot;>Выберите доступный слот</p>';list.forEach(function(s,i){html+='<div class=&quot;pay-opt&quot; data-slot=&quot;'+i+'&quot;><div class=&quot;pm&quot;><div class=&quot;pt&quot;>'+s[0]+'</div><div class=&quot;ps&quot;>'+s[1]+'</div></div><div class=&quot;radio&quot;></div></div>';});html+='<div style=&quot;font-size:11px;color:#8a94a6;text-align:center;margin-top:10px&quot;>Далее: подтверждение телефона и оплата</div>';card.innerHTML=html;document.getElementById('m-slots').classList.add('open');}
-document.getElementById('m-slots').addEventListener('click',function(e){var o=e.target.closest('[data-slot]');if(!o)return;var card=document.getElementById('slots-card');var s=(card.__list||[])[+o.getAttribute('data-slot')];if(s)bookStart(card.__cat,s[0],s[1]);});
+/* слоты сгруппированы по датам — выбор как в Лунде: лента дат, потом время */
+var SLOTS={
+  'Аренда корта':[
+    {d:'Сб, 3 окт',slots:[['11:00 · Корт 1','2 400 ₽/ч'],['19:00 · Корт 2','2 400 ₽/ч']]},
+    {d:'Вс, 4 окт',slots:[['10:00 · Корт 1','2 400 ₽/ч'],['14:00 · Корт 2','2 400 ₽/ч']]},
+    {d:'Пн, 5 окт',slots:[['20:00 · Корт 1','2 400 ₽/ч']]}
+  ],
+  'Корт с тренером':[
+    {d:'Сб, 3 окт',slots:[['12:00 · Мартынов','3 400 ₽/ч'],['18:00 · Орлова','3 400 ₽/ч']]},
+    {d:'Вс, 4 окт',slots:[['18:00 · Орлова','3 400 ₽/ч']]},
+    {d:'Вт, 6 окт',slots:[['19:00 · Мартынов','3 400 ₽/ч']]}
+  ],
+  'Тренировка':[
+    {d:'Сб, 3 окт',slots:[['10:00 · Детская Пляжка','1 500 ₽'],['19:00 · Классика ЦСКА','1 200 ₽'],['20:30 · Пляжка','1 400 ₽']]},
+    {d:'Вс, 4 окт',slots:[['11:00 · Классика','1 200 ₽'],['18:00 · Пляжка','1 400 ₽']]},
+    {d:'Ср, 7 окт',slots:[['19:00 · Классика ЦСКА','1 200 ₽']]}
+  ],
+  'Кэмп / выезд':[
+    {d:'Октябрь',slots:[['Турция. Яхтинг · 10–17 окт','150 000 ₽'],['Кемп в Турции · 24 окт – 1 ноя','от 29 000 ₽']]},
+    {d:'Ноябрь',slots:[['Кимры · 6–8 ноя','от 14 000 ₽']]}
+  ]
+};
+function openSlots(cat){closeM();var days=(SLOTS[cat]||[]);var card=document.getElementById('slots-card');card.__cat=cat;card.__days=days;card.__di=0;
+  var pills=days.map(function(dd,i){return '<button class=&quot;date-pill'+(i===0?' on':'')+'&quot; data-date=&quot;'+i+'&quot;>'+dd.d+'</button>';}).join('');
+  card.innerHTML='<span class=&quot;modal-x&quot; onclick=&quot;closeM()&quot;>×</span>'
+    +'<div style=&quot;font-size:13px;color:#9bbcf5;cursor:pointer;margin-bottom:8px&quot; onclick=&quot;openEntry()&quot;>‹ Назад</div>'
+    +'<h3>'+cat+'</h3><p class=&quot;sub&quot;>Выберите дату и время</p>'
+    +'<div class=&quot;date-strip&quot;>'+pills+'</div>'
+    +'<div id=&quot;slot-list&quot;></div>'
+    +'<div style=&quot;font-size:11px;color:#8a94a6;text-align:center;margin-top:10px&quot;>Далее: подтверждение телефона и оплата</div>';
+  renderSlotDay();document.getElementById('m-slots').classList.add('open');}
+function renderSlotDay(){var card=document.getElementById('slots-card');var dd=(card.__days||[])[card.__di]||{slots:[]};
+  document.getElementById('slot-list').innerHTML=dd.slots.map(function(s,i){return '<div class=&quot;pay-opt&quot; data-slot=&quot;'+i+'&quot;><div class=&quot;pm&quot;><div class=&quot;pt&quot;>'+s[0]+'</div><div class=&quot;ps&quot;>'+s[1]+'</div></div><div class=&quot;radio&quot;></div></div>';}).join('')||'<div style=&quot;color:#8a94a6;font-size:13px;padding:14px 2px&quot;>На эту дату свободных слотов нет</div>';}
+document.getElementById('m-slots').addEventListener('click',function(e){
+  var card=document.getElementById('slots-card');
+  var p=e.target.closest('[data-date]');
+  if(p){card.__di=+p.getAttribute('data-date');[].forEach.call(card.querySelectorAll('.date-pill'),function(x){x.classList.remove('on');});p.classList.add('on');renderSlotDay();return;}
+  var o=e.target.closest('[data-slot]');
+  if(o){var dd=(card.__days||[])[card.__di]||{slots:[]};var s=dd.slots[+o.getAttribute('data-slot')];if(s)bookStart(card.__cat,dd.d+', '+s[0],s[1]);}
+});
 /* когда виджет встроен в объединённый прототип — прячем собственную плашку, тумблер даёт обёртка */
 if(window.parent!==window){var _pr=document.querySelector('.proto');if(_pr)_pr.style.display='none';}
 function show(id){document.querySelectorAll('.stage').forEach(function(s){s.classList.toggle('on',s.id===id);});}
@@ -1976,22 +2017,20 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       var fin2='width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)';
       return '<div style=&quot;font-weight:700;font-size:16px;margin-bottom:14px&quot;>Детали события</div>'
         +'<div class=&quot;row2b&quot;><div><label class=&quot;fl2&quot;>Категория</label><select data-ef=&quot;cat&quot; style=&quot;'+fin2+'&quot;>'+['Не выбрано','VIP','Групповое','Детское'].map(function(o){return '<option'+(e.cat===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div><div><label class=&quot;fl2&quot;>Цвет события</label><select data-ef=&quot;color&quot; style=&quot;'+fin2+'&quot;>'+['По умолчанию','Зелёный','Оранжевый','Синий'].map(function(o){return '<option'+(e.color===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div></div>'
-        +(e.sr==='Кэмп'?('<div class=&quot;row2b&quot; style=&quot;margin-top:12px&quot;><div><label class=&quot;fl2&quot;>Формат</label><select data-ef=&quot;campFmt&quot; style=&quot;'+fin2+'&quot;>'+['пляжный волейбол','классический волейбол'].map(function(o){return '<option'+(e.campFmt===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div><div><label class=&quot;fl2&quot;>Предоплата / бронь</label><input data-ef=&quot;prepay&quot; value=&quot;'+(e.prepay||'')+'&quot; placeholder=&quot;напр. 30% или 5 000 ₽&quot; style=&quot;'+fin2+'&quot;></div></div>'
-          +'<div style=&quot;margin-top:12px&quot;><label class=&quot;fl2&quot;>Входит в стоимость</label><div style=&quot;display:flex;flex-wrap:wrap;gap:14px;margin-top:4px&quot;>'+['Проживание','Питание','Трансфер','Инвентарь'].map(function(x){return '<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot;> '+x+'</label>';}).join('')+'</div></div>'):'')
-        +'<div style=&quot;margin-top:12px&quot;><label class=&quot;fl2&quot;>'+(e.sr==='Кэмп'?'Программа кэмпа':'Комментарий')+'</label><textarea data-ef=&quot;comment&quot; placeholder=&quot;'+(e.sr==='Кэмп'?'Расписание дней, тренировки, активности':'Комментарий к событию')+'&quot; style=&quot;width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)&quot;>'+(e.comment||'')+'</textarea></div>';
+        +(e.sr==='Кэмп'?('<div style=&quot;margin-top:12px&quot;><label class=&quot;fl2&quot;>Предоплата / бронь</label><input data-ef=&quot;prepay&quot; value=&quot;'+(e.prepay||'')+'&quot; placeholder=&quot;напр. 30% или 5 000 ₽&quot; style=&quot;'+fin2+'&quot;></div>'
+          +'<div style=&quot;margin-top:12px&quot;><label class=&quot;fl2&quot;>Входит в стоимость</label><div style=&quot;display:flex;flex-wrap:wrap;gap:14px;margin-top:4px&quot;>'+['Проживание','Питание','Трансфер'].map(function(x){return '<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot;> '+x+'</label>';}).join('')+'</div></div>'):'')
+        +'<div style=&quot;margin-top:12px&quot;><label class=&quot;fl2&quot;>'+(e.sr==='Кэмп'?'Описание':'Комментарий')+'</label><textarea data-ef=&quot;comment&quot; placeholder=&quot;'+(e.sr==='Кэмп'?'Подробности: программа, проживание, что взять с собой':'Комментарий к событию')+'&quot; style=&quot;width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)&quot;>'+(e.comment||'')+'</textarea></div>';
     }
     if(evTab==='notif'){
       var ch=e.channels||{};
       var rem=e.reminders||(e.reminders={h24:true,h2:true});
       return '<div style=&quot;font-weight:700;font-size:16px;margin-bottom:14px&quot;>Уведомления</div>'
         +'<label class=&quot;fl2&quot;>Автонапоминания клиентам</label>'
-        +'<label class=&quot;ckl&quot; style=&quot;display:flex&quot;><input type=&quot;checkbox&quot; data-erem=&quot;h24&quot;'+(rem.h24?' checked':'')+'> За 24 часа до игры</label>'
-        +'<label class=&quot;ckl&quot; style=&quot;display:flex&quot;><input type=&quot;checkbox&quot; data-erem=&quot;h2&quot;'+(rem.h2?' checked':'')+'> За 2 часа до игры</label>'
-        +'<div class=&quot;note2&quot; style=&quot;background:var(--card-2);color:var(--ink-3);margin-top:8px&quot;>Уйдут автоматически по выбранным каналам ниже. Напоминание: «Напоминаем о вашей игре «'+e.title+'» '+(new Date(e.date+&quot;T00:00:00&quot;)).getDate()+' '+MON[(new Date(e.date+&quot;T00:00:00&quot;)).getMonth()]+' в '+e.t+'».</div>'
-        +'<label class=&quot;fl2&quot; style=&quot;margin-top:14px&quot;>Произвольное сообщение</label><textarea data-ef=&quot;msg&quot; placeholder=&quot;Введите текст сообщения&quot; style=&quot;width:100%;min-height:80px;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px&quot;>'+(e.msg||'')+'</textarea>'
+        +'<label class=&quot;ckl&quot; style=&quot;display:flex&quot;><input type=&quot;checkbox&quot; data-erem=&quot;h24&quot;'+(rem.h24?' checked':'')+'> За 24 часа до события</label>'
+        +'<label class=&quot;ckl&quot; style=&quot;display:flex&quot;><input type=&quot;checkbox&quot; data-erem=&quot;h2&quot;'+(rem.h2?' checked':'')+'> За 2 часа до события</label>'
+        +'<div class=&quot;note2&quot; style=&quot;background:var(--card-2);color:var(--ink-3);margin-top:8px&quot;>Уйдут автоматически по выбранным каналам ниже. Текст формируется персонально под событие, напр.: «Напоминаем о вашем событии «'+e.title+'» '+(new Date(e.date+&quot;T00:00:00&quot;)).getDate()+' '+MON[(new Date(e.date+&quot;T00:00:00&quot;)).getMonth()]+' в '+e.t+'».</div>'
         +'<label class=&quot;fl2&quot; style=&quot;margin-top:12px&quot;>Каналы отправки</label>'
-        +'<label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;max&quot;'+(ch.max?' checked':'')+'> Макс</label><label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;tg&quot;'+(ch.tg?' checked':'')+'> Telegram</label><label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;push&quot;'+(ch.push?' checked':'')+'> Пуш</label><label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;mail&quot;'+(ch.mail?' checked':'')+'> Почта</label>'
-        +'<div><button class=&quot;bn bn-pri&quot; style=&quot;margin-top:12px&quot; data-notify=&quot;1&quot;>Отправить произвольное</button></div>';
+        +'<label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;max&quot;'+(ch.max?' checked':'')+'> Макс</label><label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;tg&quot;'+(ch.tg?' checked':'')+'> Telegram</label><label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;push&quot;'+(ch.push?' checked':'')+'> Пуш</label><label class=&quot;ckl&quot;><input type=&quot;checkbox&quot; data-ech=&quot;mail&quot;'+(ch.mail?' checked':'')+'> Почта</label>';
     }
     var dl=new Date(e.date+'T00:00:00');
     var invite=e.instr||('Приглашаем на «'+e.title+'» '+dl.getDate()+' '+MON[dl.getMonth()]+' в '+e.t+'. Запись и оплата по ссылке:');
@@ -2633,24 +2672,64 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   }
   function renderServ(el){
     var SV=[['Классическая тренировка','1 500 ₽ / чел','trenirovka'],['Пляжный волейбол','900 ₽ / чел','beach'],['Аренда корта','2 400 ₽ / час','arenda'],['Детская группа','700 ₽ / чел','kids'],['Группа · набор','1 100 ₽ / чел','nabor'],['Кэмп / выезд','от 14 000 ₽','camp']];
-    function svcRow(s){
+    function svcRow(s,i){
       return '<div class=&quot;svcrow&quot; style=&quot;align-items:flex-start&quot;>'
-        +'<span style=&quot;min-width:0&quot;><b>'+s[0]+'</b>'
+        +'<span style=&quot;min-width:0&quot;><b style=&quot;cursor:pointer&quot; data-svcedit=&quot;'+i+'&quot;>'+s[0]+'</b>'
           +'<div class=&quot;svc-pub-link&quot; style=&quot;display:none;font-size:12px;color:var(--brand);margin-top:4px&quot;>🔗 sunvolley.ru/book/'+s[2]+' '
             +'<button class=&quot;svc-copy&quot; onclick=&quot;var b=this;navigator.clipboard&&navigator.clipboard.writeText(\'sunvolley.ru/book/'+s[2]+'\');b.textContent=\'скопировано ✓\';setTimeout(function(){b.textContent=\'копировать\';},1500)&quot; style=&quot;border:0;background:none;color:var(--brand);cursor:pointer;font:inherit;font-size:12px;text-decoration:underline&quot;>копировать</button>'
           +'</div>'
         +'</span>'
         +'<span style=&quot;margin-left:auto;display:flex;align-items:center;gap:14px&quot;>'
           +'<label style=&quot;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-3);cursor:pointer;white-space:nowrap&quot;><span class=&quot;sw2&quot; onclick=&quot;var on=this.classList.toggle(\'on\');this.closest(\'.svcrow\').querySelector(\'.svc-pub-link\').style.display=on?\'block\':\'none\'&quot;></span>Показать на сайте</label>'
-          +'<span class=&quot;svc-p&quot;>'+s[1]+'</span>'
+          +'<span class=&quot;svc-p&quot; style=&quot;min-width:110px;text-align:right&quot;>'+s[1]+'</span>'
+          +'<button class=&quot;svc-gear&quot; data-svcedit=&quot;'+i+'&quot; title=&quot;Настроить услугу&quot; style=&quot;border:0;background:none;cursor:pointer;color:var(--ink-3);font-size:16px;line-height:1;padding:2px&quot;>⚙</button>'
         +'</span>'
       +'</div>';
     }
-    el.innerHTML='<div class=&quot;card&quot; style=&quot;margin-bottom:14px;border-left:3px solid var(--brand)&quot;><div class=&quot;card-t&quot;>Собственность модуля «Запись»</div><div class=&quot;card-s&quot;>Услуги, длительности и правила записи существуют только внутри этого модуля — другим модулям не нужны.</div></div>'
-      +'<div class=&quot;card&quot;><div class=&quot;card-t&quot; style=&quot;margin-bottom:2px&quot;>Услуги и цены</div><div class=&quot;card-s&quot; style=&quot;margin-bottom:8px&quot;>Включите «Показать на сайте» — у категории появится прямая ссылка для записи именно на неё (открывает запись на эту категорию).</div>'
+    el.innerHTML='<div class=&quot;card&quot;><div class=&quot;card-t&quot; style=&quot;margin-bottom:2px&quot;>Услуги и цены</div><div class=&quot;card-s&quot; style=&quot;margin-bottom:8px&quot;>Нажмите на услугу, чтобы настроить цену, длительность, места и другие параметры. Включите «Показать на сайте» — появится прямая ссылка для записи именно на эту категорию.</div>'
       +SV.map(svcRow).join('')
-      +'<div style=&quot;margin-top:12px&quot;><a style=&quot;font-size:13px;color:var(--brand);cursor:pointer&quot;>＋ Добавить услугу</a></div></div>';
+      +'<div style=&quot;margin-top:12px&quot;><a data-svcedit=&quot;new&quot; style=&quot;font-size:13px;color:var(--brand);cursor:pointer&quot;>＋ Добавить услугу</a></div></div>';
+    ensureSvcModal();
   }
+
+  /* ===== модалка редактирования услуги (единый шаблон параметров для любой категории) ===== */
+  var SVC_CUR=null;
+  function ensureSvcModal(){
+    if(document.getElementById('m-svcedit'))return;
+    var fin='width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)';
+    var m=document.createElement('div');m.className='modal-bg';m.id='m-svcedit';
+    m.innerHTML='<div class=&quot;modal&quot;><span class=&quot;modal-x&quot; data-svcclose=&quot;1&quot;>×</span>'
+      +'<h3 id=&quot;svc-ttl&quot;>Настройка услуги</h3><div class=&quot;ms&quot;>Параметры записи на эту категорию.</div>'
+      +'<label class=&quot;fl2&quot;>Название</label><input id=&quot;svc-f-name&quot; style=&quot;'+fin+'&quot;>'
+      +'<div class=&quot;row2b&quot; style=&quot;margin-top:12px&quot;><div><label class=&quot;fl2&quot;>Цена</label><input id=&quot;svc-f-price&quot; placeholder=&quot;напр. 1 500 ₽ / чел&quot; style=&quot;'+fin+'&quot;></div>'
+        +'<div><label class=&quot;fl2&quot;>Длительность</label><input id=&quot;svc-f-dur&quot; placeholder=&quot;напр. 90 мин&quot; style=&quot;'+fin+'&quot;></div></div>'
+      +'<div class=&quot;row2b&quot; style=&quot;margin-top:12px&quot;><div><label class=&quot;fl2&quot;>Мест на слот</label><input id=&quot;svc-f-cap&quot; type=&quot;number&quot; placeholder=&quot;напр. 12&quot; style=&quot;'+fin+'&quot;></div>'
+        +'<div><label class=&quot;fl2&quot;>Предоплата / бронь</label><input id=&quot;svc-f-prepay&quot; placeholder=&quot;напр. 30%&quot; style=&quot;'+fin+'&quot;></div></div>'
+      +'<div style=&quot;margin-top:14px;display:flex;flex-direction:column;gap:9px&quot;>'
+        +'<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot; id=&quot;svc-f-abon&quot;> Доступно по абонементу</label>'
+        +'<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot; id=&quot;svc-f-online&quot; checked> Онлайн-оплата при записи</label>'
+        +'<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot; id=&quot;svc-f-site&quot;> Показать на сайте</label>'
+      +'</div>'
+      +'<div style=&quot;margin-top:12px&quot;><label class=&quot;fl2&quot;>Описание</label><textarea id=&quot;svc-f-desc&quot; placeholder=&quot;Что входит, условия, что взять с собой&quot; style=&quot;'+fin+';min-height:72px&quot;></textarea></div>'
+      +'<div style=&quot;display:flex;gap:10px;margin-top:18px&quot;><button class=&quot;bn bn-pri&quot; data-svcclose=&quot;1&quot; style=&quot;flex:1&quot;>Сохранить</button><button class=&quot;bn bn-gh&quot; data-svcclose=&quot;1&quot;>Отмена</button></div>'
+      +'</div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',function(e){if(e.target===m||e.target.closest('[data-svcclose]'))m.classList.remove('open');});
+  }
+  function openSvcEdit(idx){
+    ensureSvcModal();
+    var SV=[['Классическая тренировка','1 500 ₽ / чел','trenirovka'],['Пляжный волейбол','900 ₽ / чел','beach'],['Аренда корта','2 400 ₽ / час','arenda'],['Детская группа','700 ₽ / чел','kids'],['Группа · набор','1 100 ₽ / чел','nabor'],['Кэмп / выезд','от 14 000 ₽','camp']];
+    var isNew=(idx==='new');var s=isNew?['', '', '']:(SV[+idx]||['','','']);
+    document.getElementById('svc-ttl').textContent=isNew?'Новая услуга':s[0];
+    document.getElementById('svc-f-name').value=s[0];
+    document.getElementById('svc-f-price').value=s[1];
+    document.getElementById('svc-f-dur').value='';
+    document.getElementById('svc-f-cap').value='';
+    document.getElementById('svc-f-prepay').value='';
+    document.getElementById('svc-f-desc').value='';
+    document.getElementById('m-svcedit').classList.add('open');
+  }
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-svcedit]');if(!b)return;e.preventDefault();openSvcEdit(b.getAttribute('data-svcedit'));});
 
   document.addEventListener('click',function(e){var a=e.target.closest('[data-golink]');if(!a)return;e.preventDefault();var p=a.getAttribute('data-golink');var nav=document.querySelector('.snav[data-p=&quot;'+p+'&quot;]');if(window.go)window.go(p,nav);});
 
