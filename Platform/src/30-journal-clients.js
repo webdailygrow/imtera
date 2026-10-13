@@ -37,6 +37,7 @@
   +'.ap.link{background:#eef3fe;border-color:#1d5bd4}.ap.link .apx{color:#1d5bd4}'
   +'.ap.cancel{background:#f6ebea;border-color:#e0524c}.ap.cancel .apx{color:#c23b36}.ap.cancel .apn{text-decoration:line-through;opacity:.75}'
   +'.ap.slot{background:#f3f4f6;border-color:#9ca3af}.ap.slot .apx{color:#6b7280}'
+  +'.ap.camp{background:#fdf3e2;border-color:#d97706}.ap.camp .apx{color:#b45309}'
   /* week */
   +'.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}'
   +'.wk .wd{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:160px;background:#fff}'
@@ -99,11 +100,12 @@
     {id:'pet',n:'Петров Сергей',r:'тренер',c:'#1d5bd4',k:'staff'},
     {id:'court',n:'Корт Мякинино',r:'корт',c:'#7c3aed',k:'res'},
     {id:'hall',n:'Зал большой',r:'зал',c:'#0891b2',k:'res'},
-    {id:'beach',n:'Пляжка',r:'площадка',c:'#d97706',k:'res'}
+    {id:'beach',n:'Пляжка',r:'площадка',c:'#d97706',k:'res'},
+    {id:'camp',n:'Кэмпы и выезды',r:'выезд',c:'#b45309',k:'res'}
   ];
-  var SERVICES=['Классическая тренировка','Пляжный волейбол','Аренда корта','Детская группа','Группа · набор'];
+  var SERVICES=['Классическая тренировка','Пляжный волейбол','Аренда корта','Детская группа','Группа · набор','Кэмп'];
   var ALLTIMES=['10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'];
-  var STX={open:'Открытая',link:'Закрытая',cancel:'Отмена',slot:'Свободный слот'};
+  var STX={open:'Открытая',link:'Закрытая',cancel:'Отмена',slot:'Свободный слот',camp:'Кэмп'};
   /* ---- даты ---- */
   var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   var MONN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -136,7 +138,14 @@
     {id:cid(),s:'mar',date:'2026-11-02',t:'12:00',title:'Классическая · VIP',sr:'Классическая тренировка',st:'open',cap:1,clients:sampleClients(1,true)},
     {id:cid(),s:'orl',date:'2026-11-05',t:'20:00',title:'Пляжный волейбол',sr:'Пляжный волейбол',st:'cancel',cap:6,clients:sampleClients(3,false)},
     {id:cid(),s:'pet',date:'2026-11-06',t:'18:00',title:'Детская группа',sr:'Детская группа',st:'open',cap:8,clients:sampleClients(7,true)},
-    {id:cid(),s:'mar',date:'2026-11-10',t:'19:00',title:'Классическая тренировка',sr:'Классическая тренировка',st:'open',cap:1,clients:sampleClients(1,true)}
+    {id:cid(),s:'mar',date:'2026-11-10',t:'19:00',title:'Классическая тренировка',sr:'Классическая тренировка',st:'open',cap:1,clients:sampleClients(1,true)},
+    /* кэмпы и выезды — многодневные события, ресурс «Кэмпы и выезды» */
+    {id:cid(),s:'camp',date:'2026-10-10',t:'10:00',title:'Турция. Яхтинг',sr:'Кэмп',st:'camp',cap:14,place:'Турция',range:'10–17 окт',clients:sampleClients(9,true)},
+    {id:cid(),s:'camp',date:'2026-10-24',t:'10:00',title:'Кемп в Турции',sr:'Кэмп',st:'camp',cap:20,place:'Турция, Сиде',range:'24 окт – 1 ноя',clients:sampleClients(12,true)},
+    {id:cid(),s:'camp',date:'2026-11-06',t:'10:00',title:'Кемп, база Кимры',sr:'Кэмп',st:'camp',cap:16,place:'Кимры, Тверская обл.',range:'6–8 ноя',clients:sampleClients(8,true)},
+    {id:cid(),s:'camp',date:'2026-11-20',t:'10:00',title:'Отель Gopark',sr:'Кэмп',st:'camp',cap:16,place:'Химки, МО',range:'20–22 ноя',clients:sampleClients(6,true)},
+    {id:cid(),s:'camp',date:'2026-12-04',t:'10:00',title:'Рязань, Сумбулово',sr:'Кэмп',st:'camp',cap:18,place:'Рязань, Сумбулово',range:'4–6 дек',clients:sampleClients(7,true)},
+    {id:cid(),s:'camp',date:'2026-12-19',t:'10:00',title:'Кемп в Египте',sr:'Кэмп',st:'camp',cap:20,place:'Дахаб',range:'19–27 дек',clients:sampleClients(10,true)}
   ];
   var DOWS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
   var view='day', layout='tile', staffSel=STAFF.map(function(x){return x.id;}), servSel='all', filterTab='staff';
@@ -181,9 +190,9 @@
   function visStaff(){return STAFF.filter(function(x){return staffSel.indexOf(x.id)>=0;});}
   function okServ(a){return servSel==='all'||a.sr===servSel;}
   function evAt(dateIso,sid,t){return EVENTS.filter(function(e){return e.date===dateIso&&e.s===sid&&e.t===t&&okServ(e);})[0];}
-  function sColor(e){return e.st==='open'?'#16a34a':e.st==='cancel'?'#e0524c':'#1d5bd4';}
-  function sBg(e){return e.st==='open'?'#eaf7ee':e.st==='cancel'?'#f6ebea':'#eef3fe';}
-  function cap(e){return e.clients.length+'/'+e.cap+' мест';}
+  function sColor(e){return e.st==='camp'?'#b45309':e.st==='open'?'#16a34a':e.st==='cancel'?'#e0524c':'#1d5bd4';}
+  function sBg(e){return e.st==='camp'?'#fdf3e2':e.st==='open'?'#eaf7ee':e.st==='cancel'?'#f6ebea':'#eef3fe';}
+  function cap(e){return e.st==='camp'?(e.place||e.range||'выезд'):(e.clients.length+'/'+e.cap+' мест');}
 
   function dayGrid(){
     var sts=visStaff(), di=iso(anchor);
@@ -356,7 +365,7 @@
   function evPersist(t){
     if(!evCur)return;
     var f=t.getAttribute&&t.getAttribute('data-ef');
-    if(f){var v=t.value;if(f==='cap')v=+v||1;evCur[f]=v;if(f==='sr')evCur.title=v;return;}
+    if(f){var v=t.value;if(f==='cap')v=+v||1;evCur[f]=v;if(f==='sr'){evCur.title=v;evRender();}return;}
     var stf=t.getAttribute&&t.getAttribute('data-estaff');if(stf!==null&&stf!==undefined&&stf!==''){evCur.sched=evCur.sched||{};(evCur.sched[stf]=evCur.sched[stf]||{}).staff=t.value;return;}
     var ers=t.getAttribute&&t.getAttribute('data-eres');if(ers!==null&&ers!==undefined&&ers!==''){evCur.sched=evCur.sched||{};(evCur.sched[ers]=evCur.sched[ers]||{}).res=t.value;return;}
     if(t.getAttribute&&t.getAttribute('data-ech')!==null&&t.getAttribute('data-ech')){evCur.channels=evCur.channels||{};evCur.channels[t.getAttribute('data-ech')]=t.checked;return;}
@@ -389,7 +398,8 @@
         +'<div class="row2b" style="margin-top:12px"><div><label class="fl2">Дата</label><input type="date" data-ef="date" value="'+e.date+'" style="'+fin+'"></div><div><label class="fl2">Время</label><select data-ef="t" style="'+fin+'">'+timeOpts+'</select></div></div>'
         +'<div class="row2b" style="margin-top:12px"><div><label class="fl2">Длительность</label><div style="display:flex;gap:8px"><select data-ef="durH" style="'+fin+'">'+durHOpts+'</select><select data-ef="durM" style="'+fin+'">'+durMOpts+'</select></div></div><div><label class="fl2">Количество мест</label><input type="number" data-ef="cap" value="'+e.cap+'" style="'+fin+'"></div></div>'
         +'<div style="margin-top:12px"><label class="fl2">Статус</label><select data-ef="st" style="'+fin+'">'+stOpts+'</select>'
-        +'<div style="font-size:11.5px;color:var(--ink-3);line-height:1.5;margin-top:7px"><b style="color:#16a34a">Открытая</b> — видна на сайте, доступна для записи · <b style="color:#1d5bd4">Закрытая</b> — только по прямой ссылке · <b style="color:#c23b36">Отмена</b> — игра не набралась, скрыта с сайта</div></div>';
+        +'<div style="font-size:11.5px;color:var(--ink-3);line-height:1.5;margin-top:7px"><b style="color:#16a34a">Открытая</b> — видна на сайте, доступна для записи · <b style="color:#1d5bd4">Закрытая</b> — только по прямой ссылке · <b style="color:#c23b36">Отмена</b> — игра не набралась, скрыта с сайта</div></div>'
+        +(e.sr==='Кэмп'?('<div class="row2b" style="margin-top:12px"><div><label class="fl2">Дата окончания</label><input type="date" data-ef="dateEnd" value="'+(e.dateEnd||'')+'" style="'+fin+'"></div><div><label class="fl2">Локация / база</label><input data-ef="place" value="'+(e.place||'')+'" style="'+fin+'"></div></div>'):'');
     }
     if(evTab==='clients'){
       var price=priceOf(e.sr), total=price*e.clients.length;
@@ -431,7 +441,9 @@
       var fin2='width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)';
       return '<div style="font-weight:700;font-size:16px;margin-bottom:14px">Детали события</div>'
         +'<div class="row2b"><div><label class="fl2">Категория</label><select data-ef="cat" style="'+fin2+'">'+['Не выбрано','VIP','Групповое','Детское'].map(function(o){return '<option'+(e.cat===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div><div><label class="fl2">Цвет события</label><select data-ef="color" style="'+fin2+'">'+['По умолчанию','Зелёный','Оранжевый','Синий'].map(function(o){return '<option'+(e.color===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div></div>'
-        +'<div style="margin-top:12px"><label class="fl2">Комментарий</label><textarea data-ef="comment" placeholder="Комментарий к событию" style="width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)">'+(e.comment||'')+'</textarea></div>';
+        +(e.sr==='Кэмп'?('<div class="row2b" style="margin-top:12px"><div><label class="fl2">Формат</label><select data-ef="campFmt" style="'+fin2+'">'+['пляжный волейбол','классический волейбол'].map(function(o){return '<option'+(e.campFmt===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div><div><label class="fl2">Предоплата / бронь</label><input data-ef="prepay" value="'+(e.prepay||'')+'" placeholder="напр. 30% или 5 000 ₽" style="'+fin2+'"></div></div>'
+          +'<div style="margin-top:12px"><label class="fl2">Входит в стоимость</label><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:4px">'+['Проживание','Питание','Трансфер','Инвентарь'].map(function(x){return '<label class="ckl" style="margin:0"><input type="checkbox"> '+x+'</label>';}).join('')+'</div></div>'):'')
+        +'<div style="margin-top:12px"><label class="fl2">'+(e.sr==='Кэмп'?'Программа кэмпа':'Комментарий')+'</label><textarea data-ef="comment" placeholder="'+(e.sr==='Кэмп'?'Расписание дней, тренировки, активности':'Комментарий к событию')+'" style="width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)">'+(e.comment||'')+'</textarea></div>';
     }
     if(evTab==='notif'){
       var ch=e.channels||{};
@@ -498,39 +510,62 @@
   nav('cli','Клиенты','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 3-5 6-5s6 1.5 6 5"/><circle cx="17" cy="9" r="2"/></svg>');
   nav('emp','Сотрудники','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M6 16c0-1.5 1.3-2.5 3-2.5s3 1 3 2.5"/><path d="M15 9h4M15 13h4"/></svg>');
 
+  /* колонки: имя, телефон, цвет-канал, канал, продано ₽, (старая)категория, абонемент, segKey,
+     далее СОБЫТИЯ для автосегментации: тренировки, игры/турниры, аренды корта, дней с последнего визита */
   var CLIENTS=[
-    ['Анна Петрова','+7 926 551-68-59','cc-max','Макс',48600,'VIP','Абонемент · 12 из 24','vip'],
-    ['Ольга Наталия','+7 791 753-69-65','cc-tg','Telegram',24450,'VIP','Абонемент · 3 из 8','vip'],
-    ['Игорь Соколов','+7 925 059-20-09','cc-tg','Telegram',12800,'Постоянный','—','repeat'],
-    ['Марина Пухова','+7 925 715-20-25','cc-wa','WhatsApp',9500,'Постоянный','Карта лояльности','repeat'],
-    ['Сергей Крылов','+7 903 112-44-21','cc-max','Макс',15300,'Постоянный','Абонемент · 9 из 12','repeat'],
-    ['Денис Лаптев','+7 985 911-97-59','cc-max','Макс',900,'Новый','Первая тренировка','new'],
-    ['Юлия Орехова','+7 916 240-18-02','cc-tg','Telegram',1200,'Новый','—','new'],
-    ['Павел Минин','+7 999 301-77-10','cc-wa','WhatsApp',0,'Новый','—','new'],
-    ['Ксения Блинова','+7 962 500-33-14','cc-max','Макс',21800,'Постоянный','Абонемент · 1 из 8','subend'],
-    ['Роман Фомин','+7 927 818-05-66','cc-tg','Telegram',17600,'Постоянный','Абонемент · 2 из 10','subend'],
-    ['Алла Жданова','+7 904 655-29-80','cc-wa','WhatsApp',6400,'Лояльный','Не был(а) 68 дней','lost'],
-    ['Виктор Седов','+7 983 447-12-39','cc-max','Макс',3200,'Лояльный','Не был 92 дня','lost'],
-    ['Гость · чат Макс','+7 905 700-91-22','cc-max','Макс',0,'Лид','Диалог в Макс','lead'],
-    ['Гость · Telegram','+7 931 204-55-63','cc-tg','Telegram',0,'Лид','Заявка из чата','lead']
+    ['Анна Петрова','+7 926 551-68-59','cc-max','Макс',48600,'VIP','Абонемент · 12 из 24','vip',26,6,3,2],
+    ['Ольга Наталия','+7 791 753-69-65','cc-tg','Telegram',24450,'VIP','Абонемент · 3 из 8','vip',14,4,1,5],
+    ['Игорь Соколов','+7 925 059-20-09','cc-tg','Telegram',12800,'Постоянный','—','repeat',11,2,4,7],
+    ['Марина Пухова','+7 925 715-20-25','cc-wa','WhatsApp',9500,'Постоянный','Карта лояльности','repeat',9,1,0,12],
+    ['Сергей Крылов','+7 903 112-44-21','cc-max','Макс',15300,'Постоянный','Абонемент · 9 из 12','repeat',13,3,2,4],
+    ['Денис Лаптев','+7 985 911-97-59','cc-max','Макс',900,'Новый','Первая тренировка','new',1,0,0,3],
+    ['Юлия Орехова','+7 916 240-18-02','cc-tg','Telegram',1200,'Новый','—','new',2,0,0,9],
+    ['Павел Минин','+7 999 301-77-10','cc-wa','WhatsApp',0,'Новый','—','new',1,0,0,1],
+    ['Ксения Блинова','+7 962 500-33-14','cc-max','Макс',21800,'Постоянный','Абонемент · 1 из 8','subend',17,5,1,6],
+    ['Роман Фомин','+7 927 818-05-66','cc-tg','Telegram',17600,'Постоянный','Абонемент · 2 из 10','subend',12,4,2,8],
+    ['Алла Жданова','+7 904 655-29-80','cc-wa','WhatsApp',6400,'Лояльный','Не был(а) 68 дней','lost',7,1,1,68],
+    ['Виктор Седов','+7 983 447-12-39','cc-max','Макс',3200,'Лояльный','Не был 92 дня','lost',4,0,2,92],
+    ['Гость · чат Макс','+7 905 700-91-22','cc-max','Макс',0,'Лид','Диалог в Макс','lead',0,0,0,0],
+    ['Гость · Telegram','+7 931 204-55-63','cc-tg','Telegram',0,'Лид','Заявка из чата','lead',0,0,0,0]
   ];
   var CTAGC={'VIP':'#fbbf24;color:#92400e','Постоянный':'#86efac;color:#166534','Лояльный':'#c7d2fe;color:#1a52be','Новый':'#e5e7eb;color:#374151','Лид':'#fde68a;color:#92400e'};
-  var CSEG=[['all','Все'],['new','Новые'],['repeat','Постоянные'],['vip','VIP'],['subend','Заканчивается абонемент'],['lost','Спящие'],['lead','Лиды из чата']];
+  /* автосегментация по событиям: категория клиента вычисляется из его активности,
+     а не проставляется руками (тренировки/игры/аренды/продажи/давность визита) */
+  var SEGLAB={all:'Все',player:'Игроки',active:'Активные',new:'Новички',repeat:'Постоянные',vip:'VIP',subend:'Абонемент заканчивается',lost:'Спящие',lead:'Лиды из чата'};
+  var SEGC={player:'#f5d0fe;color:#86198f',active:'#bbf7d0;color:#166534',new:'#e5e7eb;color:#374151',repeat:'#c7d2fe;color:#1a52be',vip:'#fbbf24;color:#92400e',lost:'#fecaca;color:#991b1b',lead:'#fde68a;color:#92400e'};
+  function remain(c){var m=/(\d+)\s*из\s*(\d+)/.exec(c[6]||'');return m?+m[1]:null;}
+  function isSubEnd(c){var r=remain(c);return r!=null&&r<=2;}
+  function autoSeg(c){var t=c[8],g=c[9],r=c[10],ld=c[11],tot=t+g+r;
+    if(c[4]===0&&tot===0)return 'lead';      /* нет продаж и событий — лид из чата */
+    if(ld>60)return 'lost';                  /* давно не был — спящий */
+    if(c[4]>=20000)return 'vip';             /* высокий чек */
+    if(g>=3)return 'player';                 /* ходит на игры/турниры */
+    if(t>=8)return 'active';                 /* регулярные тренировки */
+    if(tot<=2)return 'new';                  /* 1–2 события — новичок */
+    return 'repeat';}
+  function segMatch(c,seg){return seg==='all'?true:seg==='subend'?isSubEnd(c):autoSeg(c)===seg;}
+  var CSEG=[['all','Все'],['player','Игроки'],['active','Активные'],['new','Новички'],['repeat','Постоянные'],['vip','VIP'],['subend','Абонемент заканчивается'],['lost','Спящие'],['lead','Лиды из чата']];
   var cliSeg='all';
-  function segCount(k){return k==='all'?CLIENTS.length:CLIENTS.filter(function(c){return c[7]===k;}).length;}
+  /* сортировка списка по событию — клик по заголовку столбца */
+  var SORTS=[['sold','Продано',4],['tr','Тренировки',8],['gm','Игры',9],['rt','Аренды',10]];
+  var cliSortKey='sold', cliSortDir=-1;
+  function segCount(k){return CLIENTS.filter(function(c){return segMatch(c,k);}).length;}
   function cliChips(){return CSEG.map(function(s){return '<span class="segchip'+(cliSeg===s[0]?' on':'')+'" data-seg="'+s[0]+'">'+s[1]+' <b>'+segCount(s[0])+'</b></span>';}).join('');}
+  function sortArrow(k){return cliSortKey===k?(cliSortDir<0?' ↓':' ↑'):'';}
   function cliTableHTML(){
-    var rows=CLIENTS.map(function(c,i){return {c:c,i:i};}).filter(function(o){return cliSeg==='all'||o.c[7]===cliSeg;});
-    return '<table class="dgtable"><thead><tr><th>Клиент</th><th>Канал</th><th>Продано</th><th>Категория</th><th>Абонемент / лояльность</th></tr></thead><tbody>'
-      +rows.map(function(o){var c=o.c;return '<tr data-ci="'+o.i+'" style="cursor:pointer"><td><span class="miniav" style="background:#1d5bd4">'+c[0][0]+'</span><b>'+c[0]+'</b><div style="font-size:12px;color:var(--ink-3);margin-left:36px">'+c[1]+'</div></td><td><span class="dg-chip '+c[2]+'">'+c[3]+'</span></td><td style="font-variant-numeric:tabular-nums;font-weight:600">'+c[4].toLocaleString('ru-RU')+' ₽</td><td><span class="tag" style="background:'+CTAGC[c[5]]+'">'+c[5]+'</span></td><td style="color:var(--ink-2)">'+c[6]+'</td></tr>';}).join('')
+    var si=(SORTS.filter(function(s){return s[0]===cliSortKey;})[0]||SORTS[0])[2];
+    var rows=CLIENTS.map(function(c,i){return {c:c,i:i};}).filter(function(o){return segMatch(o.c,cliSeg);});
+    rows.sort(function(a,b){return (a.c[si]-b.c[si])*cliSortDir;});
+    var th='<th>Клиент</th><th>Канал</th>'+SORTS.map(function(s){return '<th class="csort" data-sort="'+s[0]+'" style="cursor:pointer;user-select:none;white-space:nowrap">'+s[1]+sortArrow(s[0])+'</th>';}).join('')+'<th>Категория</th><th>Абонемент / лояльность</th>';
+    return '<table class="dgtable"><thead><tr>'+th+'</tr></thead><tbody>'
+      +rows.map(function(o){var c=o.c,seg=autoSeg(c);return '<tr data-ci="'+o.i+'" style="cursor:pointer"><td><span class="miniav" style="background:#1d5bd4">'+c[0][0]+'</span><b>'+c[0]+'</b><div style="font-size:12px;color:var(--ink-3);margin-left:36px">'+c[1]+'</div></td><td><span class="dg-chip '+c[2]+'">'+c[3]+'</span></td><td style="font-variant-numeric:tabular-nums;font-weight:600">'+c[4].toLocaleString('ru-RU')+' ₽</td><td style="font-variant-numeric:tabular-nums">'+c[8]+'</td><td style="font-variant-numeric:tabular-nums">'+c[9]+'</td><td style="font-variant-numeric:tabular-nums">'+c[10]+'</td><td><span class="tag" style="background:'+SEGC[seg]+'">'+SEGLAB[seg]+'</span></td><td style="color:var(--ink-2)">'+c[6]+'</td></tr>';}).join('')
       +'</tbody></table>';
   }
   pane('cli',
-    '<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">Единая база по всем каналам: Макс, Telegram, WhatsApp. Сегменты, абонементы, лояльность.</div></div><button class="bn bn-pri">＋ Добавить клиента</button></div>'
+    '<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">Единая база по всем каналам: Макс, Telegram, WhatsApp. Автосегментация по событиям, сортировка по активности.</div></div><button class="bn bn-pri" data-newcli="1">＋ Добавить клиента</button></div>'
     +'<div class="card" style="margin-bottom:16px"><input type="text" placeholder="Поиск по имени, телефону, email…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px">'
-    +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Сегменты:</span><span id="cli-chips">'+cliChips()+'</span></div></div>'
-    +'<div class="card"><div id="cli-tbl">'+cliTableHTML()+'</div></div>'
-    +'<div class="card" style="margin-top:16px"><div class="card-t">Категории и лояльность</div><div class="card-s">правила скидок по продажам/визитам, абонементы, карты лояльности — настраиваются здесь (модуль)</div></div>');
+    +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Автосегменты:</span><span id="cli-chips">'+cliChips()+'</span></div></div>'
+    +'<div class="card"><div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Клик по столбцу <b>Продано / Тренировки / Игры / Аренды</b> сортирует список</div><div id="cli-tbl">'+cliTableHTML()+'</div></div>');
 
   var EMP=[
     ['Мартынов Илья','Тренер','Классический, Пляжка',32,'от 1 000 ₽/чел','cc-max','st-ok'],
@@ -543,6 +578,31 @@
     +'<div class="card"><table class="dgtable"><thead><tr><th>Сотрудник</th><th>Роль</th><th>Услуги</th><th>Загрузка / нед.</th><th>Вход</th><th>Статус</th></tr></thead><tbody>'
     +EMP.map(function(x){return '<tr><td><span class="miniav" style="background:#7c3aed">'+x[0][0]+'</span><b>'+x[0]+'</b></td><td>'+x[1]+'</td><td style="color:var(--ink-2)">'+x[2]+'</td><td style="font-weight:600">'+x[3]+' ч</td><td>'+(x[5]?'<span class="dg-chip '+x[5]+'">'+(x[5]==='cc-max'?'Макс':'Telegram')+'</span>':'—')+'</td><td><span class="dg-st '+x[6]+'">'+(x[6]==='st-ok'?'Активен':'Приглашён')+'</span></td></tr>';}).join('')
     +'</tbody></table></div>');
+
+  /* ---- модалка «Добавить клиента» ---- */
+  var ncm=document.createElement('div');ncm.className='em';ncm.id='m-newcli';document.body.appendChild(ncm);
+  ncm.innerHTML='<div class="em-card"><div class="em-h">Добавить клиента<button data-ncx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
+    +'<div class="em-b">'
+    +'<div><label>Имя</label><input id="nc-name" placeholder="Иван Иванов"></div>'
+    +'<div class="row2"><div><label>Телефон</label><input id="nc-phone" placeholder="+7 ..."></div><div><label>Канал</label><select id="nc-chan"><option>Макс</option><option>Telegram</option><option>WhatsApp</option></select></div></div>'
+    +'<div><label>Комментарий</label><input id="nc-note" placeholder="необязательно"></div>'
+    +'</div>'
+    +'<div class="em-f"><button class="bn bn-pri" data-ncadd="1">Добавить</button><button class="bn bn-sec" data-ncx="1" style="margin-left:auto">Отмена</button></div></div>';
+  function openNewClient(){ncm.classList.add('open');var f=document.getElementById('nc-name');if(f){f.value='';f.focus();}}
+  ncm.addEventListener('click',function(e){
+    if(e.target===ncm||e.target.closest('[data-ncx]')){ncm.classList.remove('open');return;}
+    if(e.target.closest('[data-ncadd]')){
+      var nm=(document.getElementById('nc-name').value||'').trim();if(!nm){document.getElementById('nc-name').focus();return;}
+      var ph=(document.getElementById('nc-phone').value||'').trim()||'—';
+      var chan=document.getElementById('nc-chan').value;
+      var cc=({'Макс':'cc-max','Telegram':'cc-tg','WhatsApp':'cc-wa'})[chan]||'cc-max';
+      CLIENTS.unshift([nm,ph,cc,chan,0,'Новый','—','new',0,0,0,0]);
+      ncm.classList.remove('open');
+      var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();
+      var ch=document.getElementById('cli-chips');if(ch)ch.innerHTML=cliChips();
+    }
+  });
+  document.addEventListener('click',function(e){if(e.target.closest('[data-newcli]'))openNewClient();});
 
   /* общие базы платформы — ОДИН источник правды; линзы в модулях читают эти же массивы по ссылке */
   window.__DG_CLIENTS=CLIENTS; window.__DG_EMP=EMP; window.__DG_CTAGC=CTAGC;

@@ -71,6 +71,8 @@
   document.getElementById('p-cli').addEventListener('click',function(e){
     var ch=e.target.closest('[data-seg]');
     if(ch){cliSeg=ch.getAttribute('data-seg');var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();var cc=document.getElementById('cli-chips');if(cc)cc.innerHTML=cliChips();return;}
+    var sh=e.target.closest('[data-sort]');
+    if(sh){var k=sh.getAttribute('data-sort');if(cliSortKey===k){cliSortDir=-cliSortDir;}else{cliSortKey=k;cliSortDir=-1;}var tbs=document.getElementById('cli-tbl');if(tbs)tbs.innerHTML=cliTableHTML();return;}
     var tr=e.target.closest('tbody tr[data-ci]');if(!tr)return;var i=+tr.getAttribute('data-ci');if(CLIENTS[i])openClientCard(CLIENTS[i]);
   });
   (function(){var s=document.createElement('style');s.textContent='.segchip{display:inline-block;font-size:12px;font-weight:600;color:var(--ink-2);border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 11px;cursor:pointer}.segchip:hover{border-color:#bcd3f7}.segchip.on{background:var(--brand-050);border-color:#bcd3f7;color:var(--brand-600)}.segchip b{font-weight:800}';document.head.appendChild(s);})();

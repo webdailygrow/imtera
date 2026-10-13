@@ -2,10 +2,10 @@
 # Отдельная лёгкая сборка слайса «Море Туров» для отладки до написания ТЗ.
 # Берёт голову (стили/токены DailyGrow) + самодостаточный модуль рассылок турагентства.
 # В общий manifest.json НЕ входит (пока отлаживаем изолированно).
-# -> dist/moretours.html
+# -> ../More Turov/moretours.html
 import os
 
-OUT = "dist/moretours.html"
+OUT = "../More Turov/moretours.html"
 HEAD = "src/00-head.html"
 MODULE = "src/moretours.js"
 

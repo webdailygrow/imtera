@@ -34,10 +34,23 @@
       +'<div class="card">'+t+'</div>';
   }
   function renderServ(el){
-    var SV=[['Классическая тренировка','1 500 ₽ / чел'],['Пляжный волейбол','900 ₽ / чел'],['Аренда корта','2 400 ₽ / час'],['Детская группа','700 ₽ / чел'],['Группа · набор','1 100 ₽ / чел']];
+    var SV=[['Классическая тренировка','1 500 ₽ / чел','trenirovka'],['Пляжный волейбол','900 ₽ / чел','beach'],['Аренда корта','2 400 ₽ / час','arenda'],['Детская группа','700 ₽ / чел','kids'],['Группа · набор','1 100 ₽ / чел','nabor'],['Кэмп / выезд','от 14 000 ₽','camp']];
+    function svcRow(s){
+      return '<div class="svcrow" style="align-items:flex-start">'
+        +'<span style="min-width:0"><b>'+s[0]+'</b>'
+          +'<div class="svc-pub-link" style="display:none;font-size:12px;color:var(--brand);margin-top:4px">🔗 sunvolley.ru/book/'+s[2]+' '
+            +'<button class="svc-copy" onclick="var b=this;navigator.clipboard&&navigator.clipboard.writeText(\'sunvolley.ru/book/'+s[2]+'\');b.textContent=\'скопировано ✓\';setTimeout(function(){b.textContent=\'копировать\';},1500)" style="border:0;background:none;color:var(--brand);cursor:pointer;font:inherit;font-size:12px;text-decoration:underline">копировать</button>'
+          +'</div>'
+        +'</span>'
+        +'<span style="margin-left:auto;display:flex;align-items:center;gap:14px">'
+          +'<label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-3);cursor:pointer;white-space:nowrap"><span class="sw2" onclick="var on=this.classList.toggle(\'on\');this.closest(\'.svcrow\').querySelector(\'.svc-pub-link\').style.display=on?\'block\':\'none\'"></span>Показать на сайте</label>'
+          +'<span class="svc-p">'+s[1]+'</span>'
+        +'</span>'
+      +'</div>';
+    }
     el.innerHTML='<div class="card" style="margin-bottom:14px;border-left:3px solid var(--brand)"><div class="card-t">Собственность модуля «Запись»</div><div class="card-s">Услуги, длительности и правила записи существуют только внутри этого модуля — другим модулям не нужны.</div></div>'
-      +'<div class="card"><div class="card-t" style="margin-bottom:6px">Услуги и цены</div>'
-      +SV.map(function(s){return '<div class="svcrow"><span><b>'+s[0]+'</b></span><span class="svc-p">'+s[1]+'</span></div>';}).join('')
+      +'<div class="card"><div class="card-t" style="margin-bottom:2px">Услуги и цены</div><div class="card-s" style="margin-bottom:8px">Включите «Показать на сайте» — у категории появится прямая ссылка для записи именно на неё (открывает запись на эту категорию).</div>'
+      +SV.map(svcRow).join('')
       +'<div style="margin-top:12px"><a style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить услугу</a></div></div>';
   }
 

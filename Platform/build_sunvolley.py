@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+# Слайс SunVolley: копия текущего прототипа платформы, урезанная под клиента.
+# Собирает ДВА артефакта в ../Sunvolley/:
+#   sunvolley_cabinet.html — только личный кабинет (внутренний кусок);
+#   sunvolley.html         — ОБЪЕДИНЁННЫЙ прототип: сайт-виджет + кабинет в одном файле,
+#                            сверху тумблер Сайт/Личный кабинет, две изолированные iframe (srcdoc).
+# В общий manifest.json НЕ входит.
+import os
+
+OUT = "../Sunvolley/sunvolley_cabinet.html"
+SITE = "../Sunvolley/sunvolley_client_pc.html"
+COMBINED = "../Sunvolley/sunvolley.html"
+HEAD = "src/00-head.html"
+# порядок как в общей сборке, но только нужные модули
+MODULES = [
+    "01-markup.html",        # оболочка приложения + панели (лишние скрываем в boot)
+    "10-core.js",            # навигация go(), модалка записи, openBuilder/closeBuilder
+    "20-records-card.js",    # ВИДЖЕТ ЗАПИСИ (openBookWidget), оплаты, роли, дровер записи
+    "30-journal-clients.js", # расписание + общая база клиентов/сотрудников
+    "40-cards-drawers.js",   # дроверы клиента и сотрудника
+    "50-fill.js",            # наполнение (замыкает общую IIFE 30+40+50; заполняет Интеграции)
+    "80-integrations.js",    # подключения и каналы (интеграции для рассылок)
+    "90-records-subtabs.js", # подвкладки Записей (Расписание/Клиенты/Команда/Услуги)
+]
+
+# boot: входим в кабинет, прячем ненужную навигацию, стартуем на Записях,
+# переделываем Интеграции (Подключения плиткой + убираем дубли CRM/Каналы).
+BOOT = '''<script>
+/* SunVolley boot: урезаем кабинет под клиента */
+(function(){
+  if(window.enterApp)enterApp();
+  /* прячем разделы, которые SunVolley не используют.
+     «Виджет записи» отдельным пунктом не нужен — он синхронен с разделом Записи. */
+  ['dash','mods'].forEach(function(p){
+    var b=document.querySelector('.snav[data-p="'+p+'"]');if(b)b.style.display='none';
+  });
+  /* стартуем на разделе Записи */
+  var recNav=document.querySelector('.snav[data-p="rec"]');
+  if(window.go&&recNav)go('rec',recNav);
+
+  /* Интеграции: Подключения плиткой + убрать дублирующие вкладки CRM и Каналы */
+  var intCss='#p-int #s-conn .card{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}'
+    +'#p-int #s-conn .card>.card-t,#p-int #s-conn .card>.card-s{flex-basis:100%;margin:0}'
+    +'#p-int #s-conn .card>.card-s{margin-bottom:4px}'
+    +'#p-int #s-conn .conn-row{flex:1 1 calc(25% - 10px);min-width:185px;flex-direction:column;align-items:flex-start;gap:7px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;background:var(--card)}'
+    +'#p-int #s-conn .conn-row .conn-ic{width:30px;height:30px;font-size:13px}'
+    +'#p-int #s-conn .conn-row .conn-m{width:100%}'
+    +'#p-int #s-conn .conn-row .conn-m .nm{font-size:13px}'
+    +'#p-int #s-conn .conn-row .conn-m .ds{font-size:11.5px}'
+    +'#p-int #s-conn .conn-row .btn2{align-self:stretch;text-align:center;padding:7px 10px;font-size:12px}';
+  var ist=document.createElement('style');ist.textContent=intCss;document.head.appendChild(ist);
+  var intp=document.getElementById('p-int');
+  if(intp){
+    intp.querySelectorAll('.subtabs .subtab').forEach(function(b){
+      var oc=b.getAttribute('onclick')||'';
+      if(oc.indexOf("'crm'")>-1||oc.indexOf("'chan'")>-1)b.remove();
+    });
+    ['s-crm','s-chan'].forEach(function(id){var p=document.getElementById(id);if(p)p.remove();});
+    var sb=intp.querySelector('.subtabs');if(sb)sb.style.display='none'; /* осталась одна вкладка — прячем бар */
+  }
+
+  /* Сотрудники: убрать отдельный раздел и подвкладку «Команда» — доступ живёт только в Настройках */
+  var empNav=document.querySelector('.snav[data-p="emp"]');if(empNav)empNav.style.display='none';
+  var hideCss=document.createElement('style');
+  hideCss.textContent='#p-rec .recsubtab[data-rst="team"]{display:none}';
+  document.head.appendChild(hideCss);
+
+  /* порядок левого меню: Записи, Клиенты, Рассылки, Интеграции, Оплаты, Настройки */
+  var sp=document.querySelector('.side-sp');
+  ['rec','cli','scen','int','pay','set'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
+
+  /* универсальная настройка профиля и доступа (для любого бизнеса, без привязки к SunVolley) */
+  function accRow(mail,role,note,del){
+    return '<tr><td>'+mail+'</td><td>'+role+'</td><td style="color:var(--ink-2)">'+note+'</td>'
+      +'<td style="text-align:right">'+(del?'<button class="acc-del" title="Удалить" style="border:0;background:transparent;cursor:pointer;color:var(--ink-3);font-size:15px">🗑</button>':'')+'</td></tr>';
+  }
+  var setPane=document.getElementById('p-set');
+  if(setPane){
+    setPane.innerHTML=''
+      +'<div class="page-head"><div><div class="h1">Настройки</div><div class="sub">Профиль, доступ команды и ключ API</div></div></div>'
+      +'<div class="grid2">'
+        +'<div class="card"><div class="card-t">Профиль</div><div class="card-s">владелец аккаунта</div>'
+          +'<label class="field"><span class="lbl">Имя</span><input class="inp" value="Денис Турушев"></label>'
+          +'<label class="field"><span class="lbl">Email</span><input class="inp" value="owner@company.ru"></label>'
+          +'<label class="field"><span class="lbl">Телефон</span><input class="inp" value="+7 985 ··· 44 55"></label>'
+        +'</div>'
+        +'<div class="card"><div class="card-t">Компания</div><div class="card-s">общие параметры аккаунта</div>'
+          +'<label class="field"><span class="lbl">Название</span><input class="inp" value="Моя компания"></label>'
+          +'<label class="field"><span class="lbl">Отрасль</span><input class="inp" placeholder="спорт, услуги, ритейл, клиника…"></label>'
+          +'<label class="field"><span class="lbl">Часовой пояс</span><input class="inp" value="МСК (UTC+3)"></label>'
+        +'</div>'
+      +'</div>'
+      +'<div class="card" style="margin-top:16px"><div class="card-t">Настройка доступа</div><div class="card-s">пригласите сотрудников по почте и назначьте роль — одинаково для любого бизнеса</div>'
+        +'<table class="dgtable" id="acc-tbl"><thead><tr><th>Почта</th><th>Роль</th><th>Комментарий</th><th></th></tr></thead>'
+        +'<tbody id="acc-body">'
+          +accRow('owner@company.ru','Владелец','—',false)
+          +accRow('manager@company.ru','Администратор','управление и настройки',true)
+          +accRow('staff@company.ru','Участник','ресепшн, записи',true)
+        +'</tbody>'
+        +'<tfoot><tr>'
+          +'<td><input class="inp" id="acc-mail" placeholder="Почта" style="max-width:220px"></td>'
+          +'<td><select class="inp" id="acc-role" style="max-width:170px"><option>Участник</option><option>Администратор</option><option>Владелец</option></select></td>'
+          +'<td><input class="inp" id="acc-note" placeholder="Комментарий" style="max-width:220px"></td>'
+          +'<td style="text-align:right"><button class="bn bn-pri" id="acc-add">Добавить</button></td>'
+        +'</tr></tfoot></table>'
+      +'</div>'
+      +'<div class="card" style="margin-top:16px"><div class="card-t">API-ключ</div><div class="card-s">для интеграции по API и вебхуков</div>'
+        +'<div id="acc-key" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px"><button class="bn bn-sec" id="acc-genkey">Сгенерировать ключ</button></div>'
+      +'</div>';
+    setPane.addEventListener('click',function(e){
+      var del=e.target.closest('.acc-del');if(del){var tr=del.closest('tr');if(tr)tr.remove();return;}
+      if(e.target.id==='acc-add'){
+        var m=document.getElementById('acc-mail'),r=document.getElementById('acc-role'),n=document.getElementById('acc-note');
+        if(m&&m.value.trim()){document.getElementById('acc-body').insertAdjacentHTML('beforeend',accRow(m.value.trim(),r.value,n.value.trim()||'—',true));m.value='';n.value='';}
+        return;
+      }
+      if(e.target.id==='acc-genkey'){
+        var k='dg_'+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);
+        e.target.insertAdjacentHTML('beforebegin','<code style="font-family:ui-monospace,monospace;background:var(--card-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px">'+k+'</code>');
+        e.target.textContent='Сгенерировать заново';
+        return;
+      }
+    });
+  }
+
+  /* Кэмпы отдельной вкладкой не выносим: они заведены как услуга «Кэмп» и как события расписания
+     (универсальный ЛК — кэмпы живут рядом с остальными услугами). */
+})();
+</script>'''.encode("utf-8")
+
+with open(HEAD, "rb") as f:
+    head = f.read()
+
+parts = []
+for name in MODULES:
+    with open(os.path.join("src", name), "rb") as f:
+        parts.append(f.read())
+body = b"\n".join(parts)
+
+doc = (b'<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+       b'<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+       + head
+       + b'\n</head><body>\n'
+       + body
+       + b'\n'
+       + BOOT
+       + b'\n</body></html>\n')
+
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+with open(OUT, "wb") as f:
+    f.write(doc)
+print(f"собрано: {OUT}  ({len(doc)} байт)")
+
+# ---- объединённый прототип: сайт-виджет + кабинет в одном файле ----
+with open(SITE, encoding="utf-8") as f:
+    site_html = f.read()
+cabinet_html = doc.decode("utf-8")
+
+def srcdoc(s):
+    # значение атрибута srcdoc в двойных кавычках — экранируем только кавычку
+    return s.replace('"', "&quot;")
+
+wrapper = (
+    '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    '<title>SunVolley — прототип</title><style>'
+    '*{box-sizing:border-box}html,body{margin:0;height:100%}'
+    "body{font:600 13px/1 Inter,system-ui,sans-serif;background:#141b2e}"
+    '.svbar{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;background:#141b2e;color:#fff}'
+    '.svbar .t{opacity:.6;margin-right:6px}'
+    '.svbar button{border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:7px 15px;font:inherit;cursor:pointer;background:transparent;color:#fff}'
+    '.svbar button.on{background:#fff;color:#141b2e;border-color:#fff}'
+    '.svview{position:fixed;left:0;right:0;top:44px;bottom:0}'
+    '.svview iframe{width:100%;height:100%;border:0;display:block;background:#fff}'
+    '.svview iframe.hidden{display:none}'
+    '</style></head><body>'
+    '<div class="svbar"><span class="t">SunVolley · прототип</span>'
+    '<button id="b-site" onclick="svSwitch(\'site\')">Сайт</button>'
+    '<button id="b-lk" class="on" onclick="svSwitch(\'lk\')">Личный кабинет</button></div>'
+    '<div class="svview">'
+    '<iframe id="v-site" class="hidden" srcdoc="' + srcdoc(site_html) + '"></iframe>'
+    '<iframe id="v-lk" srcdoc="' + srcdoc(cabinet_html) + '"></iframe>'
+    '</div><script>'
+    'function svSwitch(w){'
+    'document.getElementById("v-site").classList.toggle("hidden",w!=="site");'
+    'document.getElementById("v-lk").classList.toggle("hidden",w!=="lk");'
+    'document.getElementById("b-site").classList.toggle("on",w==="site");'
+    'document.getElementById("b-lk").classList.toggle("on",w==="lk");}'
+    'window.svSwitch=svSwitch;'
+    '</script></body></html>'
+)
+
+with open(COMBINED, "w", encoding="utf-8") as f:
+    f.write(wrapper)
+print(f"объединено: {COMBINED}  ({len(wrapper)} символов)")
