@@ -39,15 +39,15 @@ BOOT = '''<script>
   if(window.go&&recNav)go('rec',recNav);
 
   /* Интеграции: Подключения плиткой + убрать дублирующие вкладки CRM и Каналы */
-  var intCss='#p-int #s-conn .card{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}'
-    +'#p-int #s-conn .card>.card-t,#p-int #s-conn .card>.card-s{flex-basis:100%;margin:0}'
-    +'#p-int #s-conn .card>.card-s{margin-bottom:4px}'
-    +'#p-int #s-conn .conn-row{flex:1 1 calc(25% - 10px);min-width:185px;flex-direction:column;align-items:flex-start;gap:7px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;background:var(--card)}'
-    +'#p-int #s-conn .conn-row .conn-ic{width:30px;height:30px;font-size:13px}'
-    +'#p-int #s-conn .conn-row .conn-m{width:100%}'
-    +'#p-int #s-conn .conn-row .conn-m .nm{font-size:13px}'
-    +'#p-int #s-conn .conn-row .conn-m .ds{font-size:11.5px}'
-    +'#p-int #s-conn .conn-row .btn2{align-self:stretch;text-align:center;padding:7px 10px;font-size:12px}';
+  var intCss='#s-conn .card{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}'
+    +'#s-conn .card>.card-t,#s-conn .card>.card-s{flex-basis:100%;margin:0}'
+    +'#s-conn .card>.card-s{margin-bottom:4px}'
+    +'#s-conn .conn-row{flex:1 1 calc(25% - 10px);min-width:185px;flex-direction:column;align-items:flex-start;gap:7px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;background:var(--card)}'
+    +'#s-conn .conn-row .conn-ic{width:30px;height:30px;font-size:13px}'
+    +'#s-conn .conn-row .conn-m{width:100%}'
+    +'#s-conn .conn-row .conn-m .nm{font-size:13px}'
+    +'#s-conn .conn-row .conn-m .ds{font-size:11.5px}'
+    +'#s-conn .conn-row .btn2{align-self:stretch;text-align:center;padding:7px 10px;font-size:12px}';
   var ist=document.createElement('style');ist.textContent=intCss;document.head.appendChild(ist);
   var intp=document.getElementById('p-int');
   if(intp){
@@ -65,9 +65,11 @@ BOOT = '''<script>
   hideCss.textContent='#p-rec .recsubtab[data-rst="team"]{display:none}';
   document.head.appendChild(hideCss);
 
-  /* порядок левого меню: Записи, Клиенты, Рассылки, Интеграции, Оплаты, Настройки */
+  /* левое меню: Клиенты, Интеграции и Оплаты переезжают внутрь разделов — убираем их отдельные пункты */
+  ['cli','int','pay','emp'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b)b.style.display='none';});
+  /* порядок оставшихся: Записи, Рассылки, Настройки */
   var sp=document.querySelector('.side-sp');
-  ['rec','cli','scen','int','pay','set'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
+  ['rec','scen','set'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
 
   /* универсальная настройка профиля и доступа (для любого бизнеса, без привязки к SunVolley) */
   function accRow(mail,role,note,del){
@@ -125,6 +127,100 @@ BOOT = '''<script>
 
   /* Кэмпы отдельной вкладкой не выносим: они заведены как услуга «Кэмп» и как события расписания
      (универсальный ЛК — кэмпы живут рядом с остальными услугами). */
+
+  /* ====== Перенос разделов внутрь (после сборки подвкладок модулем 90, ~30мс) ======
+     Клиенты и Оплаты становятся вкладками в «Записи», добавляется «Виджет на сайт»,
+     Интеграции переезжают в «Рассылки» и урезаются до нужного набора. */
+  function restructure(){
+    var pr=document.getElementById('p-rec');
+    var bar=pr&&pr.querySelector('.recsubtabs');
+    if(!pr||!bar){setTimeout(restructure,40);return;}
+
+    /* убрать линзу «Клиенты» (период) — вместо неё перенесём полную базу */
+    var oldCliBtn=bar.querySelector('[data-rst="cli"]');if(oldCliBtn)oldCliBtn.remove();
+    var oldCliPane=document.getElementById('recsub-cli');if(oldCliPane)oldCliPane.remove();
+
+    var servBtn=bar.querySelector('[data-rst="serv"]');
+    function mkBtn(key,label,before){var b=document.createElement('button');b.className='recsubtab';b.setAttribute('data-rst',key);b.textContent=label;if(before)bar.insertBefore(b,before);else bar.appendChild(b);return b;}
+    function mkPane(key){var c=document.createElement('div');c.id='recsub-'+key;c.hidden=true;pr.appendChild(c);return c;}
+    /* .pane/.subpane по умолчанию display:none — снимаем класс, чтобы содержимое было видно внутри вкладки, и чтобы go() его не прятал */
+    function liberate(node){if(!node)return;node.classList.remove('pane');node.classList.remove('subpane');node.style.display='block';}
+
+    /* Клиенты — полная база (#p-cli), сразу после «Расписание» */
+    mkBtn('clifull','Клиенты',servBtn);
+    var cliPane=mkPane('clifull');
+    var pcli=document.getElementById('p-cli');if(pcli){liberate(pcli);cliPane.appendChild(pcli);}
+
+    /* Виджет на сайт — настройки встраиваемого виджета записи */
+    mkBtn('widget','Виджет на сайт');
+    var wPane=mkPane('widget');
+    wPane.innerHTML=widgetSettingsHTML();
+
+    /* Оплаты — перенос страницы #p-pay */
+    mkBtn('pay','Оплаты');
+    var payPane=mkPane('pay');
+    var ppay=document.getElementById('p-pay');if(ppay){liberate(ppay);payPane.appendChild(ppay);}
+
+    /* наш переключатель доп-вкладок (стандартные sched/serv гасит обработчик модуля 90) */
+    bar.addEventListener('click',function(e){var b=e.target.closest('[data-rst]');if(!b)return;var v=b.getAttribute('data-rst');
+      ['clifull','widget','pay'].forEach(function(k){var el=document.getElementById('recsub-'+k);if(el)el.hidden=v!==k;});
+    });
+
+    /* ===== Интеграции → в «Рассылки», только нужный набор ===== */
+    if(window.__DG_setIntg){
+      window.__DG_setIntg([
+        {id:'max',name:'Макс',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
+        {id:'tg',name:'Telegram',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
+        {id:'maxbot',name:'Макс Бот',cat:'Бот',state:'on',was:true,sync:'сейчас',ds:'автоответы, подтверждения, напоминания'},
+        {id:'tgbot',name:'Telegram Бот',cat:'Бот',state:'off',was:false,ds:'автоответы, подтверждения, напоминания'},
+        {id:'ym',name:'Яндекс Метрика',cat:'Аналитика',state:'off',was:false,ds:'цели и источники заявок'},
+        {id:'uk',name:'ЮKassa',cat:'Оплаты',state:'on',was:true,sync:'5 мин назад',ds:'онлайн-оплаты и возвраты'},
+        {id:'sbp',name:'СБП',cat:'Оплаты',state:'on',was:true,sync:'5 мин назад',ds:'оплата по QR'}
+      ]);
+    }
+    var scenList=document.getElementById('scen-list');
+    var scenSub=scenList&&scenList.querySelector('.subtabs');
+    var sconn=document.getElementById('s-conn');
+    if(scenSub&&sconn){
+      liberate(sconn);
+      var ib=document.createElement('button');ib.className='subtab';ib.textContent='Интеграции';ib.setAttribute('data-scenint','1');scenSub.appendChild(ib);
+      var ip=document.createElement('div');ip.id='scen-tab-int';ip.hidden=true;ip.appendChild(sconn);scenList.appendChild(ip);
+      scenSub.addEventListener('click',function(e){var b=e.target.closest('.subtab');if(!b)return;
+        var isInt=b.hasAttribute('data-scenint');
+        ip.hidden=!isInt;
+        [].forEach.call(scenSub.children,function(x){x.classList.remove('on');});b.classList.add('on');
+        if(isInt){var l=document.getElementById('scen-tab-lib'),h=document.getElementById('scen-tab-hist');if(l)l.hidden=true;if(h)h.hidden=true;}
+      });
+    }
+  }
+  function widgetSettingsHTML(){
+    var SV=['Забронировать корт','Корт с тренером','Тренировка','Кэмп / выезд'];
+    return '<div class="card" style="border-left:3px solid var(--brand)"><div class="card-t">Виджет записи на сайт</div>'
+      +'<div class="card-s">Это та же запись, что видят клиенты на вкладке «Сайт». Встраивается на ваш сайт одной строкой — данные и оплаты идут в этот кабинет.</div></div>'
+      +'<div class="grid2" style="margin-top:14px">'
+        +'<div class="card"><div class="card-t">Оформление</div>'
+          +'<label class="field"><span class="lbl">Заголовок</span><input class="inp" value="Запись в SunVolley"></label>'
+          +'<label class="field"><span class="lbl">Акцентный цвет</span><input class="inp" type="color" value="#f4c21b" style="height:40px;padding:4px"></label>'
+          +'<label class="field"><span class="lbl">Тема</span><select class="inp"><option>Тёмная</option><option>Светлая</option><option>Как на сайте</option></select></label>'
+          +'<label class="field"><span class="lbl">Язык</span><select class="inp"><option>Русский</option><option>English</option></select></label>'
+        +'</div>'
+        +'<div class="card"><div class="card-t">Поведение</div>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> Авторизация по номеру (Макс/Telegram)</label>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> Онлайн-оплата при записи</label>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> Показывать свободные места</label>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox"> Собирать согласие на рассылку</label>'
+          +'<div class="card-s" style="margin-top:12px;margin-bottom:6px">Какие направления показывать в виджете</div>'
+          +SV.map(function(s){return '<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> '+s+'</label>';}).join('')
+        +'</div>'
+      +'</div>'
+      +'<div class="card" style="margin-top:14px"><div class="card-t">Код для вставки</div>'
+        +'<div class="card-s" style="margin-bottom:8px">Вставьте перед &lt;/body&gt; на вашем сайте. Либо дайте прямую ссылку на страницу записи.</div>'
+        +'<pre style="background:var(--card-2);border:1px solid var(--line);border-radius:9px;padding:12px;font-family:ui-monospace,monospace;font-size:12.5px;overflow:auto;margin:0">&lt;script src=&quot;https://widget.sunvolley.ru/embed.js&quot; data-id=&quot;sv-001&quot; async&gt;&lt;/script&gt;</pre>'
+        +'<div style="margin-top:10px;font-size:13px;color:var(--brand)">🌐 Прямая ссылка: sunvolley.ru/book</div>'
+        +'<div style="margin-top:14px"><button class="bn bn-pri" onclick="(window.parent!==window&&window.parent.svSwitch)?window.parent.svSwitch(\\'site\\'):0">Открыть виджет</button></div>'
+      +'</div>';
+  }
+  setTimeout(restructure,60);
 })();
 </script>'''.encode("utf-8")
 
@@ -157,8 +253,10 @@ with open(SITE, encoding="utf-8") as f:
 cabinet_html = doc.decode("utf-8")
 
 def srcdoc(s):
-    # значение атрибута srcdoc в двойных кавычках — экранируем только кавычку
-    return s.replace('"', "&quot;")
+    # значение атрибута srcdoc в двойных кавычках. Экранируем & И кавычку, иначе
+    # сущности внутри кабинета (напр. &lt;/script&gt; в сниппете виджета) при разборе
+    # iframe декодируются и ломают разметку (преждевременно закрывают <script>).
+    return s.replace("&", "&amp;").replace('"', "&quot;")
 
 wrapper = (
     '<!doctype html><html lang="ru"><head><meta charset="utf-8">'

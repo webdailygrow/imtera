@@ -616,11 +616,6 @@ function payPending(){closeM();if(PENDING)openPay(PENDING.name,PENDING.when,PEND
 function openEntry(){closeM();qs('#m-entry').classList.add('open');}
 /* слоты сгруппированы по датам — выбор как в Лунде: лента дат, потом время */
 var SLOTS={
-  'Аренда корта':[
-    {d:'Сб, 3 окт',slots:[['11:00 · Корт 1','2 400 ₽/ч'],['19:00 · Корт 2','2 400 ₽/ч']]},
-    {d:'Вс, 4 окт',slots:[['10:00 · Корт 1','2 400 ₽/ч'],['14:00 · Корт 2','2 400 ₽/ч']]},
-    {d:'Пн, 5 окт',slots:[['20:00 · Корт 1','2 400 ₽/ч']]}
-  ],
   'Корт с тренером':[
     {d:'Сб, 3 окт',slots:[['12:00 · Мартынов','3 400 ₽/ч'],['18:00 · Орлова','3 400 ₽/ч']]},
     {d:'Вс, 4 окт',slots:[['18:00 · Орлова','3 400 ₽/ч']]},
@@ -636,7 +631,7 @@ var SLOTS={
     {d:'Ноябрь',slots:[['Кимры · 6–8 ноя','от 14 000 ₽']]}
   ]
 };
-function openSlots(cat){closeM();var days=(SLOTS[cat]||[]);var card=document.getElementById('slots-card');card.__cat=cat;card.__days=days;card.__di=0;
+function openSlots(cat){closeM();if(cat==='Аренда корта')return openCourt();var days=(SLOTS[cat]||[]);var card=document.getElementById('slots-card');card.__ct=null;card.__cat=cat;card.__days=days;card.__di=0;
   var pills=days.map(function(dd,i){return '<button class="date-pill'+(i===0?' on':'')+'" data-date="'+i+'">'+dd.d+'</button>';}).join('');
   card.innerHTML='<span class="modal-x" onclick="closeM()">×</span>'
     +'<div style="font-size:13px;color:#9bbcf5;cursor:pointer;margin-bottom:8px" onclick="openEntry()">‹ Назад</div>'
@@ -647,13 +642,52 @@ function openSlots(cat){closeM();var days=(SLOTS[cat]||[]);var card=document.get
   renderSlotDay();document.getElementById('m-slots').classList.add('open');}
 function renderSlotDay(){var card=document.getElementById('slots-card');var dd=(card.__days||[])[card.__di]||{slots:[]};
   document.getElementById('slot-list').innerHTML=dd.slots.map(function(s,i){return '<div class="pay-opt" data-slot="'+i+'"><div class="pm"><div class="pt">'+s[0]+'</div><div class="ps">'+s[1]+'</div></div><div class="radio"></div></div>';}).join('')||'<div style="color:#8a94a6;font-size:13px;padding:14px 2px">На эту дату свободных слотов нет</div>';}
+/* аренда корта — пошагово: дата → корт → время и длительность */
+var COURT={rate:2400,courts:['Корт 1 · пляжный','Корт 2 · пляжный','Корт 3 · классический'],dates:['Сб, 3 окт','Вс, 4 окт','Пн, 5 окт'],times:['09:00','11:00','13:00','15:00','17:00','19:00']};
+function openCourt(){var card=document.getElementById('slots-card');card.__ct={step:1,date:0,court:null,time:null,dur:1};card.__days=null;renderCourt();document.getElementById('m-slots').classList.add('open');}
+function courtBack(){var s=document.getElementById('slots-card').__ct;if(s&&s.step>1){s.step--;renderCourt();}else{openEntry();}}
+function renderCourt(){
+  var card=document.getElementById('slots-card');var s=card.__ct;var C=COURT;
+  var h='<span class="modal-x" onclick="closeM()">×</span>'
+    +'<div style="font-size:13px;color:#9bbcf5;cursor:pointer;margin-bottom:8px" onclick="courtBack()">‹ Назад</div>'
+    +'<h3>Аренда корта</h3>'
+    +'<p class="sub">Шаг '+s.step+' из 3 · '+['Дата','Корт','Время и длительность'][s.step-1]+'</p>';
+  if(s.step===1){
+    h+='<div class="date-strip">'+C.dates.map(function(d,i){return '<button class="date-pill'+(i===s.date?' on':'')+'" data-cdate="'+i+'">'+d+'</button>';}).join('')+'</div>';
+    h+='<button class="ybtn block" style="margin-top:14px" data-cnext="2">Далее</button>';
+  }else if(s.step===2){
+    h+='<div style="font-size:12px;color:#8a94a6;margin-bottom:10px">'+C.dates[s.date]+'</div>';
+    h+=C.courts.map(function(c,i){return '<div class="pay-opt'+(s.court===i?' sel':'')+'" data-ccourt="'+i+'"><div class="pm"><div class="pt">'+c+'</div><div class="ps">'+C.rate.toLocaleString('ru-RU')+' ₽ / час</div></div><div class="radio"></div></div>';}).join('');
+  }else{
+    h+='<div style="font-size:12px;color:#8a94a6;margin-bottom:10px">'+C.dates[s.date]+' · '+C.courts[s.court]+'</div>';
+    h+='<label class="fl2" style="color:#fff;display:block;margin-bottom:6px">Время начала</label>';
+    h+='<div class="date-strip">'+C.times.map(function(t,i){return '<button class="date-pill'+(s.time===i?' on':'')+'" data-ctime="'+i+'">'+t+'</button>';}).join('')+'</div>';
+    h+='<label class="fl2" style="color:#fff;display:block;margin:12px 0 6px">Длительность</label>';
+    h+='<div class="date-strip">'+[1,2,3].map(function(n){return '<button class="date-pill'+(s.dur===n?' on':'')+'" data-cdur="'+n+'">'+n+' ч</button>';}).join('')+'</div>';
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-weight:700"><span>Итого</span><span>'+(C.rate*s.dur).toLocaleString('ru-RU')+' ₽</span></div>';
+    h+='<button class="ybtn block" style="margin-top:12px;opacity:'+(s.time===null?'.5':'1')+'" data-cbook="1">К оплате</button>';
+    h+='<div style="font-size:11px;color:#8a94a6;text-align:center;margin-top:10px">Далее: подтверждение телефона и оплата</div>';
+  }
+  card.innerHTML=h;
+}
 document.getElementById('m-slots').addEventListener('click',function(e){
   var card=document.getElementById('slots-card');
+  var s=card.__ct;
+  if(s){
+    var cd=e.target.closest('[data-cdate]');if(cd){s.date=+cd.getAttribute('data-cdate');renderCourt();return;}
+    var cn=e.target.closest('[data-cnext]');if(cn){s.step=+cn.getAttribute('data-cnext');renderCourt();return;}
+    var cc=e.target.closest('[data-ccourt]');if(cc){s.court=+cc.getAttribute('data-ccourt');s.step=3;renderCourt();return;}
+    var cti=e.target.closest('[data-ctime]');if(cti){s.time=+cti.getAttribute('data-ctime');renderCourt();return;}
+    var cu=e.target.closest('[data-cdur]');if(cu){s.dur=+cu.getAttribute('data-cdur');renderCourt();return;}
+    var cb=e.target.closest('[data-cbook]');if(cb){if(s.time===null)return;var when=C_fmt(s);bookStart('Аренда корта',when,(COURT.rate*s.dur).toLocaleString('ru-RU')+' ₽');return;}
+    return;
+  }
   var p=e.target.closest('[data-date]');
   if(p){card.__di=+p.getAttribute('data-date');[].forEach.call(card.querySelectorAll('.date-pill'),function(x){x.classList.remove('on');});p.classList.add('on');renderSlotDay();return;}
   var o=e.target.closest('[data-slot]');
-  if(o){var dd=(card.__days||[])[card.__di]||{slots:[]};var s=dd.slots[+o.getAttribute('data-slot')];if(s)bookStart(card.__cat,dd.d+', '+s[0],s[1]);}
+  if(o){var dd=(card.__days||[])[card.__di]||{slots:[]};var sl=dd.slots[+o.getAttribute('data-slot')];if(sl)bookStart(card.__cat,dd.d+', '+sl[0],sl[1]);}
 });
+function C_fmt(s){return COURT.dates[s.date]+', '+COURT.times[s.time]+' · '+COURT.courts[s.court]+' · '+s.dur+' ч';}
 /* когда виджет встроен в объединённый прототип — прячем собственную плашку, тумблер даёт обёртка */
 if(window.parent!==window){var _pr=document.querySelector('.proto');if(_pr)_pr.style.display='none';}
 function show(id){document.querySelectorAll('.stage').forEach(function(s){s.classList.toggle('on',s.id===id);});}

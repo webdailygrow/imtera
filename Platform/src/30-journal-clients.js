@@ -247,9 +247,24 @@
       +'</tbody></table></div>';
   }
   function grid(){return layout==='table'?tableGrid():view==='day'?dayGrid():view==='week'?weekGrid():monthGrid();}
-  function render(){host.innerHTML=toolbar()+'<div id="rc-grid">'+grid()+'</div>';}
-  function regrid(){document.getElementById('rc-grid').innerHTML=grid();}
+  function render(){host.innerHTML=toolbar()+'<div id="rc-grid">'+grid()+'</div>';if(window.__DG_cliRefresh)window.__DG_cliRefresh();}
+  function regrid(){document.getElementById('rc-grid').innerHTML=grid();if(window.__DG_cliRefresh)window.__DG_cliRefresh();}
+  /* ---- связь с настройками «Ресурсы» (модуль 90): список ресурсов, их брони, переход в расписание ---- */
+  /* кэмпы/выезды — это услуга, а не бронируемый ресурс, поэтому в список ресурсов не попадают */
+  window.__DG_RES=STAFF.filter(function(x){return x.k==='res'&&x.id!=='camp';}).map(function(x){return {id:x.id,n:x.n,r:x.r};});
+  window.__DG_rangeLabel=function(){return dateLabel();};
+  window.__DG_resEvents=function(id){return EVENTS.filter(function(e){return e.s===id;}).sort(function(a,b){return (a.date+a.t)<(b.date+b.t)?-1:1;}).map(function(e){var d=new Date(e.date+'T00:00:00');return {when:d.getDate()+' '+MON[d.getMonth()].slice(0,3)+', '+e.t,title:e.title,cap:cap(e)};});};
+  window.__DG_showRes=function(id){filterTab='res';staffSel=[id];view=view==='month'?'week':view;var sb=document.querySelector('[data-rst="sched"]');if(sb)sb.click();render();var nav=document.querySelector('.snav[data-p="rec"]');if(window.go)window.go('rec',nav);window.scrollTo({top:0});};
+  window.__DG_bookedClients=function(){
+    var map={},order=[];
+    EVENTS.filter(function(e){return inRange(e.date)&&okServ(e)&&staffSel.indexOf(e.s)>=0;})
+      .sort(function(a,b){return (a.date+a.t)<(b.date+b.t)?-1:1;})
+      .forEach(function(e){var d=new Date(e.date+'T00:00:00');var when=d.getDate()+' '+MON[d.getMonth()].slice(0,3)+', '+e.t;
+        (e.clients||[]).forEach(function(c){var k=(c.name||'')+'|'+(c.phone||'');if(!map[k]){map[k]={name:c.name,phone:c.phone,pay:c.pay,when:when,service:e.sr,n:0};order.push(k);}map[k].n++;});});
+    return order.map(function(k){return map[k];});
+  };
   render();
+  if(window.__DG_cliRefresh)window.__DG_cliRefresh();
 
   host.addEventListener('click',function(e){
     if(e.target.closest('[data-addcol]')){openAddCol();return;}

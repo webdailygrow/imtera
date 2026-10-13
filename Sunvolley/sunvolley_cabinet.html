@@ -1056,9 +1056,24 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       +'</tbody></table></div>';
   }
   function grid(){return layout==='table'?tableGrid():view==='day'?dayGrid():view==='week'?weekGrid():monthGrid();}
-  function render(){host.innerHTML=toolbar()+'<div id="rc-grid">'+grid()+'</div>';}
-  function regrid(){document.getElementById('rc-grid').innerHTML=grid();}
+  function render(){host.innerHTML=toolbar()+'<div id="rc-grid">'+grid()+'</div>';if(window.__DG_cliRefresh)window.__DG_cliRefresh();}
+  function regrid(){document.getElementById('rc-grid').innerHTML=grid();if(window.__DG_cliRefresh)window.__DG_cliRefresh();}
+  /* ---- связь с настройками «Ресурсы» (модуль 90): список ресурсов, их брони, переход в расписание ---- */
+  /* кэмпы/выезды — это услуга, а не бронируемый ресурс, поэтому в список ресурсов не попадают */
+  window.__DG_RES=STAFF.filter(function(x){return x.k==='res'&&x.id!=='camp';}).map(function(x){return {id:x.id,n:x.n,r:x.r};});
+  window.__DG_rangeLabel=function(){return dateLabel();};
+  window.__DG_resEvents=function(id){return EVENTS.filter(function(e){return e.s===id;}).sort(function(a,b){return (a.date+a.t)<(b.date+b.t)?-1:1;}).map(function(e){var d=new Date(e.date+'T00:00:00');return {when:d.getDate()+' '+MON[d.getMonth()].slice(0,3)+', '+e.t,title:e.title,cap:cap(e)};});};
+  window.__DG_showRes=function(id){filterTab='res';staffSel=[id];view=view==='month'?'week':view;var sb=document.querySelector('[data-rst="sched"]');if(sb)sb.click();render();var nav=document.querySelector('.snav[data-p="rec"]');if(window.go)window.go('rec',nav);window.scrollTo({top:0});};
+  window.__DG_bookedClients=function(){
+    var map={},order=[];
+    EVENTS.filter(function(e){return inRange(e.date)&&okServ(e)&&staffSel.indexOf(e.s)>=0;})
+      .sort(function(a,b){return (a.date+a.t)<(b.date+b.t)?-1:1;})
+      .forEach(function(e){var d=new Date(e.date+'T00:00:00');var when=d.getDate()+' '+MON[d.getMonth()].slice(0,3)+', '+e.t;
+        (e.clients||[]).forEach(function(c){var k=(c.name||'')+'|'+(c.phone||'');if(!map[k]){map[k]={name:c.name,phone:c.phone,pay:c.pay,when:when,service:e.sr,n:0};order.push(k);}map[k].n++;});});
+    return order.map(function(k){return map[k];});
+  };
   render();
+  if(window.__DG_cliRefresh)window.__DG_cliRefresh();
 
   host.addEventListener('click',function(e){
     if(e.target.closest('[data-addcol]')){openAddCol();return;}
@@ -1848,8 +1863,9 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       +listCard('Подключённые','активные интеграции и те, что требуют внимания',connected,'Пока ничего не подключено — выберите ниже.')
       +listCard('Доступные для подключения','подключите, чтобы данные начали накапливаться',avail,'Все доступные интеграции подключены.');
   }
-  intp.addEventListener('click',function(e){
-    var b=e.target.closest('[data-iact]');if(!b)return;
+  /* обработчик на document — чтобы список продолжал работать, даже если его перенесли в другой раздел (слайс SunVolley переносит Интеграции в Рассылки) */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-iact]');if(!b||!sc.contains(b))return;
     var it=INTG.filter(function(x){return x.id===b.getAttribute('data-iid');})[0];if(!it)return;
     var act=b.getAttribute('data-iact');
     if(act==='on'){it.state='on';it.was=true;it.sync='только что';}
@@ -1858,6 +1874,8 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     render();
   });
   render();
+  /* точка расширения: заменить список интеграций (используется слайсами, напр. SunVolley) */
+  window.__DG_setIntg=function(list){INTG=list;render();};
   /* сделать «Подключения» первой вкладкой и открывать её по умолчанию при входе в Интеграции */
   var subbar=intp.querySelector('.subtabs');
   var btns=subbar?[].slice.call(subbar.querySelectorAll('.subtab')):[];
@@ -1882,18 +1900,25 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
    +'.svcrow:last-child{border-bottom:0}.svcrow b{color:var(--ink)}.svcrow .svc-p{font-weight:700;font-variant-numeric:tabular-nums}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
-  function banner(txt,target,label){return '<div class="lens-banner">🔗 <b>Общая база платформы.</b> <span>'+txt+'</span><a data-golink="'+target+'">'+label+' →</a></div>';}
+  function banner(txt,target,label){return '<div class="lens-banner"><b>Общая база платформы.</b> <span>'+txt+'</span><a data-golink="'+target+'">'+label+' →</a></div>';}
 
   function renderCli(el){
-    var C=window.__DG_CLIENTS||[], TG=window.__DG_CTAGC||{};
-    var rows=C.map(function(c,i){return {c:c,i:i};}).filter(function(o){return o.c[7]!=='lead';});
-    var near=['Сегодня 18:00','Завтра 10:30','Ср 19:00','Пт 12:00'];
-    var t='<table class="dgtable"><thead><tr><th>Клиент</th><th>Канал</th><th>Записей</th><th>Категория</th><th>Ближайшая запись</th></tr></thead><tbody>'
-      +rows.map(function(o){var c=o.c;var n=((o.i*7)%4)+1;return '<tr style="cursor:pointer"><td><span class="miniav" style="background:#1d5bd4">'+c[0][0]+'</span><b>'+c[0]+'</b><div style="font-size:12px;color:var(--ink-3);margin-left:36px">'+c[1]+'</div></td><td><span class="dg-chip '+c[2]+'">'+c[3]+'</span></td><td style="font-weight:600">'+n+'</td><td><span class="tag" style="background:'+(TG[c[5]]||'#e5e7eb;color:#374151')+'">'+c[5]+'</span></td><td style="color:var(--ink-2)">'+near[o.i%4]+'</td></tr>';}).join('')
-      +'</tbody></table>';
-    el.innerHTML=banner('Показаны клиенты с записями. Карточки, сегменты и лояльность — одна база на все модули.','cli','Полная база клиентов')
+    /* только клиенты, записанные в выбранном периоде расписания (фильтр времени блока «Записи») */
+    var bc=(window.__DG_bookedClients?window.__DG_bookedClients():[]);
+    var lbl=(window.__DG_rangeLabel?window.__DG_rangeLabel():'');
+    var body=bc.length?bc.map(function(c){
+      return '<tr style="cursor:pointer"><td><span class="miniav" style="background:#1d5bd4">'+(c.name[0]||'?')+'</span><b>'+c.name+'</b></td>'
+        +'<td style="color:var(--ink-3)">'+(c.phone||'')+'</td>'
+        +'<td style="font-weight:600">'+c.n+'</td>'
+        +'<td style="color:var(--ink-2)">'+c.when+'</td>'
+        +'<td style="color:var(--ink-3)">'+c.service+'</td>'
+        +'<td><span class="dg-st" style="background:'+(c.pay==='paid'?'#eaf7ee;color:#16a34a':'#fff7e6;color:#b45309')+'">'+(c.pay==='paid'?'Оплачено':'Ожидает')+'</span></td></tr>';
+    }).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--ink-3);padding:22px">В выбранном периоде записей нет</td></tr>';
+    var t='<table class="dgtable"><thead><tr><th>Клиент</th><th>Телефон</th><th>Записей</th><th>Ближайшая</th><th>Услуга</th><th>Оплата</th></tr></thead><tbody>'+body+'</tbody></table>';
+    el.innerHTML=banner('Показаны только клиенты, записанные в выбранном периоде расписания'+(lbl?' ('+lbl+')':'')+'. Период меняется фильтром День/Неделя/Месяц во вкладке «Расписание». Полная база — отдельно.','cli','Полная база клиентов')
       +'<div class="card">'+t+'</div>';
   }
+  window.__DG_cliRefresh=function(){var el=document.getElementById('recsub-cli');if(el&&!el.hidden)renderCli(el);};
   function renderTeam(el){
     var E=window.__DG_EMP||[];
     var rows=E.filter(function(x){return x[2]&&x[2]!=='—';});
@@ -1906,24 +1931,100 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   function renderServ(el){
     var SV=[['Классическая тренировка','1 500 ₽ / чел','trenirovka'],['Пляжный волейбол','900 ₽ / чел','beach'],['Аренда корта','2 400 ₽ / час','arenda'],['Детская группа','700 ₽ / чел','kids'],['Группа · набор','1 100 ₽ / чел','nabor'],['Кэмп / выезд','от 14 000 ₽','camp']];
     function svcRow(s,i){
-      return '<div class="svcrow" style="align-items:flex-start">'
-        +'<span style="min-width:0"><b style="cursor:pointer" data-svcedit="'+i+'">'+s[0]+'</b>'
-          +'<div class="svc-pub-link" style="display:none;font-size:12px;color:var(--brand);margin-top:4px">🔗 sunvolley.ru/book/'+s[2]+' '
-            +'<button class="svc-copy" onclick="var b=this;navigator.clipboard&&navigator.clipboard.writeText(\'sunvolley.ru/book/'+s[2]+'\');b.textContent=\'скопировано ✓\';setTimeout(function(){b.textContent=\'копировать\';},1500)" style="border:0;background:none;color:var(--brand);cursor:pointer;font:inherit;font-size:12px;text-decoration:underline">копировать</button>'
-          +'</div>'
-        +'</span>'
+      return '<div class="svcrow">'
+        +'<span style="min-width:0"><b style="cursor:pointer" data-svcedit="'+i+'">'+s[0]+'</b></span>'
         +'<span style="margin-left:auto;display:flex;align-items:center;gap:14px">'
-          +'<label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-3);cursor:pointer;white-space:nowrap"><span class="sw2" onclick="var on=this.classList.toggle(\'on\');this.closest(\'.svcrow\').querySelector(\'.svc-pub-link\').style.display=on?\'block\':\'none\'"></span>Показать на сайте</label>'
           +'<span class="svc-p" style="min-width:110px;text-align:right">'+s[1]+'</span>'
           +'<button class="svc-gear" data-svcedit="'+i+'" title="Настроить услугу" style="border:0;background:none;cursor:pointer;color:var(--ink-3);font-size:16px;line-height:1;padding:2px">⚙</button>'
         +'</span>'
       +'</div>';
     }
-    el.innerHTML='<div class="card"><div class="card-t" style="margin-bottom:2px">Услуги и цены</div><div class="card-s" style="margin-bottom:8px">Нажмите на услугу, чтобы настроить цену, длительность, места и другие параметры. Включите «Показать на сайте» — появится прямая ссылка для записи именно на эту категорию.</div>'
+    el.innerHTML='<div class="card"><div class="card-t" style="margin-bottom:2px">Услуги и цены</div><div class="card-s" style="margin-bottom:8px">Нажмите на услугу, чтобы настроить цену, длительность, места и другие параметры. «Показать на сайте» включается в настройках услуги — там же появится прямая ссылка для записи на эту категорию.</div>'
       +SV.map(svcRow).join('')
-      +'<div style="margin-top:12px"><a data-svcedit="new" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить услугу</a></div></div>';
-    ensureSvcModal();
+      +'<div style="margin-top:12px"><a data-svcedit="new" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить услугу</a></div></div>'
+      +resCard();
+    ensureSvcModal();ensureResModal();
   }
+
+  /* ===== Ресурсы: корты/залы/тренеры как бронируемые ресурсы, связаны с календарём записей ===== */
+  var ALL_SVC=['Аренда корта','Классическая тренировка','Пляжный волейбол','Детская группа','Группа · набор','Кэмп / выезд'];
+  var TYPEBY={корт:'Корт',зал:'Зал',площадка:'Площадка',выезд:'Выезд',тренер:'Тренер'};
+  /* конфиг по ресурсу (id из календаря): какие услуги можно бронировать */
+  var RESCFG={court:['Аренда корта','Классическая тренировка','Пляжный волейбол'],hall:['Классическая тренировка','Группа · набор'],beach:['Пляжный волейбол','Аренда корта']};
+  function resList(){return (window.__DG_RES||[]);}
+  function resCard(){
+    var R=resList();
+    function row(r){var cnt=(window.__DG_resEvents?window.__DG_resEvents(r.id).length:0);var svc=RESCFG[r.id]||[];
+      return '<div class="svcrow"><span style="min-width:0"><b style="cursor:pointer" data-resedit="'+r.id+'">'+r.n+'</b>'
+        +'<div style="font-size:12px;color:var(--ink-3);margin-top:2px">'+(TYPEBY[r.r]||r.r)+' · услуг: '+svc.length+' · в расписании: '+cnt+' броней</div></span>'
+        +'<span style="margin-left:auto;display:flex;align-items:center;gap:12px">'
+          +'<a data-resshow="'+r.id+'" style="font-size:12px;color:var(--brand);cursor:pointer;white-space:nowrap">Открыть в расписании →</a>'
+          +'<button class="svc-gear" data-resedit="'+r.id+'" title="Настроить ресурс" style="border:0;background:none;cursor:pointer;color:var(--ink-3);font-size:16px;line-height:1;padding:2px">⚙</button></span></div>';}
+    return '<div class="card" style="margin-top:14px"><div class="card-t" style="margin-bottom:2px">Ресурсы — корты, залы, оборудование</div>'
+      +'<div class="card-s" style="margin-bottom:8px">Настройте ресурс один раз: график по дням недели и тарифы по времени. Привязанные услуги занимают его время автоматически — запись на тренировку или аренду сразу закрывает слот в расписании для других. «Открыть в расписании» фильтрует календарь по этому ресурсу.</div>'
+      +(R.length?R.map(row).join(''):'<div style="color:var(--ink-3);font-size:13px;padding:10px 2px">Ресурсы появятся из календаря записей.</div>')
+      +'<div style="margin-top:12px"><a data-resedit="new" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить ресурс</a></div></div>';
+  }
+  var DAYS=[['пн','Понедельник',1],['вт','Вторник',1],['ср','Среда',1],['чт','Четверг',1],['пт','Пятница',1],['сб','Суббота',0],['вс','Воскресенье',0]];
+  var tfin='padding:8px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:13px;background:var(--card-2)';
+  function dayRow(d){var on=d[2];var f=on?'09:00':'08:00',t=on?'22:00':'23:00';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)">'
+      +'<label class="ckl" style="margin:0;min-width:140px"><input type="checkbox"'+(on?' checked':'')+'> '+d[1]+'</label>'
+      +'<input type="time" value="'+f+'" style="'+tfin+'"><span style="color:var(--ink-3)">–</span><input type="time" value="'+t+'" style="'+tfin+'"></div>';}
+  function tariffRow(cond,from,to,price){
+    return '<div class="res-tariff" style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
+      +'<input class="t-cond" value="'+cond+'" placeholder="Будни / Выходные" style="'+tfin+';flex:1;min-width:0">'
+      +'<input class="t-from" type="time" value="'+from+'" style="'+tfin+';width:92px">'
+      +'<span style="color:var(--ink-3)">–</span>'
+      +'<input class="t-to" type="time" value="'+to+'" style="'+tfin+';width:92px">'
+      +'<input class="t-price" value="'+price+'" placeholder="₽/ч" style="'+tfin+';width:90px;text-align:right">'
+      +'<button type="button" data-tardel="1" title="Удалить" style="border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:17px;line-height:1">×</button></div>';}
+  function ensureResModal(){
+    if(document.getElementById('m-resedit'))return;
+    var fin='width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)';
+    var m=document.createElement('div');m.className='modal-bg';m.id='m-resedit';
+    m.innerHTML='<div class="modal" style="max-height:88vh;overflow:auto"><span class="modal-x" data-resclose="1">×</span>'
+      +'<h3 id="res-ttl">Настройка ресурса</h3><div class="ms">Ресурс бронируется по времени (корт, зал, тренер). Доступность строится автоматически из графика и записей в календаре.</div>'
+      +'<div class="row2b"><div><label class="fl2">Название</label><input id="res-f-name" style="'+fin+'"></div>'
+        +'<div><label class="fl2">Тип</label><select id="res-f-type" style="'+fin+'">'+['Корт','Зал','Площадка','Тренер','Оборудование','Выезд'].map(function(o){return '<option>'+o+'</option>';}).join('')+'</select></div></div>'
+      +'<label class="fl2" style="margin-top:16px;display:block">График работы по дням</label>'
+      +'<div class="card-s" style="margin:2px 0 6px">Снимите галочку — выходной. Время задаёт границы, внутри которых ресурс доступен для записи.</div>'
+      +'<div>'+DAYS.map(dayRow).join('')+'</div>'
+      +'<label class="fl2" style="margin-top:16px;display:block">Тарифы по времени</label>'
+      +'<div class="card-s" style="margin:2px 0 8px">Разные цены для будней/выходных и дневных/вечерних часов. Применяются к аренде и услугам без своей цены.</div>'
+      +'<div id="res-tariffs">'+tariffRow('Будни · день','09:00','17:00','1 800')+tariffRow('Будни · вечер','17:00','22:00','2 400')+tariffRow('Выходные','08:00','23:00','2 800')+'</div>'
+      +'<div style="margin-top:2px"><a data-taradd="1" style="font-size:12px;color:var(--brand);cursor:pointer">＋ Добавить тариф</a></div>'
+      +'<label class="fl2" style="margin-top:16px;display:block">Услуги внутри ресурса</label>'
+      +'<div class="card-s" style="margin:2px 0 8px">Отметьте, что можно бронировать на ресурсе. Любая запись на эти услуги автоматически занимает его время.</div>'
+      +'<div id="res-f-svc" style="display:flex;flex-direction:column;gap:8px">'+ALL_SVC.map(function(x){return '<label class="ckl" style="margin:0"><input type="checkbox" value="'+x+'"> '+x+'</label>';}).join('')+'</div>'
+      +'<div id="res-upcoming-wrap" style="margin-top:16px"><label class="fl2" style="display:block">Ближайшие брони из расписания</label><div id="res-upcoming" style="margin-top:6px"></div></div>'
+      +'<div style="display:flex;gap:10px;margin-top:18px"><button class="bn bn-pri" data-resclose="1" style="flex:1">Сохранить</button><button class="bn bn-gh" data-resshow-cur="1">Открыть в расписании</button></div>'
+      +'</div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',function(e){
+      if(e.target.closest('[data-taradd]')){e.preventDefault();document.getElementById('res-tariffs').insertAdjacentHTML('beforeend',tariffRow('','09:00','17:00',''));return;}
+      var td=e.target.closest('[data-tardel]');if(td){td.closest('.res-tariff').remove();return;}
+      if(e.target.closest('[data-resshow-cur]')){e.preventDefault();m.classList.remove('open');if(m.__rid&&m.__rid!=='new'&&window.__DG_showRes)window.__DG_showRes(m.__rid);return;}
+      if(e.target===m||e.target.closest('[data-resclose]'))m.classList.remove('open');
+    });
+  }
+  function openResEdit(id){
+    ensureResModal();
+    var isNew=(id==='new');var r=isNew?null:(resList().filter(function(x){return x.id===id;})[0]);
+    var m=document.getElementById('m-resedit');m.__rid=id;
+    document.getElementById('res-ttl').textContent=isNew?'Новый ресурс':(r?r.n:'Ресурс');
+    document.getElementById('res-f-name').value=r?r.n:'';
+    document.getElementById('res-f-type').value=r?(TYPEBY[r.r]||'Корт'):'Корт';
+    var svc=(r&&RESCFG[r.id])||[];
+    [].forEach.call(document.querySelectorAll('#res-f-svc input'),function(c){c.checked=svc.indexOf(c.value)>-1;});
+    var up=document.getElementById('res-upcoming');
+    var evs=(!isNew&&window.__DG_resEvents)?window.__DG_resEvents(id):[];
+    document.getElementById('res-upcoming-wrap').style.display=isNew?'none':'block';
+    up.innerHTML=evs.length?('<div style="border:1px solid var(--line);border-radius:9px;overflow:hidden">'+evs.slice(0,6).map(function(e){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:13px"><span>'+e.when+' · '+e.title+'</span><span style="color:var(--ink-3)">'+e.cap+'</span></div>';}).join('')+'</div>'):'<div style="color:var(--ink-3);font-size:13px">Пока нет записей на этот ресурс.</div>';
+    m.classList.add('open');
+  }
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-resedit]');if(b){e.preventDefault();openResEdit(b.getAttribute('data-resedit'));return;}
+    var sh=e.target.closest('[data-resshow]');if(sh){e.preventDefault();if(window.__DG_showRes)window.__DG_showRes(sh.getAttribute('data-resshow'));}});
 
   /* ===== модалка редактирования услуги (единый шаблон параметров для любой категории) ===== */
   var SVC_CUR=null;
@@ -1941,8 +2042,10 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       +'<div style="margin-top:14px;display:flex;flex-direction:column;gap:9px">'
         +'<label class="ckl" style="margin:0"><input type="checkbox" id="svc-f-abon"> Доступно по абонементу</label>'
         +'<label class="ckl" style="margin:0"><input type="checkbox" id="svc-f-online" checked> Онлайн-оплата при записи</label>'
-        +'<label class="ckl" style="margin:0"><input type="checkbox" id="svc-f-site"> Показать на сайте</label>'
+        +'<label class="ckl" style="margin:0"><input type="checkbox" id="svc-f-site" onchange="document.getElementById(\'svc-pub\').style.display=this.checked?\'block\':\'none\'"> Показать на сайте</label>'
       +'</div>'
+      +'<div id="svc-pub" style="display:none;font-size:12px;color:var(--brand);margin-top:10px">🔗 <span id="svc-pub-url">sunvolley.ru/book/</span> '
+        +'<button type="button" onclick="var b=this;navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(\'svc-pub-url\').textContent);b.textContent=\'скопировано ✓\';setTimeout(function(){b.textContent=\'копировать\';},1500)" style="border:0;background:none;color:var(--brand);cursor:pointer;font:inherit;font-size:12px;text-decoration:underline">копировать</button></div>'
       +'<div style="margin-top:12px"><label class="fl2">Описание</label><textarea id="svc-f-desc" placeholder="Что входит, условия, что взять с собой" style="'+fin+';min-height:72px"></textarea></div>'
       +'<div style="display:flex;gap:10px;margin-top:18px"><button class="bn bn-pri" data-svcclose="1" style="flex:1">Сохранить</button><button class="bn bn-gh" data-svcclose="1">Отмена</button></div>'
       +'</div>';
@@ -1960,6 +2063,9 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     document.getElementById('svc-f-cap').value='';
     document.getElementById('svc-f-prepay').value='';
     document.getElementById('svc-f-desc').value='';
+    document.getElementById('svc-f-site').checked=false;
+    document.getElementById('svc-pub-url').textContent='sunvolley.ru/book/'+(s[2]||'new');
+    document.getElementById('svc-pub').style.display='none';
     document.getElementById('m-svcedit').classList.add('open');
   }
   document.addEventListener('click',function(e){var b=e.target.closest('[data-svcedit]');if(!b)return;e.preventDefault();openSvcEdit(b.getAttribute('data-svcedit'));});
@@ -1984,7 +2090,8 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     bar.addEventListener('click',function(e){var b=e.target.closest('[data-rst]');if(!b)return;
       [].forEach.call(bar.children,function(x){x.classList.remove('on');});b.classList.add('on');
       var v=b.getAttribute('data-rst');
-      sched.hidden=v!=='sched';cli.hidden=v!=='cli';team.hidden=v!=='team';serv.hidden=v!=='serv';});
+      sched.hidden=v!=='sched';cli.hidden=v!=='cli';team.hidden=v!=='team';serv.hidden=v!=='serv';
+      if(v==='cli')renderCli(cli);if(v==='serv')renderServ(serv);});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(build,30);});
   else setTimeout(build,30);
@@ -2005,15 +2112,15 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   if(window.go&&recNav)go('rec',recNav);
 
   /* Интеграции: Подключения плиткой + убрать дублирующие вкладки CRM и Каналы */
-  var intCss='#p-int #s-conn .card{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}'
-    +'#p-int #s-conn .card>.card-t,#p-int #s-conn .card>.card-s{flex-basis:100%;margin:0}'
-    +'#p-int #s-conn .card>.card-s{margin-bottom:4px}'
-    +'#p-int #s-conn .conn-row{flex:1 1 calc(25% - 10px);min-width:185px;flex-direction:column;align-items:flex-start;gap:7px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;background:var(--card)}'
-    +'#p-int #s-conn .conn-row .conn-ic{width:30px;height:30px;font-size:13px}'
-    +'#p-int #s-conn .conn-row .conn-m{width:100%}'
-    +'#p-int #s-conn .conn-row .conn-m .nm{font-size:13px}'
-    +'#p-int #s-conn .conn-row .conn-m .ds{font-size:11.5px}'
-    +'#p-int #s-conn .conn-row .btn2{align-self:stretch;text-align:center;padding:7px 10px;font-size:12px}';
+  var intCss='#s-conn .card{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}'
+    +'#s-conn .card>.card-t,#s-conn .card>.card-s{flex-basis:100%;margin:0}'
+    +'#s-conn .card>.card-s{margin-bottom:4px}'
+    +'#s-conn .conn-row{flex:1 1 calc(25% - 10px);min-width:185px;flex-direction:column;align-items:flex-start;gap:7px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;background:var(--card)}'
+    +'#s-conn .conn-row .conn-ic{width:30px;height:30px;font-size:13px}'
+    +'#s-conn .conn-row .conn-m{width:100%}'
+    +'#s-conn .conn-row .conn-m .nm{font-size:13px}'
+    +'#s-conn .conn-row .conn-m .ds{font-size:11.5px}'
+    +'#s-conn .conn-row .btn2{align-self:stretch;text-align:center;padding:7px 10px;font-size:12px}';
   var ist=document.createElement('style');ist.textContent=intCss;document.head.appendChild(ist);
   var intp=document.getElementById('p-int');
   if(intp){
@@ -2031,9 +2138,11 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   hideCss.textContent='#p-rec .recsubtab[data-rst="team"]{display:none}';
   document.head.appendChild(hideCss);
 
-  /* порядок левого меню: Записи, Клиенты, Рассылки, Интеграции, Оплаты, Настройки */
+  /* левое меню: Клиенты, Интеграции и Оплаты переезжают внутрь разделов — убираем их отдельные пункты */
+  ['cli','int','pay','emp'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b)b.style.display='none';});
+  /* порядок оставшихся: Записи, Рассылки, Настройки */
   var sp=document.querySelector('.side-sp');
-  ['rec','cli','scen','int','pay','set'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
+  ['rec','scen','set'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
 
   /* универсальная настройка профиля и доступа (для любого бизнеса, без привязки к SunVolley) */
   function accRow(mail,role,note,del){
@@ -2091,6 +2200,100 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
 
   /* Кэмпы отдельной вкладкой не выносим: они заведены как услуга «Кэмп» и как события расписания
      (универсальный ЛК — кэмпы живут рядом с остальными услугами). */
+
+  /* ====== Перенос разделов внутрь (после сборки подвкладок модулем 90, ~30мс) ======
+     Клиенты и Оплаты становятся вкладками в «Записи», добавляется «Виджет на сайт»,
+     Интеграции переезжают в «Рассылки» и урезаются до нужного набора. */
+  function restructure(){
+    var pr=document.getElementById('p-rec');
+    var bar=pr&&pr.querySelector('.recsubtabs');
+    if(!pr||!bar){setTimeout(restructure,40);return;}
+
+    /* убрать линзу «Клиенты» (период) — вместо неё перенесём полную базу */
+    var oldCliBtn=bar.querySelector('[data-rst="cli"]');if(oldCliBtn)oldCliBtn.remove();
+    var oldCliPane=document.getElementById('recsub-cli');if(oldCliPane)oldCliPane.remove();
+
+    var servBtn=bar.querySelector('[data-rst="serv"]');
+    function mkBtn(key,label,before){var b=document.createElement('button');b.className='recsubtab';b.setAttribute('data-rst',key);b.textContent=label;if(before)bar.insertBefore(b,before);else bar.appendChild(b);return b;}
+    function mkPane(key){var c=document.createElement('div');c.id='recsub-'+key;c.hidden=true;pr.appendChild(c);return c;}
+    /* .pane/.subpane по умолчанию display:none — снимаем класс, чтобы содержимое было видно внутри вкладки, и чтобы go() его не прятал */
+    function liberate(node){if(!node)return;node.classList.remove('pane');node.classList.remove('subpane');node.style.display='block';}
+
+    /* Клиенты — полная база (#p-cli), сразу после «Расписание» */
+    mkBtn('clifull','Клиенты',servBtn);
+    var cliPane=mkPane('clifull');
+    var pcli=document.getElementById('p-cli');if(pcli){liberate(pcli);cliPane.appendChild(pcli);}
+
+    /* Виджет на сайт — настройки встраиваемого виджета записи */
+    mkBtn('widget','Виджет на сайт');
+    var wPane=mkPane('widget');
+    wPane.innerHTML=widgetSettingsHTML();
+
+    /* Оплаты — перенос страницы #p-pay */
+    mkBtn('pay','Оплаты');
+    var payPane=mkPane('pay');
+    var ppay=document.getElementById('p-pay');if(ppay){liberate(ppay);payPane.appendChild(ppay);}
+
+    /* наш переключатель доп-вкладок (стандартные sched/serv гасит обработчик модуля 90) */
+    bar.addEventListener('click',function(e){var b=e.target.closest('[data-rst]');if(!b)return;var v=b.getAttribute('data-rst');
+      ['clifull','widget','pay'].forEach(function(k){var el=document.getElementById('recsub-'+k);if(el)el.hidden=v!==k;});
+    });
+
+    /* ===== Интеграции → в «Рассылки», только нужный набор ===== */
+    if(window.__DG_setIntg){
+      window.__DG_setIntg([
+        {id:'max',name:'Макс',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
+        {id:'tg',name:'Telegram',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
+        {id:'maxbot',name:'Макс Бот',cat:'Бот',state:'on',was:true,sync:'сейчас',ds:'автоответы, подтверждения, напоминания'},
+        {id:'tgbot',name:'Telegram Бот',cat:'Бот',state:'off',was:false,ds:'автоответы, подтверждения, напоминания'},
+        {id:'ym',name:'Яндекс Метрика',cat:'Аналитика',state:'off',was:false,ds:'цели и источники заявок'},
+        {id:'uk',name:'ЮKassa',cat:'Оплаты',state:'on',was:true,sync:'5 мин назад',ds:'онлайн-оплаты и возвраты'},
+        {id:'sbp',name:'СБП',cat:'Оплаты',state:'on',was:true,sync:'5 мин назад',ds:'оплата по QR'}
+      ]);
+    }
+    var scenList=document.getElementById('scen-list');
+    var scenSub=scenList&&scenList.querySelector('.subtabs');
+    var sconn=document.getElementById('s-conn');
+    if(scenSub&&sconn){
+      liberate(sconn);
+      var ib=document.createElement('button');ib.className='subtab';ib.textContent='Интеграции';ib.setAttribute('data-scenint','1');scenSub.appendChild(ib);
+      var ip=document.createElement('div');ip.id='scen-tab-int';ip.hidden=true;ip.appendChild(sconn);scenList.appendChild(ip);
+      scenSub.addEventListener('click',function(e){var b=e.target.closest('.subtab');if(!b)return;
+        var isInt=b.hasAttribute('data-scenint');
+        ip.hidden=!isInt;
+        [].forEach.call(scenSub.children,function(x){x.classList.remove('on');});b.classList.add('on');
+        if(isInt){var l=document.getElementById('scen-tab-lib'),h=document.getElementById('scen-tab-hist');if(l)l.hidden=true;if(h)h.hidden=true;}
+      });
+    }
+  }
+  function widgetSettingsHTML(){
+    var SV=['Забронировать корт','Корт с тренером','Тренировка','Кэмп / выезд'];
+    return '<div class="card" style="border-left:3px solid var(--brand)"><div class="card-t">Виджет записи на сайт</div>'
+      +'<div class="card-s">Это та же запись, что видят клиенты на вкладке «Сайт». Встраивается на ваш сайт одной строкой — данные и оплаты идут в этот кабинет.</div></div>'
+      +'<div class="grid2" style="margin-top:14px">'
+        +'<div class="card"><div class="card-t">Оформление</div>'
+          +'<label class="field"><span class="lbl">Заголовок</span><input class="inp" value="Запись в SunVolley"></label>'
+          +'<label class="field"><span class="lbl">Акцентный цвет</span><input class="inp" type="color" value="#f4c21b" style="height:40px;padding:4px"></label>'
+          +'<label class="field"><span class="lbl">Тема</span><select class="inp"><option>Тёмная</option><option>Светлая</option><option>Как на сайте</option></select></label>'
+          +'<label class="field"><span class="lbl">Язык</span><select class="inp"><option>Русский</option><option>English</option></select></label>'
+        +'</div>'
+        +'<div class="card"><div class="card-t">Поведение</div>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> Авторизация по номеру (Макс/Telegram)</label>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> Онлайн-оплата при записи</label>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> Показывать свободные места</label>'
+          +'<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox"> Собирать согласие на рассылку</label>'
+          +'<div class="card-s" style="margin-top:12px;margin-bottom:6px">Какие направления показывать в виджете</div>'
+          +SV.map(function(s){return '<label class="ckl" style="display:flex;margin:2px 0"><input type="checkbox" checked> '+s+'</label>';}).join('')
+        +'</div>'
+      +'</div>'
+      +'<div class="card" style="margin-top:14px"><div class="card-t">Код для вставки</div>'
+        +'<div class="card-s" style="margin-bottom:8px">Вставьте перед &lt;/body&gt; на вашем сайте. Либо дайте прямую ссылку на страницу записи.</div>'
+        +'<pre style="background:var(--card-2);border:1px solid var(--line);border-radius:9px;padding:12px;font-family:ui-monospace,monospace;font-size:12.5px;overflow:auto;margin:0">&lt;script src=&quot;https://widget.sunvolley.ru/embed.js&quot; data-id=&quot;sv-001&quot; async&gt;&lt;/script&gt;</pre>'
+        +'<div style="margin-top:10px;font-size:13px;color:var(--brand)">🌐 Прямая ссылка: sunvolley.ru/book</div>'
+        +'<div style="margin-top:14px"><button class="bn bn-pri" onclick="(window.parent!==window&&window.parent.svSwitch)?window.parent.svSwitch(\'site\'):0">Открыть виджет</button></div>'
+      +'</div>';
+  }
+  setTimeout(restructure,60);
 })();
 </script>
 </body></html>

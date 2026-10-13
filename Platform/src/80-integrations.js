@@ -36,8 +36,9 @@
       +listCard('Подключённые','активные интеграции и те, что требуют внимания',connected,'Пока ничего не подключено — выберите ниже.')
       +listCard('Доступные для подключения','подключите, чтобы данные начали накапливаться',avail,'Все доступные интеграции подключены.');
   }
-  intp.addEventListener('click',function(e){
-    var b=e.target.closest('[data-iact]');if(!b)return;
+  /* обработчик на document — чтобы список продолжал работать, даже если его перенесли в другой раздел (слайс SunVolley переносит Интеграции в Рассылки) */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-iact]');if(!b||!sc.contains(b))return;
     var it=INTG.filter(function(x){return x.id===b.getAttribute('data-iid');})[0];if(!it)return;
     var act=b.getAttribute('data-iact');
     if(act==='on'){it.state='on';it.was=true;it.sync='только что';}
@@ -46,6 +47,8 @@
     render();
   });
   render();
+  /* точка расширения: заменить список интеграций (используется слайсами, напр. SunVolley) */
+  window.__DG_setIntg=function(list){INTG=list;render();};
   /* сделать «Подключения» первой вкладкой и открывать её по умолчанию при входе в Интеграции */
   var subbar=intp.querySelector('.subtabs');
   var btns=subbar?[].slice.call(subbar.querySelectorAll('.subtab')):[];
