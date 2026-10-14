@@ -218,6 +218,14 @@ BOOT = '''<script>
       var l0=document.getElementById('scen-tab-lib');if(l0)l0.hidden=true;
       var h0=document.getElementById('scen-tab-hist');if(h0)h0.hidden=true;
       mailPane.hidden=false;
+      /* убрать дубль общего заголовка «AI Рассылки»: у каждой вкладки свой заголовок.
+         Кнопку «Создать сценарий» переносим в начало вкладки «Сценарии». */
+      var scenHead=scenList.querySelector('.page-head');
+      if(scenHead){
+        var createBtn=scenHead.querySelector('button,.btn2');
+        if(l0&&createBtn){var hd=document.createElement('div');hd.className='page-head';hd.innerHTML='<div><div class="h1">Сценарии</div><div class="sub">Автоворонки: событие → действие. Нажмите сценарий, чтобы открыть в конструкторе.</div></div>';hd.appendChild(createBtn);l0.insertBefore(hd,l0.firstChild);}
+        scenHead.style.display='none';
+      }
     }
 
     /* ===== Горизонтальные вкладки → раскрывающиеся подменю в левом меню (Записи и Рассылки) ===== */
@@ -253,10 +261,12 @@ BOOT = '''<script>
     /* один обработчик: клик по пункту меню раскрывает его подменю и сворачивает остальные */
     var side=document.querySelector('.side');
     if(side&&!side.__subHook){side.__subHook=1;side.addEventListener('click',function(e){var n=e.target.closest('.snav');if(!n)return;
-      SUBS.forEach(function(en){var mine=en.nav===n;en.sub.classList.toggle('open',mine);en.nav.classList.toggle('exp',mine);});
+      var en=SUBS.filter(function(x){return x.nav===n;})[0];if(!en)return; /* пункт без подменю — ничего не сворачиваем */
+      var willOpen=!en.sub.classList.contains('open');   /* клик по пункту с подменю = переключение */
+      en.sub.classList.toggle('open',willOpen);en.nav.classList.toggle('exp',willOpen);
     });}
-    /* по умолчанию мы на «Записях» — раскрываем его подменю */
-    SUBS.forEach(function(en){var mine=en.nav===document.querySelector('.snav[data-p="rec"]');en.sub.classList.toggle('open',mine);en.nav.classList.toggle('exp',mine);});
+    /* по умолчанию все подменю свёрнуты */
+    SUBS.forEach(function(en){en.sub.classList.remove('open');en.nav.classList.remove('exp');});
   }
   function widgetSettingsHTML(){
     var SV=['Забронировать корт','Корт с тренером','Тренировка','Кэмп / выезд'];
@@ -329,44 +339,54 @@ BOOT = '''<script>
       +'<div style="display:flex;gap:10px;margin-top:16px"><button class="bn bn-gh" data-mailclose="1">Закрыть</button></div></div>';
     document.body.appendChild(pv);
     pv.addEventListener('click',function(e){if(e.target===pv||e.target.closest('[data-mailclose]'))pv.classList.remove('open');});
-    /* редактор */
-    var tabs=['Основное','Настройки мессенджера','Переменные','Период отправки','Управление группами','Телеграм каналы','Настройки отправки'];
-    function tgl(label,on){return '<label style="display:flex;align-items:center;gap:9px;cursor:pointer;margin:2px 0"><span class="sw2 '+(on?'on':'')+'"></span>'+label+'</label>';}
-    var p0='<label class="field"><span class="lbl">Бот</span><select class="inp">'+MBOTS.map(function(b){return '<option>'+b+'</option>';}).join('')+'</select></label>'
-      +'<label class="field"><span class="lbl">Описание</span><input class="inp" id="me-desc"></label>'
-      +'<label class="field"><span class="lbl">Фото</span><div style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:var(--ink-3)">не выбрано</span><button class="bn bn-gh" type="button">Загрузить</button></div></label>'
-      +'<div style="margin:10px 0">'+tgl('Отправить в bot MAX или Tg',true)+'<div class="card-s">Если у чата есть и MAX, и TG — отправится в MAX.</div></div>'
-      +'<label class="field"><span class="lbl">Текст в телеграм</span><textarea class="inp" id="me-tgtext" style="min-height:90px"></textarea></label>'
-      +'<label class="field"><span class="lbl">Тип сообщения</span><select class="inp"><option>-</option><option>MarkdownV2</option><option>HTML</option></select></label>'
-      +'<div style="display:flex;gap:8px;margin-bottom:10px"><button class="bn bn-sec" type="button">Тест в бот телеграм</button><button class="bn bn-sec" type="button">Тест в бот макс</button></div>'
-      +'<div style="margin:10px 0">'+tgl('Отправить в мессенджер',true)+'</div>'
-      +'<label class="field"><span class="lbl">Текст в мессенджер</span><textarea class="inp" id="me-mstext" style="min-height:80px"></textarea></label>';
-    var p1=tgl('Использовать интервал между отправками в мессенджер',true)+'<div class="card-s" style="margin-bottom:10px">Если выключено — отправка по 10 в секунду.</div>'
-      +'<label class="field"><span class="lbl">Минимальный интервал, сек</span><input class="inp" value="3600"></label>'
-      +'<label class="field"><span class="lbl">Максимальный интервал, сек</span><input class="inp" value="5400"></label>'
-      +'<label class="field"><span class="lbl">Количество сообщений за раз</span><input class="inp" value="1"></label>'
-      +'<label class="field"><span class="lbl">Мессенджер-аккаунт</span><select class="inp">'+MACC.map(function(a){return '<option>'+a+'</option>';}).join('')+'</select></label>'
-      +'<div class="card-s">Если аккаунт не выбран — отправка распределится по всем аккаунтам бота.</div>';
-    var p2='<div class="card-s" style="margin-bottom:8px">Подставляются в текст из карточки клиента. Нажмите, чтобы вставить.</div>'
-      +'<table class="dgtable"><thead><tr><th>Переменная</th><th>Пример</th></tr></thead><tbody>'+MVARS.map(function(v){return '<tr><td><code style="font-family:ui-monospace,monospace;background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px">'+v[0]+'</code></td><td style="color:var(--ink-3)">'+v[1]+'</td></tr>';}).join('')+'</tbody></table>';
-    var p3='<label class="field"><span class="lbl">Отправлять рассылку с</span><input class="inp" type="time" value="10:00"></label>'
-      +'<label class="field"><span class="lbl">Отправлять рассылку до</span><input class="inp" type="time" value="18:00"></label>'
-      +'<div class="field"><span class="lbl">По каким дням отправлять</span><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px">'+MDAYS.map(function(d){return '<label class="ckl" style="margin:0"><input type="checkbox"> '+d+'</label>';}).join('')+'</div></div>'
-      +'<div style="margin-top:10px">'+tgl('Регулярная отправка',false)+'<div class="card-s">Будет отправляться в выбранные дни только тем, кто ещё не получил рассылку.</div></div>';
-    var p4='<div class="card-s" style="margin-bottom:8px">Кому отправлять. Можно выбрать несколько сегментов.</div>'+MGROUPS.map(function(g){return '<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox"'+(g==='Вся база'?' checked':'')+'> '+g+'</label>';}).join('');
-    var p5='<div class="card-s" style="margin-bottom:8px">Отправка в привязанные телеграм-каналы.</div>'+MCHAN.map(function(c){return '<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox"> '+c+'</label>';}).join('');
-    var p6=tgl('Отправить тестовое сообщение при сохранении',false)
-      +tgl('Разослать при сохранении',false)
-      +'<label class="field" style="margin-top:8px"><span class="lbl">Разослать в указанное время</span><input class="inp" type="datetime-local"></label>'
-      +'<div class="card-s">Рассылки проверяются и отправляются каждые 5 минут. Если поле заполнено — уйдёт автоматически в это время.</div>';
-    var panes=[p0,p1,p2,p3,p4,p5,p6];
+    /* редактор ручной рассылки — минимум: текст, каналы, кому, когда */
+    var form='<label class="field"><span class="lbl">Название (для себя)</span><input class="inp" id="me-desc"></label>'
+      +'<label class="field"><span class="lbl">Текст сообщения</span><textarea class="inp" id="me-tgtext" style="min-height:130px"></textarea></label>'
+      +'<div class="card-s" style="margin:-6px 0 12px">Переменные: {имя}, {город}, {ссылка_записи} — подставятся из карточки клиента.</div>'
+      +'<label class="field"><span class="lbl">Фото (необязательно)</span><div style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:var(--ink-3)">не выбрано</span><button class="bn bn-gh" type="button">Загрузить</button></div></label>'
+      +'<div class="field"><span class="lbl">Каналы</span><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:4px">'+['Макс','Telegram','WhatsApp'].map(function(c){return '<label class="ckl" style="margin:0"><input type="checkbox"'+(c!=='WhatsApp'?' checked':'')+'> '+c+'</label>';}).join('')+'</div></div>'
+      +'<div class="field"><span class="lbl">Кому отправить</span><div id="me-groups" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:4px">'+MGROUPS.map(function(g){return '<label class="ckl" style="margin:0"><input type="checkbox"'+(g==='Вся база'?' checked':'')+'> '+g+'</label>';}).join('')+'</div></div>'
+      +'<div class="field"><span class="lbl">Когда отправить</span><div style="display:flex;flex-direction:column;gap:7px;margin-top:4px">'
+        +'<label class="ckl" style="margin:0"><input type="radio" name="me-when" checked> Отправить сейчас</label>'
+        +'<label class="ckl" style="margin:0"><input type="radio" name="me-when"> Запланировать</label>'
+        +'<input class="inp" type="datetime-local" style="max-width:260px">'
+      +'</div></div>';
+    /* правая колонка: живой предпросмотр + охват + подсказки + запуск (self-serve) */
+    var previewCol='<div style="position:sticky;top:0">'
+      +'<div style="font-size:11px;font-weight:700;color:var(--ink-4);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Предпросмотр</div>'
+      +'<div style="border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card-2)"><div id="me-pv-text" style="font-size:13px;line-height:1.5;white-space:pre-wrap;color:var(--ink);min-height:40px"></div></div>'
+      +'<div id="me-reach" class="note" style="margin-top:12px"></div>'
+      +'<div id="me-hints" style="font-size:12px;color:var(--ink-3);margin-top:10px"></div>'
+      +'<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">'
+        +'<button class="bn bn-pri" data-mailclose="1" style="justify-content:center">Отправить сейчас</button>'
+        +'<button class="bn bn-sec" data-mailclose="1" style="justify-content:center">Запланировать</button>'
+        +'<button class="bn bn-gh" data-mailclose="1" style="justify-content:center">Сохранить черновик</button>'
+        +'<button class="bn bn-gh" data-mailclose="1" style="justify-content:center">Отправить тест себе</button>'
+      +'</div></div>';
     var ed=document.createElement('div');ed.className='modal-bg';ed.id='m-mailedit';
-    ed.innerHTML='<div class="modal" style="width:760px;max-width:100%;max-height:90vh;overflow:auto"><span class="modal-x" data-mailclose="1">×</span>'
-      +'<h3 id="me-ttl">Рассылка</h3><div class="ms">Редактор рассылки: содержимое, каналы, расписание и аудитория.</div>'
-      +'<div class="subtabs" id="me-tabs" style="flex-wrap:wrap">'+tabs.map(function(t,i){return '<button class="subtab'+(i===0?' on':'')+'" data-metab="'+i+'">'+t+'</button>';}).join('')+'</div>'
-      +panes.map(function(h,i){return '<div data-mepane="'+i+'"'+(i?' hidden':'')+' style="padding-top:6px">'+h+'</div>';}).join('')
-      +'<div style="display:flex;gap:10px;margin-top:18px"><button class="bn bn-pri" data-mailclose="1">Сохранить и выйти</button><button class="bn bn-gh" data-mailclose="1">Отмена</button></div></div>';
+    ed.innerHTML='<div class="modal" style="width:900px;max-width:100%;max-height:92vh;overflow:auto"><span class="modal-x" data-mailclose="1">×</span>'
+      +'<h3 id="me-ttl">Рассылка</h3><div class="ms">Текст, кому и когда — и отправляйте. Справа живой предпросмотр и охват.</div>'
+      +'<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">'
+        +'<div style="flex:1 1 360px;min-width:300px">'+form+'</div>'
+        +'<div style="flex:1 1 260px;min-width:250px;max-width:320px">'+previewCol+'</div>'
+      +'</div></div>';
     document.body.appendChild(ed);
+    function meRefresh(){
+      var txt=(document.getElementById('me-tgtext')||{}).value||'';
+      var pv=document.getElementById('me-pv-text');if(pv)pv.innerHTML=txt?txt.replace(/</g,'&lt;'):'<span style="color:var(--ink-3)">Начните вводить текст…</span>';
+      var MREACH=[2362,540,180,96,320,48,12];
+      var gp=document.getElementById('me-groups');var total=0,any=false;
+      if(gp){[].forEach.call(gp.querySelectorAll('input[type=checkbox]'),function(c,i){if(c.checked){any=true;total+=MREACH[i]||0;}});}
+      var r=document.getElementById('me-reach');if(r)r.innerHTML=any?('👥 Охват: <b>≈ '+total.toLocaleString('ru-RU')+'</b> получателей'):'👥 Выберите, кому отправить';
+      var h=document.getElementById('me-hints');if(h){var len=txt.length;var tips=[];
+        tips.push((len>0&&len<900?'✅':'⚠️')+' Длина текста: '+len+' симв.'+(len>900?' (лучше короче)':''));
+        tips.push('🕒 Лучшее время отправки: будни 11:00–13:00');
+        if(/!!!|срочно|бесплатно|скидк/i.test(txt))tips.push('⚠️ Есть слова, похожие на спам — доставляемость может снизиться');
+        h.innerHTML=tips.map(function(t){return '<div style="margin:3px 0">'+t+'</div>';}).join('');}
+    }
+    ed.__refresh=meRefresh;
+    ed.addEventListener('input',meRefresh);
+    ed.addEventListener('change',meRefresh);
     ed.addEventListener('click',function(e){
       var sw=e.target.closest('.sw2');if(sw){sw.classList.toggle('on');return;}
       var tb=e.target.closest('[data-metab]');if(tb){var i=tb.getAttribute('data-metab');[].forEach.call(ed.querySelectorAll('[data-metab]'),function(x){x.classList.remove('on');});tb.classList.add('on');[].forEach.call(ed.querySelectorAll('[data-mepane]'),function(p){p.hidden=p.getAttribute('data-mepane')!==i;});return;}
@@ -388,6 +408,7 @@ BOOT = '''<script>
     var mt=document.getElementById('me-mstext');if(mt)mt.value=m?m.text:'';
     /* на первую вкладку */
     var ed=document.getElementById('m-mailedit');[].forEach.call(ed.querySelectorAll('[data-metab]'),function(x,i){x.classList.toggle('on',i===0);});[].forEach.call(ed.querySelectorAll('[data-mepane]'),function(p){p.hidden=p.getAttribute('data-mepane')!=='0';});
+    if(ed.__refresh)ed.__refresh();
     ed.classList.add('open');
   }
   document.addEventListener('click',function(e){

@@ -1565,7 +1565,11 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     ['💳','Доплата по сплиту','Создан сплит','Ссылка на оплату + напоминание за 3 ч',1,320,290,91],
     ['🎫','Окончание абонемента','Осталось ≤ 2 занятий','Предложение продлить',1,180,96,53],
     ['🔄','Реактивация клиента','Не был 30 дней','Спецпредложение со скидкой',0,540,118,22],
-    ['🛒','Брошенная запись','Не оплатил за 15 мин','Напоминание завершить оплату',1,95,61,64]
+    ['🛒','Брошенная запись','Не оплатил за 15 мин','Напоминание завершить оплату',1,95,61,64],
+    ['🎂','День рождения','За 1 день до ДР','Поздравление + подарок',1,210,150,71],
+    ['👋','Welcome новичку','Клиент добавлен в базу','Цепочка знакомства из 3 шагов',1,320,180,56],
+    ['📊','NPS-опрос','После 5-го визита','Оценка 0–10 и вопрос',1,140,95,68],
+    ['🎁','Сертификат к празднику','За 7 дней до даты','Предложение сертификата',0,260,70,27]
   ];
   var SEP='<div class="conn"></div><button class="addbtn">+</button><div class="conn"></div>';
   var ICO={trg:'⚡',delay:'⏱️',msg:'💬',act:'✅'};
@@ -1604,7 +1608,29 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       {type:'msg',t:'Напоминание',sub:'в канал клиента',body:'@Имя, держим бронь ещё 15 мин. Завершить оплату: @Ссылка'},
       {type:'delay',t:'Подождать',sub:'задержка',body:'<b>15 минут</b>'},
       {type:'cond',t:'Если / То — оплата',sub:'проверка статуса'}],
-      branch:{good:{t:'Оплачено',body:'Подтвердить запись, слот закреплён'},bad:{t:'Нет',body:'Освободить слот в журнале'}}}
+      branch:{good:{t:'Оплачено',body:'Подтвердить запись, слот закреплён'},bad:{t:'Нет',body:'Освободить слот в журнале'}}},
+    {title:'День рождения',steps:[
+      {type:'trg',t:'Триггер срабатывания',sub:'День рождения',body:'<b>За 1 день</b> до дня рождения клиента'},
+      {type:'msg',t:'Поздравление',sub:'каскад Макс → Telegram',body:'@Имя, с наступающим! 🎉 Дарим подарок к визиту: @Промокод'},
+      {type:'cond',t:'Если / То — пришёл?',sub:'проверка записи в течение 14 дней'}],
+      branch:{good:{t:'Записался',body:'Отметить использование подарка'},bad:{t:'Не пришёл',body:'Напомнить о подарке за 3 дня до конца срока'}}},
+    {title:'Welcome новичку',steps:[
+      {type:'trg',t:'Триггер срабатывания',sub:'Новый клиент',body:'Клиент <b>добавлен в базу</b>'},
+      {type:'msg',t:'Знакомство',sub:'каскад Макс → Telegram',body:'@Имя, рады знакомству! Коротко о клубе и как записаться.'},
+      {type:'delay',t:'Подождать',sub:'задержка',body:'<b>2 дня</b>'},
+      {type:'msg',t:'Польза и оффер',sub:'в канал клиента',body:'Подборка для старта и бонус на первую тренировку.'},
+      {type:'cond',t:'Если / То — записался?',sub:'проверка первой записи'}],
+      branch:{good:{t:'Записался',body:'Перевести в сегмент «активные»'},bad:{t:'Нет',body:'Ещё одно касание через 5 дней'}}},
+    {title:'NPS-опрос',steps:[
+      {type:'trg',t:'Триггер срабатывания',sub:'Статус записи',body:'Клиент прошёл <b>5-й визит</b>'},
+      {type:'msg',t:'Вопрос NPS',sub:'каскад Макс → TG',body:'@Имя, оцените нас от 0 до 10. Насколько готовы порекомендовать?'},
+      {type:'cond',t:'Если / То / Иначе — оценка',sub:'ИИ разбирает ответ'}],
+      branch:{good:{t:'9–10 промоутер',body:'Попросить отзыв и реферальную ссылку'},bad:{t:'0–6 критик',body:'Передать менеджеру, перехват негатива'}}},
+    {title:'Сертификат к празднику',steps:[
+      {type:'trg',t:'Триггер срабатывания',sub:'Дата / праздник',body:'<b>За 7 дней</b> до праздника (8 марта, Новый год)'},
+      {type:'msg',t:'Предложение сертификата',sub:'каскад Макс → Telegram',body:'@Имя, подарочный сертификат в пару кликов — порадуйте близких.'},
+      {type:'cond',t:'Если / То — купил?',sub:'проверка заказа сертификата'}],
+      branch:{good:{t:'Купил',body:'Отправить сертификат и инструкцию'},bad:{t:'Нет',body:'Напоминание за 2 дня до праздника'}}}
   ];
   /* ---- справочники для редактора (зависят от интеграций) ---- */
   var CHAN=['Макс','Telegram','WhatsApp','ВКонтакте'];
@@ -1616,7 +1642,10 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     ['Сегмент базы','Клиент <b>не был 30 дней</b>'],
     ['Онлайн-запись','Запись начата, но <b>не оплачена 15 мин</b>'],
     ['Сделка в CRM','Сделка <b>«Успешно»</b> в AmoCRM'],
-    ['Входящее сообщение','Новое сообщение в канале']
+    ['Входящее сообщение','Новое сообщение в канале'],
+    ['День рождения','<b>За 1 день</b> до дня рождения клиента'],
+    ['Новый клиент','Клиент <b>добавлен в базу</b>'],
+    ['Дата / праздник','<b>За 7 дней</b> до праздника']
   ];
   var ENDACT=[
     ['Отметка в журнале','Статус записи обновлён, сценарий завершён'],
@@ -2326,10 +2355,12 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     /* один обработчик: клик по пункту меню раскрывает его подменю и сворачивает остальные */
     var side=document.querySelector('.side');
     if(side&&!side.__subHook){side.__subHook=1;side.addEventListener('click',function(e){var n=e.target.closest('.snav');if(!n)return;
-      SUBS.forEach(function(en){var mine=en.nav===n;en.sub.classList.toggle('open',mine);en.nav.classList.toggle('exp',mine);});
+      var en=SUBS.filter(function(x){return x.nav===n;})[0];if(!en)return; /* пункт без подменю — ничего не сворачиваем */
+      var willOpen=!en.sub.classList.contains('open');   /* клик по пункту с подменю = переключение */
+      en.sub.classList.toggle('open',willOpen);en.nav.classList.toggle('exp',willOpen);
     });}
-    /* по умолчанию мы на «Записях» — раскрываем его подменю */
-    SUBS.forEach(function(en){var mine=en.nav===document.querySelector('.snav[data-p="rec"]');en.sub.classList.toggle('open',mine);en.nav.classList.toggle('exp',mine);});
+    /* по умолчанию все подменю свёрнуты */
+    SUBS.forEach(function(en){en.sub.classList.remove('open');en.nav.classList.remove('exp');});
   }
   function widgetSettingsHTML(){
     var SV=['Забронировать корт','Корт с тренером','Тренировка','Кэмп / выезд'];
@@ -2433,13 +2464,45 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       +'<label class="field" style="margin-top:8px"><span class="lbl">Разослать в указанное время</span><input class="inp" type="datetime-local"></label>'
       +'<div class="card-s">Рассылки проверяются и отправляются каждые 5 минут. Если поле заполнено — уйдёт автоматически в это время.</div>';
     var panes=[p0,p1,p2,p3,p4,p5,p6];
+    /* правая колонка: живой предпросмотр + охват + подсказки + запуск (self-serve) */
+    var previewCol='<div style="position:sticky;top:0">'
+      +'<div style="font-size:11px;font-weight:700;color:var(--ink-4);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Предпросмотр</div>'
+      +'<div style="border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card-2)"><div id="me-pv-text" style="font-size:13px;line-height:1.5;white-space:pre-wrap;color:var(--ink);min-height:40px"></div></div>'
+      +'<div id="me-reach" class="note" style="margin-top:12px"></div>'
+      +'<div id="me-hints" style="font-size:12px;color:var(--ink-3);margin-top:10px"></div>'
+      +'<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">'
+        +'<button class="bn bn-pri" data-mailclose="1" style="justify-content:center">Отправить сейчас</button>'
+        +'<button class="bn bn-sec" data-mailclose="1" style="justify-content:center">Запланировать</button>'
+        +'<button class="bn bn-gh" data-mailclose="1" style="justify-content:center">Сохранить черновик</button>'
+        +'<button class="bn bn-gh" data-mailclose="1" style="justify-content:center">Отправить тест себе</button>'
+      +'</div></div>';
     var ed=document.createElement('div');ed.className='modal-bg';ed.id='m-mailedit';
-    ed.innerHTML='<div class="modal" style="width:760px;max-width:100%;max-height:90vh;overflow:auto"><span class="modal-x" data-mailclose="1">×</span>'
-      +'<h3 id="me-ttl">Рассылка</h3><div class="ms">Редактор рассылки: содержимое, каналы, расписание и аудитория.</div>'
-      +'<div class="subtabs" id="me-tabs" style="flex-wrap:wrap">'+tabs.map(function(t,i){return '<button class="subtab'+(i===0?' on':'')+'" data-metab="'+i+'">'+t+'</button>';}).join('')+'</div>'
-      +panes.map(function(h,i){return '<div data-mepane="'+i+'"'+(i?' hidden':'')+' style="padding-top:6px">'+h+'</div>';}).join('')
-      +'<div style="display:flex;gap:10px;margin-top:18px"><button class="bn bn-pri" data-mailclose="1">Сохранить и выйти</button><button class="bn bn-gh" data-mailclose="1">Отмена</button></div></div>';
+    ed.innerHTML='<div class="modal" style="width:940px;max-width:100%;max-height:92vh;overflow:auto"><span class="modal-x" data-mailclose="1">×</span>'
+      +'<h3 id="me-ttl">Рассылка</h3><div class="ms">Соберите рассылку сами: текст, аудитория, время. Справа — живой предпросмотр и запуск.</div>'
+      +'<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">'
+        +'<div style="flex:1 1 360px;min-width:300px">'
+          +'<div class="subtabs" id="me-tabs" style="flex-wrap:wrap">'+tabs.map(function(t,i){return '<button class="subtab'+(i===0?' on':'')+'" data-metab="'+i+'">'+t+'</button>';}).join('')+'</div>'
+          +panes.map(function(h,i){return '<div data-mepane="'+i+'"'+(i?' hidden':'')+' style="padding-top:6px">'+h+'</div>';}).join('')
+        +'</div>'
+        +'<div style="flex:1 1 260px;min-width:250px;max-width:320px">'+previewCol+'</div>'
+      +'</div></div>';
     document.body.appendChild(ed);
+    function meRefresh(){
+      var txt=(document.getElementById('me-tgtext')||{}).value||'';
+      var pv=document.getElementById('me-pv-text');if(pv)pv.innerHTML=txt?txt.replace(/</g,'&lt;'):'<span style="color:var(--ink-3)">Начните вводить текст…</span>';
+      var MREACH=[2362,540,180,96,320,48,12];
+      var gp=ed.querySelector('[data-mepane="4"]');var total=0,any=false;
+      if(gp){[].forEach.call(gp.querySelectorAll('input[type=checkbox]'),function(c,i){if(c.checked){any=true;total+=MREACH[i]||0;}});}
+      var r=document.getElementById('me-reach');if(r)r.innerHTML=any?('👥 Охват: <b>≈ '+total.toLocaleString('ru-RU')+'</b> получателей'):'👥 Выберите аудиторию на вкладке «Управление группами»';
+      var h=document.getElementById('me-hints');if(h){var len=txt.length;var tips=[];
+        tips.push((len>0&&len<900?'✅':'⚠️')+' Длина текста: '+len+' симв.'+(len>900?' (лучше короче)':''));
+        tips.push('🕒 Лучшее время отправки: будни 11:00–13:00');
+        if(/!!!|срочно|бесплатно|скидк/i.test(txt))tips.push('⚠️ Есть слова, похожие на спам — доставляемость может снизиться');
+        h.innerHTML=tips.map(function(t){return '<div style="margin:3px 0">'+t+'</div>';}).join('');}
+    }
+    ed.__refresh=meRefresh;
+    ed.addEventListener('input',meRefresh);
+    ed.addEventListener('change',meRefresh);
     ed.addEventListener('click',function(e){
       var sw=e.target.closest('.sw2');if(sw){sw.classList.toggle('on');return;}
       var tb=e.target.closest('[data-metab]');if(tb){var i=tb.getAttribute('data-metab');[].forEach.call(ed.querySelectorAll('[data-metab]'),function(x){x.classList.remove('on');});tb.classList.add('on');[].forEach.call(ed.querySelectorAll('[data-mepane]'),function(p){p.hidden=p.getAttribute('data-mepane')!==i;});return;}
@@ -2461,6 +2524,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     var mt=document.getElementById('me-mstext');if(mt)mt.value=m?m.text:'';
     /* на первую вкладку */
     var ed=document.getElementById('m-mailedit');[].forEach.call(ed.querySelectorAll('[data-metab]'),function(x,i){x.classList.toggle('on',i===0);});[].forEach.call(ed.querySelectorAll('[data-mepane]'),function(p){p.hidden=p.getAttribute('data-mepane')!=='0';});
+    if(ed.__refresh)ed.__refresh();
     ed.classList.add('open');
   }
   document.addEventListener('click',function(e){
