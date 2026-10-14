@@ -443,7 +443,6 @@
       var curStaff=(STAFF.filter(function(x){return x.id===e.s;})[0]||{}).n||'—';
       var selCss='padding:6px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:12px;background:var(--card-2)';
       return '<div style="font-weight:700;font-size:16px;margin-bottom:8px">Расписание</div>'
-        +'<div class="note2" style="background:#eef2ff;color:#4338ca;margin-bottom:14px">Ближайшее занятие: <b>'+dd.getDate()+' '+MON[dd.getMonth()]+', '+DOW[dd.getDay()]+'</b> · '+e.t+' · '+curStaff+'</div>'
         +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Повторять еженедельно — отметьте дни, укажите время, сотрудника и ресурс:</div>'
         +'<table class="dgtable"><thead><tr><th>День</th><th>Начало</th><th>Конец</th><th>Сотрудник</th><th>Ресурс</th></tr></thead><tbody>'
         +days.map(function(d,i){var r=sc[i]||{};

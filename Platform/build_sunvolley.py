@@ -146,20 +146,30 @@ BOOT = '''<script>
     /* .pane/.subpane по умолчанию display:none — снимаем класс, чтобы содержимое было видно внутри вкладки, и чтобы go() его не прятал */
     function liberate(node){if(!node)return;node.classList.remove('pane');node.classList.remove('subpane');node.style.display='block';}
 
+    /* дубль-шапка «Записи / Электронный журнал…» прячется — у каждого пункта свой заголовок */
+    var recHead=pr.querySelector('.page-head');if(recHead)recHead.style.display='none';
+    /* заголовок для «Расписания» (бар был без шапки) */
+    var sched=document.getElementById('recsub-sched');
+    if(sched&&!sched.querySelector('.page-head')){
+      var sh=document.createElement('div');sh.className='page-head';
+      sh.innerHTML='<div><div class="h1">Расписание</div><div class="sub">Сетка занятий по дням, сотрудникам и ресурсам. Онлайн-записи попадают сюда автоматически.</div></div>';
+      sched.insertBefore(sh,sched.firstChild);
+    }
+
     /* Клиенты — полная база (#p-cli), сразу после «Расписание» */
     mkBtn('clifull','Клиенты',servBtn);
     var cliPane=mkPane('clifull');
     var pcli=document.getElementById('p-cli');if(pcli){liberate(pcli);cliPane.appendChild(pcli);}
 
-    /* Виджет на сайт — настройки встраиваемого виджета записи */
-    mkBtn('widget','Виджет на сайт');
-    var wPane=mkPane('widget');
-    wPane.innerHTML=widgetSettingsHTML();
-
     /* Оплаты — перенос страницы #p-pay */
     mkBtn('pay','Оплаты');
     var payPane=mkPane('pay');
     var ppay=document.getElementById('p-pay');if(ppay){liberate(ppay);payPane.appendChild(ppay);}
+
+    /* Виджет — настройки встраиваемого виджета записи (последним пунктом) */
+    mkBtn('widget','Виджет');
+    var wPane=mkPane('widget');
+    wPane.innerHTML=widgetSettingsHTML();
 
     /* наш переключатель доп-вкладок (стандартные sched/serv гасит обработчик модуля 90) */
     bar.addEventListener('click',function(e){var b=e.target.closest('[data-rst]');if(!b)return;var v=b.getAttribute('data-rst');
@@ -233,7 +243,8 @@ BOOT = '''<script>
   }
   function widgetSettingsHTML(){
     var SV=['Забронировать корт','Корт с тренером','Тренировка','Кэмп / выезд'];
-    return '<div class="card" style="border-left:3px solid var(--brand)"><div class="card-t">Виджет записи на сайт</div>'
+    return '<div class="page-head"><div><div class="h1">Виджет</div><div class="sub">Встраиваемая на сайт форма записи — оформление, поведение и код для вставки.</div></div></div>'
+      +'<div class="card" style="border-left:3px solid var(--brand)"><div class="card-t">Виджет записи на сайт</div>'
       +'<div class="card-s">Это та же запись, что видят клиенты на вкладке «Сайт». Встраивается на ваш сайт одной строкой — данные и оплаты идут в этот кабинет.</div></div>'
       +'<div class="grid2" style="margin-top:14px">'
         +'<div class="card"><div class="card-t">Оформление</div>'

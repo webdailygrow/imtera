@@ -51,7 +51,8 @@
         +'</span>'
       +'</div>';
     }
-    el.innerHTML='<div class="card"><div class="card-t" style="margin-bottom:2px">Услуги и цены</div><div class="card-s" style="margin-bottom:8px">Нажмите на услугу, чтобы настроить цену, длительность, места и другие параметры. «Показать на сайте» включается в настройках услуги — там же появится прямая ссылка для записи на эту категорию.</div>'
+    el.innerHTML='<div class="page-head"><div><div class="h1">Услуги</div><div class="sub">Категории записи, цены и параметры. Ресурсы и расписание доступности.</div></div></div>'
+      +'<div class="card"><div class="card-t" style="margin-bottom:2px">Услуги и цены</div><div class="card-s" style="margin-bottom:8px">Нажмите на услугу, чтобы настроить цену, длительность, места и другие параметры. «Показать на сайте» включается в настройках услуги — там же появится прямая ссылка для записи на эту категорию.</div>'
       +SV.map(svcRow).join('')
       +'<div style="margin-top:12px"><a data-svcedit="new" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить услугу</a></div></div>'
       +resCard();
@@ -95,7 +96,7 @@
     if(document.getElementById('m-resedit'))return;
     var fin='width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)';
     var m=document.createElement('div');m.className='modal-bg';m.id='m-resedit';
-    m.innerHTML='<div class="modal" style="max-height:88vh;overflow:auto"><span class="modal-x" data-resclose="1">×</span>'
+    m.innerHTML='<div class="modal" style="width:720px;max-width:100%;max-height:88vh;overflow:auto"><span class="modal-x" data-resclose="1">×</span>'
       +'<h3 id="res-ttl">Настройка ресурса</h3><div class="ms">Ресурс бронируется по времени (корт, зал, тренер). Доступность строится автоматически из графика и записей в календаре.</div>'
       +'<div class="row2b"><div><label class="fl2">Название</label><input id="res-f-name" style="'+fin+'"></div>'
         +'<div><label class="fl2">Тип</label><select id="res-f-type" style="'+fin+'">'+['Корт','Зал','Площадка','Тренер','Оборудование','Выезд'].map(function(o){return '<option>'+o+'</option>';}).join('')+'</select></div></div>'
