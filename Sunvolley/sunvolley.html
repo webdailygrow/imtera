@@ -3066,6 +3066,44 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
         if(isInt){var l=document.getElementById('scen-tab-lib'),h=document.getElementById('scen-tab-hist');if(l)l.hidden=true;if(h)h.hidden=true;}
       });
     }
+
+    /* ===== Горизонтальные вкладки → раскрывающиеся подменю в левом меню (Записи и Рассылки) ===== */
+    if(!document.getElementById('sv-subnav-css')){
+      var subCss='.subnav{display:none;flex-direction:column;gap:1px;margin:1px 0 6px}'
+        +'.subnav.open{display:flex}'
+        +'.subnav a{display:block;padding:8px 12px 8px 44px;font-size:13.5px;color:var(--ink-2);cursor:pointer;border-radius:9px;text-decoration:none;white-space:nowrap}'
+        +'.subnav a:hover{background:var(--card-2)}'
+        +'.subnav a.on{color:var(--brand-600);background:var(--brand-050);font-weight:600}'
+        +'.snav .chev{margin-left:8px;transition:transform .15s;font-size:10px;color:var(--ink-3)}'
+        +'.snav.exp .chev{transform:rotate(180deg)}';
+      var scst=document.createElement('style');scst.id='sv-subnav-css';scst.textContent=subCss;document.head.appendChild(scst);
+    }
+    var SUBS=[];
+    /* строит подменю под пунктом navP из кнопок горизонтального бара и прячет сам бар */
+    function sideSub(navP,barEl){
+      if(!barEl)return;
+      var nav=document.querySelector('.snav[data-p=&quot;'+navP+'&quot;]');
+      if(!nav||nav.__subDone)return; nav.__subDone=1;
+      var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';nav.appendChild(chev);
+      var sub=document.createElement('div');sub.className='subnav';
+      [].filter.call(barEl.children,function(b){return getComputedStyle(b).display!=='none';}).forEach(function(b){
+        var a=document.createElement('a');a.textContent=b.textContent;if(b.classList.contains('on'))a.classList.add('on');
+        a.addEventListener('click',function(e){e.preventDefault();if(window.go)go(navP,nav);sub.classList.add('open');nav.classList.add('exp');b.click();[].forEach.call(sub.children,function(x){x.classList.remove('on');});a.classList.add('on');});
+        sub.appendChild(a);
+      });
+      nav.insertAdjacentElement('afterend',sub);
+      barEl.style.display='none';
+      SUBS.push({nav:nav,sub:sub});
+    }
+    sideSub('rec',bar);
+    sideSub('scen',scenSub);
+    /* один обработчик: клик по пункту меню раскрывает его подменю и сворачивает остальные */
+    var side=document.querySelector('.side');
+    if(side&amp;&amp;!side.__subHook){side.__subHook=1;side.addEventListener('click',function(e){var n=e.target.closest('.snav');if(!n)return;
+      SUBS.forEach(function(en){var mine=en.nav===n;en.sub.classList.toggle('open',mine);en.nav.classList.toggle('exp',mine);});
+    });}
+    /* по умолчанию мы на «Записях» — раскрываем его подменю */
+    SUBS.forEach(function(en){var mine=en.nav===document.querySelector('.snav[data-p=&quot;rec&quot;]');en.sub.classList.toggle('open',mine);en.nav.classList.toggle('exp',mine);});
   }
   function widgetSettingsHTML(){
     var SV=['Забронировать корт','Корт с тренером','Тренировка','Кэмп / выезд'];
