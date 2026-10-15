@@ -19,7 +19,7 @@
   ];
   /* иконки сервисов из репозитория webdailygrow/icons */
   var ICB='https://raw.githubusercontent.com/webdailygrow/icons/main/';
-  var ICN={max:'max.webp',tg:'telegram.webp',maxbot:'max.webp',tgbot:'telegram.webp',ym:'metrica.webp',amo:'amocrm.webp',b24:'bitrix24.webp',wa:'whatsapp.webp',vk:'vk.webp',site:'vidget.webp',uk:'gp.webp',sbp:'gp.webp'};
+  var ICN={max:'max.webp',tg:'telegram.webp',maxbot:'max.webp',tgbot:'telegram.webp',ym:'metrica.webp',amo:'amocrm.webp',b24:'bitrix24.webp',wa:'whatsapp.webp',vk:'vk.webp',site:'vidget.webp'};
   function ic(it){var f=ICN[it.id];return f?'<img class="conn-ic" src="'+ICB+f+'" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=&quot;conn-ic&quot;>'+it.name[0]+'</div>\'">':'<div class="conn-ic">'+it.name[0]+'</div>';}
   function dot(it){return it.state==='on'?'<span class="dot on"></span>':it.state==='err'?'<span class="dot off"></span>':'<span class="dot" style="background:#c7ccd6"></span>';}
   function tile(it){
