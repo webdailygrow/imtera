@@ -148,7 +148,7 @@
     {id:cid(),s:'camp',date:'2026-12-19',t:'10:00',title:'Кемп в Египте',sr:'Кэмп',st:'camp',cap:20,place:'Дахаб',range:'19–27 дек',clients:sampleClients(10,true)}
   ];
   var DOWS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-  var view='day', layout='tile', staffSel=STAFF.map(function(x){return x.id;}), servSel='all', filterTab='staff';
+  var view='week', layout='table', staffSel=STAFF.map(function(x){return x.id;}), servSel='all', filterTab='staff';
   try{var _sl=localStorage.getItem('dg-sched-layout');if(_sl==='tile'||_sl==='table')layout=_sl;}catch(e){}
   function initials(n){var p=n.split(' ');return (p[0][0]||'')+(p[1]?p[1][0]:'');}
 

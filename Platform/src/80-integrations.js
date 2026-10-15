@@ -17,23 +17,35 @@
     {id:'site',name:'Сайт · виджет записи',cat:'Источник',state:'off',was:false,ds:'форма записи и события на вашем сайте'},
     {id:'ym',name:'Яндекс Метрика',cat:'Аналитика',state:'off',was:false,ds:'цели и источники заявок'}
   ];
+  /* иконки сервисов из репозитория webdailygrow/icons */
+  var ICB='https://raw.githubusercontent.com/webdailygrow/icons/main/';
+  var ICN={max:'max.webp',tg:'telegram.webp',maxbot:'max.webp',tgbot:'telegram.webp',ym:'metrica.webp',amo:'amocrm.webp',b24:'bitrix24.webp',wa:'whatsapp.webp',vk:'vk.webp',site:'vidget.webp',uk:'gp.webp',sbp:'gp.webp'};
+  function ic(it){var f=ICN[it.id];return f?'<img class="conn-ic" src="'+ICB+f+'" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=&quot;conn-ic&quot;>'+it.name[0]+'</div>\'">':'<div class="conn-ic">'+it.name[0]+'</div>';}
   function dot(it){return it.state==='on'?'<span class="dot on"></span>':it.state==='err'?'<span class="dot off"></span>':'<span class="dot" style="background:#c7ccd6"></span>';}
-  function row(it){
+  function tile(it){
     var right,status;
-    if(it.state==='on'){status='Подключено · синхрон '+(it.sync||'только что');right='<button class="btn2 gh" data-iid="'+it.id+'" data-iact="off">Отключить</button>';}
-    else if(it.state==='err'){status='Ошибка подключения — данные сохранены, переподключите';right='<button class="btn2 ol" data-iid="'+it.id+'" data-iact="on">Переподключить</button><button class="btn2 gh" data-iid="'+it.id+'" data-iact="rm" style="margin-left:8px">Убрать</button>';}
+    if(it.state==='on'){status='Подключено';right='<button class="btn2 gh" data-iid="'+it.id+'" data-iact="off">Отключить</button>';}
+    else if(it.state==='err'){status='Ошибка — переподключите';right='<button class="btn2 ol" data-iid="'+it.id+'" data-iact="on">Переподключить</button>';}
     else{status='Не подключено';right='<button class="btn2 ol" data-iid="'+it.id+'" data-iact="on">Подключить</button>';}
-    return '<div class="conn-row"><div class="conn-ic">'+it.name[0]+'</div><div class="conn-m"><div class="nm">'+it.name+' <span style="font-weight:400;color:var(--ink-3);font-size:12px">· '+it.cat+'</span></div><div class="ds" style="'+(it.state==='err'?'color:var(--bad)':'')+'">'+dot(it)+status+'</div></div>'+right+'</div>';
+    return '<div class="conn-tile">'+ic(it)
+      +'<div class="conn-m"><div class="nm">'+it.name+'</div><div class="ds" style="font-size:12px;'+(it.state==='err'?'color:var(--bad)':'')+'">'+dot(it)+status+'</div></div>'
+      +'<div class="conn-act">'+right+'</div></div>';
   }
   function listCard(title,sub,items,empty){
-    return '<div class="card"><div class="card-t">'+title+'</div><div class="card-s">'+sub+'</div>'+(items.length?items.map(row).join(''):'<div style="color:var(--ink-3);font-size:13px;padding:14px 0">'+empty+'</div>')+'</div>';
+    return '<div class="card"><div class="card-t">'+title+'</div><div class="card-s" style="margin-bottom:12px">'+sub+'</div>'+(items.length?'<div class="conn-grid">'+items.map(tile).join('')+'</div>':'<div style="color:var(--ink-3);font-size:13px;padding:8px 0">'+empty+'</div>')+'</div>';
   }
+  /* стили плотной сетки + плиток */
+  if(!document.getElementById('conn-grid-css')){var st=document.createElement('style');st.id='conn-grid-css';
+    st.textContent='.conn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}'
+      +'.conn-tile{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}'
+      +'img.conn-ic{width:30px;height:30px;border-radius:8px;object-fit:contain;flex:none;background:var(--card-2)}'
+      +'.conn-tile .conn-m{flex:1;min-width:0}.conn-tile .nm{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      +'.conn-tile .conn-act{flex:none}.conn-tile .conn-act .btn2{margin:0}';
+    document.head.appendChild(st);}
   function render(){
     var connected=INTG.filter(function(i){return i.state==='on'||i.state==='err';});
     var avail=INTG.filter(function(i){return i.state==='off';});
-    var okN=INTG.filter(function(i){return i.state==='on';}).length, errN=INTG.filter(function(i){return i.state==='err';}).length;
-    sc.innerHTML='<div class="note" style="margin-bottom:16px">Один набор реквизитов на все модули и сценарии. Активно: <b>'+okN+'</b>'+(errN?' · <b style="color:var(--bad)">ошибок: '+errN+'</b>':'')+'. Подключите один раз — используют AI Запись, Рассылки, Оплата и остальные модули.</div>'
-      +listCard('Подключённые','активные интеграции и те, что требуют внимания',connected,'Пока ничего не подключено — выберите ниже.')
+    sc.innerHTML=listCard('Подключённые','активные интеграции и те, что требуют внимания',connected,'Пока ничего не подключено — выберите ниже.')
       +listCard('Доступные для подключения','подключите, чтобы данные начали накапливаться',avail,'Все доступные интеграции подключены.');
   }
   /* обработчик на document — чтобы список продолжал работать, даже если его перенесли в другой раздел (слайс SunVolley переносит Интеграции в Рассылки) */

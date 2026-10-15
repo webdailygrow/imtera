@@ -1758,7 +1758,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     {id:cid(),s:'camp',date:'2026-12-19',t:'10:00',title:'Кемп в Египте',sr:'Кэмп',st:'camp',cap:20,place:'Дахаб',range:'19–27 дек',clients:sampleClients(10,true)}
   ];
   var DOWS=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-  var view='day', layout='tile', staffSel=STAFF.map(function(x){return x.id;}), servSel='all', filterTab='staff';
+  var view='week', layout='table', staffSel=STAFF.map(function(x){return x.id;}), servSel='all', filterTab='staff';
   try{var _sl=localStorage.getItem('dg-sched-layout');if(_sl==='tile'||_sl==='table')layout=_sl;}catch(e){}
   function initials(n){var p=n.split(' ');return (p[0][0]||'')+(p[1]?p[1][0]:'');}
 
@@ -2363,14 +2363,11 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   var SCEN=[
     ['⏰','Напоминание о тренировке','За 24 ч до события','Сообщение в Макс / Telegram',1,1240,980,79],
     ['⭐','Запрос отзыва после визита','Отметка «Пришёл»','Через 2 ч — запрос отзыва',1,860,540,63],
-    ['💳','Доплата по сплиту','Создан сплит','Ссылка на оплату + напоминание за 3 ч',1,320,290,91],
     ['🎫','Окончание абонемента','Осталось ≤ 2 занятий','Предложение продлить',1,180,96,53],
     ['🔄','Реактивация клиента','Не был 30 дней','Спецпредложение со скидкой',0,540,118,22],
     ['🛒','Брошенная запись','Не оплатил за 15 мин','Напоминание завершить оплату',1,95,61,64],
     ['🎂','День рождения','За 1 день до ДР','Поздравление + подарок',1,210,150,71],
-    ['👋','Welcome новичку','Клиент добавлен в базу','Цепочка знакомства из 3 шагов',1,320,180,56],
-    ['📊','NPS-опрос','После 5-го визита','Оценка 0–10 и вопрос',1,140,95,68],
-    ['🎁','Сертификат к празднику','За 7 дней до даты','Предложение сертификата',0,260,70,27]
+    ['👋','Welcome новичку','Клиент добавлен в базу','Цепочка знакомства из 3 шагов',1,320,180,56]
   ];
   var SEP='<div class=&quot;conn&quot;></div><button class=&quot;addbtn&quot;>+</button><div class=&quot;conn&quot;></div>';
   var ICO={trg:'⚡',delay:'⏱️',msg:'💬',act:'✅'};
@@ -2387,12 +2384,6 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       {type:'msg',t:'Запрос оценки',sub:'каскад Макс → TG → WA',body:'@Имя, как прошла тренировка? Оцените от 1 до 5 ⭐'},
       {type:'cond',t:'Если / То / Иначе — оценка',sub:'ИИ определяет оценку и тональность'}],
       branch:{good:{t:'5★ — позитив',body:'Спасибо! Оставьте отзыв: @Ссылка 🎁 промокод'},bad:{t:'≤4 — негатив',body:'Что было не так? Перехват негатива, ссылку не шлём'}}},
-    {title:'Доплата по сплиту',steps:[
-      {type:'trg',t:'Триггер срабатывания',sub:'Оплаты',body:'Создан <b>сплит</b> — сумма разделена на участников'},
-      {type:'msg',t:'Ссылка на оплату',sub:'в канал участника',body:'@Имя, ваша часть <b>@Сумма ₽</b>. Оплатить: @Ссылка (до @Дедлайн)'},
-      {type:'delay',t:'Подождать',sub:'задержка',body:'За <b>3 часа</b> до дедлайна'},
-      {type:'cond',t:'Если / То — оплата',sub:'проверка статуса оплаты'}],
-      branch:{good:{t:'Оплачено',body:'Спасибо! Место за вами.'},bad:{t:'Не оплачено',body:'Напоминание + предупреждение об отмене брони'}}},
     {title:'Окончание абонемента',steps:[
       {type:'trg',t:'Триггер срабатывания',sub:'Абонементы',body:'После списания занятия остаток <b>≤ 2</b>'},
       {type:'msg',t:'Предложение продлить',sub:'каскад Макс → TG',body:'@Имя, в абонементе осталось <b>@Остаток</b>. Продлить со скидкой?'},
@@ -2421,17 +2412,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       {type:'delay',t:'Подождать',sub:'задержка',body:'<b>2 дня</b>'},
       {type:'msg',t:'Польза и оффер',sub:'в канал клиента',body:'Подборка для старта и бонус на первую тренировку.'},
       {type:'cond',t:'Если / То — записался?',sub:'проверка первой записи'}],
-      branch:{good:{t:'Записался',body:'Перевести в сегмент «активные»'},bad:{t:'Нет',body:'Ещё одно касание через 5 дней'}}},
-    {title:'NPS-опрос',steps:[
-      {type:'trg',t:'Триггер срабатывания',sub:'Статус записи',body:'Клиент прошёл <b>5-й визит</b>'},
-      {type:'msg',t:'Вопрос NPS',sub:'каскад Макс → TG',body:'@Имя, оцените нас от 0 до 10. Насколько готовы порекомендовать?'},
-      {type:'cond',t:'Если / То / Иначе — оценка',sub:'ИИ разбирает ответ'}],
-      branch:{good:{t:'9–10 промоутер',body:'Попросить отзыв и реферальную ссылку'},bad:{t:'0–6 критик',body:'Передать менеджеру, перехват негатива'}}},
-    {title:'Сертификат к празднику',steps:[
-      {type:'trg',t:'Триггер срабатывания',sub:'Дата / праздник',body:'<b>За 7 дней</b> до праздника (8 марта, Новый год)'},
-      {type:'msg',t:'Предложение сертификата',sub:'каскад Макс → Telegram',body:'@Имя, подарочный сертификат в пару кликов — порадуйте близких.'},
-      {type:'cond',t:'Если / То — купил?',sub:'проверка заказа сертификата'}],
-      branch:{good:{t:'Купил',body:'Отправить сертификат и инструкцию'},bad:{t:'Нет',body:'Напоминание за 2 дня до праздника'}}}
+      branch:{good:{t:'Записался',body:'Перевести в сегмент «активные»'},bad:{t:'Нет',body:'Ещё одно касание через 5 дней'}}}
   ];
   /* ---- справочники для редактора (зависят от интеграций) ---- */
   var CHAN=['Макс','Telegram','WhatsApp','ВКонтакте'];
@@ -2573,8 +2554,8 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   function pct(a,b){return b?Math.round(a/b*100)+'%':'—';}
   function miniStat(l,v){return '<div style=&quot;flex:1&quot;><div style=&quot;font-size:11px;color:var(--ink-4)&quot;>'+l+'</div><div style=&quot;font-size:15px;font-weight:800;margin-top:1px&quot;>'+v+'</div></div>';}
   window.scenTab=function(id,el){
-    document.getElementById('scen-tab-lib').hidden=(id!=='lib');
-    document.getElementById('scen-tab-hist').hidden=(id!=='hist');
+    var _lib=document.getElementById('scen-tab-lib');if(_lib)_lib.hidden=(id!=='lib');
+    var _hist=document.getElementById('scen-tab-hist');if(_hist)_hist.hidden=(id!=='hist');
     if(el){var p=el.parentNode.querySelectorAll('.subtab');for(var i=0;i<p.length;i++)p[i].classList.remove('on');el.classList.add('on');}
   };
 
@@ -2673,23 +2654,35 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     {id:'site',name:'Сайт · виджет записи',cat:'Источник',state:'off',was:false,ds:'форма записи и события на вашем сайте'},
     {id:'ym',name:'Яндекс Метрика',cat:'Аналитика',state:'off',was:false,ds:'цели и источники заявок'}
   ];
+  /* иконки сервисов из репозитория webdailygrow/icons */
+  var ICB='https://raw.githubusercontent.com/webdailygrow/icons/main/';
+  var ICN={max:'max.webp',tg:'telegram.webp',maxbot:'max.webp',tgbot:'telegram.webp',ym:'metrica.webp',amo:'amocrm.webp',b24:'bitrix24.webp',wa:'whatsapp.webp',vk:'vk.webp',site:'vidget.webp',uk:'gp.webp',sbp:'gp.webp'};
+  function ic(it){var f=ICN[it.id];return f?'<img class=&quot;conn-ic&quot; src=&quot;'+ICB+f+'&quot; alt=&quot;&quot; loading=&quot;lazy&quot; onerror=&quot;this.outerHTML=\'<div class=&amp;quot;conn-ic&amp;quot;>'+it.name[0]+'</div>\'&quot;>':'<div class=&quot;conn-ic&quot;>'+it.name[0]+'</div>';}
   function dot(it){return it.state==='on'?'<span class=&quot;dot on&quot;></span>':it.state==='err'?'<span class=&quot;dot off&quot;></span>':'<span class=&quot;dot&quot; style=&quot;background:#c7ccd6&quot;></span>';}
-  function row(it){
+  function tile(it){
     var right,status;
-    if(it.state==='on'){status='Подключено · синхрон '+(it.sync||'только что');right='<button class=&quot;btn2 gh&quot; data-iid=&quot;'+it.id+'&quot; data-iact=&quot;off&quot;>Отключить</button>';}
-    else if(it.state==='err'){status='Ошибка подключения — данные сохранены, переподключите';right='<button class=&quot;btn2 ol&quot; data-iid=&quot;'+it.id+'&quot; data-iact=&quot;on&quot;>Переподключить</button><button class=&quot;btn2 gh&quot; data-iid=&quot;'+it.id+'&quot; data-iact=&quot;rm&quot; style=&quot;margin-left:8px&quot;>Убрать</button>';}
+    if(it.state==='on'){status='Подключено';right='<button class=&quot;btn2 gh&quot; data-iid=&quot;'+it.id+'&quot; data-iact=&quot;off&quot;>Отключить</button>';}
+    else if(it.state==='err'){status='Ошибка — переподключите';right='<button class=&quot;btn2 ol&quot; data-iid=&quot;'+it.id+'&quot; data-iact=&quot;on&quot;>Переподключить</button>';}
     else{status='Не подключено';right='<button class=&quot;btn2 ol&quot; data-iid=&quot;'+it.id+'&quot; data-iact=&quot;on&quot;>Подключить</button>';}
-    return '<div class=&quot;conn-row&quot;><div class=&quot;conn-ic&quot;>'+it.name[0]+'</div><div class=&quot;conn-m&quot;><div class=&quot;nm&quot;>'+it.name+' <span style=&quot;font-weight:400;color:var(--ink-3);font-size:12px&quot;>· '+it.cat+'</span></div><div class=&quot;ds&quot; style=&quot;'+(it.state==='err'?'color:var(--bad)':'')+'&quot;>'+dot(it)+status+'</div></div>'+right+'</div>';
+    return '<div class=&quot;conn-tile&quot;>'+ic(it)
+      +'<div class=&quot;conn-m&quot;><div class=&quot;nm&quot;>'+it.name+'</div><div class=&quot;ds&quot; style=&quot;font-size:12px;'+(it.state==='err'?'color:var(--bad)':'')+'&quot;>'+dot(it)+status+'</div></div>'
+      +'<div class=&quot;conn-act&quot;>'+right+'</div></div>';
   }
   function listCard(title,sub,items,empty){
-    return '<div class=&quot;card&quot;><div class=&quot;card-t&quot;>'+title+'</div><div class=&quot;card-s&quot;>'+sub+'</div>'+(items.length?items.map(row).join(''):'<div style=&quot;color:var(--ink-3);font-size:13px;padding:14px 0&quot;>'+empty+'</div>')+'</div>';
+    return '<div class=&quot;card&quot;><div class=&quot;card-t&quot;>'+title+'</div><div class=&quot;card-s&quot; style=&quot;margin-bottom:12px&quot;>'+sub+'</div>'+(items.length?'<div class=&quot;conn-grid&quot;>'+items.map(tile).join('')+'</div>':'<div style=&quot;color:var(--ink-3);font-size:13px;padding:8px 0&quot;>'+empty+'</div>')+'</div>';
   }
+  /* стили плотной сетки + плиток */
+  if(!document.getElementById('conn-grid-css')){var st=document.createElement('style');st.id='conn-grid-css';
+    st.textContent='.conn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}'
+      +'.conn-tile{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}'
+      +'img.conn-ic{width:30px;height:30px;border-radius:8px;object-fit:contain;flex:none;background:var(--card-2)}'
+      +'.conn-tile .conn-m{flex:1;min-width:0}.conn-tile .nm{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      +'.conn-tile .conn-act{flex:none}.conn-tile .conn-act .btn2{margin:0}';
+    document.head.appendChild(st);}
   function render(){
     var connected=INTG.filter(function(i){return i.state==='on'||i.state==='err';});
     var avail=INTG.filter(function(i){return i.state==='off';});
-    var okN=INTG.filter(function(i){return i.state==='on';}).length, errN=INTG.filter(function(i){return i.state==='err';}).length;
-    sc.innerHTML='<div class=&quot;note&quot; style=&quot;margin-bottom:16px&quot;>Один набор реквизитов на все модули и сценарии. Активно: <b>'+okN+'</b>'+(errN?' · <b style=&quot;color:var(--bad)&quot;>ошибок: '+errN+'</b>':'')+'. Подключите один раз — используют AI Запись, Рассылки, Оплата и остальные модули.</div>'
-      +listCard('Подключённые','активные интеграции и те, что требуют внимания',connected,'Пока ничего не подключено — выберите ниже.')
+    sc.innerHTML=listCard('Подключённые','активные интеграции и те, что требуют внимания',connected,'Пока ничего не подключено — выберите ниже.')
       +listCard('Доступные для подключения','подключите, чтобы данные начали накапливаться',avail,'Все доступные интеграции подключены.');
   }
   /* обработчик на document — чтобы список продолжал работать, даже если его перенесли в другой раздел (слайс SunVolley переносит Интеграции в Рассылки) */
@@ -2931,6 +2924,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
 <script>
 /* SunVolley boot: урезаем кабинет под клиента */
 (function(){
+
   if(window.enterApp)enterApp();
   /* прячем разделы, которые SunVolley не используют.
      «Виджет записи» отдельным пунктом не нужен — он синхронен с разделом Записи. */
@@ -3095,6 +3089,9 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     var scenSub=scenList&amp;&amp;scenList.querySelector('.subtabs');
     if(scenSub){
       var customPanes={};
+      /* «История отправок» удалена — метрики и история теперь внутри вкладки «Рассылки» */
+      [].slice.call(scenSub.querySelectorAll('.subtab')).forEach(function(b){if(/Истори/.test(b.textContent))b.remove();});
+      var histEl=document.getElementById('scen-tab-hist');if(histEl)histEl.remove();
       /* «Рассылки» — список рассылок (как в реальном сервисе), первым пунктом */
       var mailBtn=document.createElement('button');mailBtn.className='subtab';mailBtn.textContent='Рассылки';mailBtn.setAttribute('data-scentab','mail');
       scenSub.insertBefore(mailBtn,scenSub.firstChild);
@@ -3121,6 +3118,14 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       var l0=document.getElementById('scen-tab-lib');if(l0)l0.hidden=true;
       var h0=document.getElementById('scen-tab-hist');if(h0)h0.hidden=true;
       mailPane.hidden=false;
+      /* убрать дубль общего заголовка «AI Рассылки»: у каждой вкладки свой заголовок.
+         Кнопку «Создать сценарий» переносим в начало вкладки «Сценарии». */
+      var scenHead=scenList.querySelector('.page-head');
+      if(scenHead){
+        var createBtn=scenHead.querySelector('button,.btn2');
+        if(l0&amp;&amp;createBtn){var hd=document.createElement('div');hd.className='page-head';hd.innerHTML='<div><div class=&quot;h1&quot;>Сценарии</div><div class=&quot;sub&quot;>Автоворонки: событие → действие. Нажмите сценарий, чтобы открыть в конструкторе.</div></div>';hd.appendChild(createBtn);l0.insertBefore(hd,l0.firstChild);}
+        scenHead.style.display='none';
+      }
     }
 
     /* ===== Горизонтальные вкладки → раскрывающиеся подменю в левом меню (Записи и Рассылки) ===== */
@@ -3191,7 +3196,9 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
         +'<div style=&quot;margin-top:14px&quot;><button class=&quot;bn bn-pri&quot; onclick=&quot;(window.parent!==window&amp;&amp;window.parent.svSwitch)?window.parent.svSwitch(\'site\'):0&quot;>Открыть виджет</button></div>'
       +'</div>';
   }
-  /* ===== Раздел «Рассылки»: список + предпросмотр + редактор (7 вкладок) ===== */
+  
+
+/* ===== Раздел «Рассылки»: список + предпросмотр + редактор (7 вкладок) ===== */
   var MST={draft:['Черновик','#6b7280','#f0f1f5'],sched:['Запланирована','#1f6fe0','#eaf2fe'],run:['Идёт','#b45309','#fdf3e2'],done:['Завершена','#16a34a','#eaf7ee'],err:['С ошибками','#dc2626','#fbeaea']};
   var MAIL=[
     {name:'Знакомство с мастером',desc:'Приветствие новым клиентам',bot:'frangi_bot',ch:['Макс','TG'],aud:'Новые клиенты',status:'done',sent:412,when:'сегодня 10:00',photo:true,text:'Здравствуйте! 🌿 Хотим познакомить вас с нашим мастером и подарить 30 минут массажа за запись через бот.'},
@@ -3200,6 +3207,18 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     {name:'Напоминание о тренировке',desc:'Автонапоминание за сутки',bot:'sv_bot',ch:['Макс','TG','WA'],aud:'Запись завтра',status:'done',sent:248,when:'ежедневно',photo:false,text:'Напоминаем о вашей тренировке завтра. До встречи на корте!'},
     {name:'Реактивация клиента',desc:'Давно не заходил',bot:'sv_bot',ch:['Макс','TG'],aud:'Спящие 60+',status:'draft',when:'черновик',photo:false,text:''},
     {name:'−20% на аренду кортов',desc:'Разовая акция',bot:'sv_bot',ch:['Макс','WA'],aud:'Вся база',status:'err',sent:1121,total:1180,when:'03.10 · 15:30',photo:false,text:'Только до конца недели: −20% на аренду кортов. Успейте забронировать время!'}
+  ];
+  /* объединённая лента: ручные рассылки (mailIdx → MAIL) + автосценарии (история отправок) */
+  var MFEED=[
+    {t:'Ручная',name:'Знакомство с мастером',scen:'—',chans:['Макс','TG'],date:'08.10 10:00',ago:7,sent:412,deliv:402,conv:19,status:'done',mailIdx:0},
+    {t:'Ручная',name:'Акции октября',scen:'—',chans:['Макс','TG'],date:'сегодня',ago:0,sent:64,deliv:60,conv:8,status:'run',mailIdx:1},
+    {t:'Ручная',name:'Клиентский день 05.10',scen:'—',chans:['Макс'],date:'05.10 12:00',ago:10,sent:0,deliv:0,conv:0,status:'sched',mailIdx:2},
+    {t:'Ручная',name:'−20% на аренду кортов',scen:'—',chans:['Макс','WA'],date:'03.10 15:30',ago:12,sent:1121,deliv:1080,conv:11,status:'err',mailIdx:5},
+    {t:'Авто',name:'Напоминание о тренировке',scen:'Напоминание о тренировке',chans:['Макс','TG'],date:'07.10 14:20',ago:8,sent:248,deliv:241,conv:79,status:'done'},
+    {t:'Авто',name:'Запрос отзыва после визита',scen:'Запрос отзыва после визита',chans:['Макс','TG','WA'],date:'07.10 09:00',ago:8,sent:172,deliv:166,conv:57,status:'done'},
+    {t:'Авто',name:'Окончание абонемента',scen:'Окончание абонемента',chans:['Макс','TG'],date:'06.10 12:10',ago:9,sent:36,deliv:34,conv:39,status:'done'},
+    {t:'Авто',name:'Брошенная запись',scen:'Брошенная запись',chans:['Макс'],date:'05.10 20:00',ago:10,sent:19,deliv:18,conv:63,status:'done'},
+    {t:'Авто',name:'Реактивация клиента',scen:'Реактивация клиента',chans:['Макс','TG'],date:'05.10 10:00',ago:10,sent:108,deliv:101,conv:20,status:'done'}
   ];
   var MBOTS=['frangi_bot','sv_bot'];
   var MACC=['Франжипани - Макс (79265594849)','SunVolley - Telegram','SunVolley - WhatsApp (Green-API)'];
@@ -3213,88 +3232,138 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     if(m.status==='done')return chip+'<div style=&quot;font-size:11px;color:var(--ink-3);margin-top:3px&quot;>'+(m.sent||0)+' отправлено</div>';
     if(m.status==='err')return chip+'<div style=&quot;font-size:11px;color:var(--ink-3);margin-top:3px&quot;>'+(m.sent||0)+' из '+(m.total||0)+'</div>';
     return chip;}
+  function mailMetrics(rows){
+    var sent=rows.reduce(function(a,r){return a+(r.sent||0);},0);
+    var deliv=rows.reduce(function(a,r){return a+(r.deliv||0);},0);
+    var cr=rows.filter(function(r){return r.sent>0;});
+    var conv=cr.length?Math.round(cr.reduce(function(a,r){return a+r.conv;},0)/cr.length):0;
+    function tile(v,l){return '<div style=&quot;flex:1;min-width:120px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card-2)&quot;><div style=&quot;font-size:20px;font-weight:800&quot;>'+v+'</div><div style=&quot;font-size:12px;color:var(--ink-3);margin-top:2px&quot;>'+l+'</div></div>';}
+    return tile(sent.toLocaleString('ru-RU'),'Отправлено')+tile(deliv.toLocaleString('ru-RU'),'Доставлено')+tile(conv+'%','Средняя конверсия')+tile(rows.length,'Рассылок');
+  }
+  function feedStatus(r){var s=MST[r.status]||MST.done;return '<span class=&quot;dg-st&quot; style=&quot;background:'+s[2]+';color:'+s[1]+'&quot;>'+s[0]+'</span>';}
+  function mailRowsHTML(rows){
+    if(!rows.length)return '<tr><td colspan=&quot;7&quot; style=&quot;color:var(--ink-3);padding:18px;text-align:center&quot;>Нет рассылок по выбранным фильтрам</td></tr>';
+    return rows.map(function(r){
+      var nameCell=r.mailIdx!=null?'<b style=&quot;cursor:pointer&quot; data-mailedit=&quot;'+r.mailIdx+'&quot;>'+r.name+'</b>':'<b>'+r.name+'</b>';
+      var typeChip='<span style=&quot;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;'+(r.t==='Авто'?'background:#eef3fe;color:#1f6fe0':'background:#f0f1f5;color:#6b7280')+'&quot;>'+r.t+'</span>';
+      var act=r.mailIdx!=null?'<a data-mailprev=&quot;'+r.mailIdx+'&quot; style=&quot;color:var(--brand);cursor:pointer;margin-right:10px&quot;>Предпросмотр</a><a data-mailedit=&quot;'+r.mailIdx+'&quot; style=&quot;color:var(--brand);cursor:pointer&quot;>Изменить</a>':'<span style=&quot;color:var(--ink-3);font-size:12px&quot;>по сценарию</span>';
+      return '<tr><td>'+nameCell+(r.scen!=='—'?'<div style=&quot;font-size:12px;color:var(--ink-3)&quot;>'+r.scen+'</div>':'')+'</td>'
+        +'<td>'+typeChip+'</td>'
+        +'<td style=&quot;white-space:nowrap&quot;>'+r.chans.map(chCh).join('')+'</td>'
+        +'<td style=&quot;color:var(--ink-3);white-space:nowrap&quot;>'+r.date+'</td>'
+        +'<td style=&quot;white-space:nowrap&quot;>'+(r.sent||0).toLocaleString('ru-RU')+' / '+(r.deliv||0).toLocaleString('ru-RU')+'</td>'
+        +'<td style=&quot;white-space:nowrap&quot;>'+feedStatus(r)+(r.sent>0?' <span style=&quot;font-size:12px;color:var(--ink-3)&quot;>'+r.conv+'%</span>':'')+'</td>'
+        +'<td style=&quot;white-space:nowrap&quot;>'+act+'</td></tr>';
+    }).join('');
+  }
+  function mailFilter(){
+    var ty=(document.getElementById('mf-type')||{}).value||'Все';
+    var sc=(document.getElementById('mf-scen')||{}).value||'Все';
+    var pl=(document.getElementById('mf-plat')||{}).value||'Все';
+    var dt=(document.getElementById('mf-date')||{}).value||'Всё время';
+    var platMap={'Макс':'Макс','Telegram':'TG','WhatsApp':'WA'};
+    var maxAgo=dt==='Сегодня'?0:dt==='7 дней'?7:dt==='30 дней'?30:9999;
+    return MFEED.filter(function(r){
+      if(ty!=='Все'&amp;&amp;r.t!==ty)return false;
+      if(sc!=='Все'&amp;&amp;r.scen!==sc)return false;
+      if(pl!=='Все'&amp;&amp;r.chans.indexOf(platMap[pl])<0)return false;
+      if(r.ago>maxAgo)return false;
+      return true;
+    });
+  }
+  function applyMailFilter(){
+    var rows=mailFilter();
+    var mb=document.getElementById('mail-tbody');if(mb)mb.innerHTML=mailRowsHTML(rows);
+    var mm=document.getElementById('mail-metrics');if(mm)mm.innerHTML=mailMetrics(rows);
+  }
+  window.__DG_applyMailFilter=applyMailFilter;
   function mailListHTML(){
-    return '<div class=&quot;page-head&quot;><div><div class=&quot;h1&quot;>Рассылки</div><div class=&quot;sub&quot;>Список рассылок по ботам и каналам (Макс, Telegram, WhatsApp). Статус и прогресс по каждой.</div></div><button class=&quot;bn bn-pri&quot; data-mailnew=&quot;1&quot;>＋ Добавить рассылку</button></div>'
-      +'<div class=&quot;card&quot;><table class=&quot;dgtable&quot;><thead><tr><th>Рассылка</th><th>Бот</th><th>Каналы</th><th>Аудитория</th><th>Статус</th><th>Отправка</th><th>Действия</th></tr></thead><tbody>'
-      +MAIL.map(function(m,i){return '<tr><td><b style=&quot;cursor:pointer&quot; data-mailedit=&quot;'+i+'&quot;>'+m.name+'</b><div style=&quot;font-size:12px;color:var(--ink-3)&quot;>'+m.desc+'</div></td>'
-        +'<td style=&quot;color:var(--ink-2);white-space:nowrap&quot;>'+m.bot+'</td>'
-        +'<td style=&quot;white-space:nowrap&quot;>'+m.ch.map(chCh).join('')+'</td>'
-        +'<td style=&quot;color:var(--ink-2)&quot;>'+m.aud+'</td>'
-        +'<td>'+mailStatus(m)+'</td>'
-        +'<td style=&quot;color:var(--ink-3);white-space:nowrap&quot;>'+m.when+'</td>'
-        +'<td style=&quot;white-space:nowrap&quot;><a data-mailprev=&quot;'+i+'&quot; style=&quot;color:var(--brand);cursor:pointer;margin-right:12px&quot;>Предпросмотр</a><a data-mailedit=&quot;'+i+'&quot; style=&quot;color:var(--brand);cursor:pointer&quot;>Редактировать</a></td></tr>';}).join('')
-      +'</tbody></table></div>';
+    var scens=MFEED.filter(function(r){return r.t==='Авто';}).map(function(r){return r.scen;}).filter(function(v,i,a){return a.indexOf(v)===i;});
+    function sel(id,label,opts){return '<label style=&quot;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink-3)&quot;>'+label+'<select class=&quot;inp&quot; id=&quot;'+id+'&quot; style=&quot;min-width:140px;padding:7px 9px;font-size:13px&quot;>'+opts.map(function(o){return '<option>'+o+'</option>';}).join('')+'</select></label>';}
+    return '<div class=&quot;page-head&quot;><div><div class=&quot;h1&quot;>Рассылки</div><div class=&quot;sub&quot;>Ручные рассылки и автосценарии в одном списке — статус, метрики и фильтры.</div></div></div>'
+      +'<div id=&quot;mail-filters&quot; style=&quot;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px&quot;>'
+        +sel('mf-type','Тип',['Все','Ручная','Авто'])
+        +sel('mf-scen','Сценарий',['Все'].concat(scens))
+        +sel('mf-plat','Площадка',['Все','Макс','Telegram','WhatsApp'])
+        +sel('mf-date','Период',['Всё время','Сегодня','7 дней','30 дней'])
+        +'<button class=&quot;bn bn-pri&quot; data-mailnew=&quot;1&quot; style=&quot;margin-left:auto&quot;>＋ Добавить рассылку</button>'
+      +'</div>'
+      +'<div id=&quot;mail-metrics&quot; style=&quot;display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px&quot;>'+mailMetrics(MFEED)+'</div>'
+      +'<div class=&quot;card&quot;>'
+        +'<table class=&quot;dgtable&quot;><thead><tr><th>Рассылка</th><th>Тип</th><th>Каналы</th><th>Дата</th><th>Отпр./дост.</th><th>Статус</th><th></th></tr></thead>'
+        +'<tbody id=&quot;mail-tbody&quot;>'+mailRowsHTML(MFEED)+'</tbody></table>'
+      +'</div>';
   }
   function ensureMailModals(){
     if(document.getElementById('m-mailprev'))return;
     var fin='width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)';
+    if(!document.getElementById('me-days-css')){var dcss=document.createElement('style');dcss.id='me-days-css';dcss.textContent='.me-days>summary::-webkit-details-marker{display:none}.me-days>summary::marker{content:&quot;&quot;}';document.head.appendChild(dcss);}
     /* предпросмотр */
     var pv=document.createElement('div');pv.className='modal-bg';pv.id='m-mailprev';
     pv.innerHTML='<div class=&quot;modal&quot;><span class=&quot;modal-x&quot; data-mailclose=&quot;1&quot;>×</span><h3 id=&quot;mp-ttl&quot;>Предпросмотр</h3><div class=&quot;ms&quot; id=&quot;mp-sub&quot;></div><div id=&quot;mp-body&quot;></div>'
       +'<div style=&quot;display:flex;gap:10px;margin-top:16px&quot;><button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot;>Закрыть</button></div></div>';
     document.body.appendChild(pv);
     pv.addEventListener('click',function(e){if(e.target===pv||e.target.closest('[data-mailclose]'))pv.classList.remove('open');});
-    /* редактор */
-    var tabs=['Основное','Настройки мессенджера','Переменные','Период отправки','Управление группами','Телеграм каналы','Настройки отправки'];
-    function tgl(label,on){return '<label style=&quot;display:flex;align-items:center;gap:9px;cursor:pointer;margin:2px 0&quot;><span class=&quot;sw2 '+(on?'on':'')+'&quot;></span>'+label+'</label>';}
-    var p0='<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Бот</span><select class=&quot;inp&quot;>'+MBOTS.map(function(b){return '<option>'+b+'</option>';}).join('')+'</select></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Описание</span><input class=&quot;inp&quot; id=&quot;me-desc&quot;></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Фото</span><div style=&quot;display:flex;gap:8px;align-items:center&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>не выбрано</span><button class=&quot;bn bn-gh&quot; type=&quot;button&quot;>Загрузить</button></div></label>'
-      +'<div style=&quot;margin:10px 0&quot;>'+tgl('Отправить в bot MAX или Tg',true)+'<div class=&quot;card-s&quot;>Если у чата есть и MAX, и TG — отправится в MAX.</div></div>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Текст в телеграм</span><textarea class=&quot;inp&quot; id=&quot;me-tgtext&quot; style=&quot;min-height:90px&quot;></textarea></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Тип сообщения</span><select class=&quot;inp&quot;><option>-</option><option>MarkdownV2</option><option>HTML</option></select></label>'
-      +'<div style=&quot;display:flex;gap:8px;margin-bottom:10px&quot;><button class=&quot;bn bn-sec&quot; type=&quot;button&quot;>Тест в бот телеграм</button><button class=&quot;bn bn-sec&quot; type=&quot;button&quot;>Тест в бот макс</button></div>'
-      +'<div style=&quot;margin:10px 0&quot;>'+tgl('Отправить в мессенджер',true)+'</div>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Текст в мессенджер</span><textarea class=&quot;inp&quot; id=&quot;me-mstext&quot; style=&quot;min-height:80px&quot;></textarea></label>';
-    var p1=tgl('Использовать интервал между отправками в мессенджер',true)+'<div class=&quot;card-s&quot; style=&quot;margin-bottom:10px&quot;>Если выключено — отправка по 10 в секунду.</div>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Минимальный интервал, сек</span><input class=&quot;inp&quot; value=&quot;3600&quot;></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Максимальный интервал, сек</span><input class=&quot;inp&quot; value=&quot;5400&quot;></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Количество сообщений за раз</span><input class=&quot;inp&quot; value=&quot;1&quot;></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Мессенджер-аккаунт</span><select class=&quot;inp&quot;>'+MACC.map(function(a){return '<option>'+a+'</option>';}).join('')+'</select></label>'
-      +'<div class=&quot;card-s&quot;>Если аккаунт не выбран — отправка распределится по всем аккаунтам бота.</div>';
-    var p2='<div class=&quot;card-s&quot; style=&quot;margin-bottom:8px&quot;>Подставляются в текст из карточки клиента. Нажмите, чтобы вставить.</div>'
-      +'<table class=&quot;dgtable&quot;><thead><tr><th>Переменная</th><th>Пример</th></tr></thead><tbody>'+MVARS.map(function(v){return '<tr><td><code style=&quot;font-family:ui-monospace,monospace;background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px&quot;>'+v[0]+'</code></td><td style=&quot;color:var(--ink-3)&quot;>'+v[1]+'</td></tr>';}).join('')+'</tbody></table>';
-    var p3='<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Отправлять рассылку с</span><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;10:00&quot;></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Отправлять рассылку до</span><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;18:00&quot;></label>'
-      +'<div class=&quot;field&quot;><span class=&quot;lbl&quot;>По каким дням отправлять</span><div style=&quot;display:flex;flex-wrap:wrap;gap:10px;margin-top:4px&quot;>'+MDAYS.map(function(d){return '<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot;> '+d+'</label>';}).join('')+'</div></div>'
-      +'<div style=&quot;margin-top:10px&quot;>'+tgl('Регулярная отправка',false)+'<div class=&quot;card-s&quot;>Будет отправляться в выбранные дни только тем, кто ещё не получил рассылку.</div></div>';
-    var p4='<div class=&quot;card-s&quot; style=&quot;margin-bottom:8px&quot;>Кому отправлять. Можно выбрать несколько сегментов.</div>'+MGROUPS.map(function(g){return '<label class=&quot;ckl&quot; style=&quot;display:flex;margin:3px 0&quot;><input type=&quot;checkbox&quot;'+(g==='Вся база'?' checked':'')+'> '+g+'</label>';}).join('');
-    var p5='<div class=&quot;card-s&quot; style=&quot;margin-bottom:8px&quot;>Отправка в привязанные телеграм-каналы.</div>'+MCHAN.map(function(c){return '<label class=&quot;ckl&quot; style=&quot;display:flex;margin:3px 0&quot;><input type=&quot;checkbox&quot;> '+c+'</label>';}).join('');
-    var p6=tgl('Отправить тестовое сообщение при сохранении',false)
-      +tgl('Разослать при сохранении',false)
-      +'<label class=&quot;field&quot; style=&quot;margin-top:8px&quot;><span class=&quot;lbl&quot;>Разослать в указанное время</span><input class=&quot;inp&quot; type=&quot;datetime-local&quot;></label>'
-      +'<div class=&quot;card-s&quot;>Рассылки проверяются и отправляются каждые 5 минут. Если поле заполнено — уйдёт автоматически в это время.</div>';
-    var panes=[p0,p1,p2,p3,p4,p5,p6];
+    /* редактор ручной рассылки — минимум: текст, каналы, кому, когда */
+    var form='<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Название (для себя)</span><input class=&quot;inp&quot; id=&quot;me-desc&quot;></label>'
+      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Текст сообщения</span><textarea class=&quot;inp&quot; id=&quot;me-tgtext&quot; style=&quot;min-height:130px&quot;></textarea></label>'
+      +'<div class=&quot;card-s&quot; style=&quot;margin:-6px 0 12px&quot;>Переменные: {имя}, {город}, {ссылка_записи} — подставятся из карточки клиента.</div>'
+      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Фото (необязательно)</span><div style=&quot;display:flex;gap:8px;align-items:center&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>не выбрано</span><button class=&quot;bn bn-gh&quot; type=&quot;button&quot;>Загрузить</button></div></label>'
+      +'<div class=&quot;field&quot;><span class=&quot;lbl&quot;>Каналы</span><div id=&quot;me-chans&quot; style=&quot;display:flex;flex-wrap:wrap;gap:14px;margin-top:4px&quot;>'+[['Макс','acc'],['Telegram','acc'],['Макс Бот','bot'],['Telegram Бот','bot']].map(function(c){return '<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot; class=&quot;me-ch&quot; data-chtype=&quot;'+c[1]+'&quot;'+(c[0]==='Макс'?' checked':'')+'> '+c[0]+'</label>';}).join('')+'</div>'
+        +'<div class=&quot;card-s&quot; style=&quot;margin-top:6px&quot;>Боты шлют быстро и без лимитов. Обычные аккаунты (Макс, Telegram) — медленнее, с окном и скоростью (справа), чтобы не словить блокировку.</div></div>'
+      +'<div class=&quot;field&quot;><span class=&quot;lbl&quot;>Кому отправить</span><div id=&quot;me-groups&quot; style=&quot;display:flex;flex-wrap:wrap;gap:12px;margin-top:4px&quot;>'+MGROUPS.map(function(g){return '<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot;'+(g==='Вся база'?' checked':'')+'> '+g+'</label>';}).join('')+'</div></div>';
     /* правая колонка: живой предпросмотр + охват + подсказки + запуск (self-serve) */
     var previewCol='<div style=&quot;position:sticky;top:0&quot;>'
       +'<div style=&quot;font-size:11px;font-weight:700;color:var(--ink-4);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px&quot;>Предпросмотр</div>'
       +'<div style=&quot;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card-2)&quot;><div id=&quot;me-pv-text&quot; style=&quot;font-size:13px;line-height:1.5;white-space:pre-wrap;color:var(--ink);min-height:40px&quot;></div></div>'
       +'<div id=&quot;me-reach&quot; class=&quot;note&quot; style=&quot;margin-top:12px&quot;></div>'
-      +'<div id=&quot;me-hints&quot; style=&quot;font-size:12px;color:var(--ink-3);margin-top:10px&quot;></div>'
+      +'<div id=&quot;me-acc-settings&quot; style=&quot;display:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px&quot;>'
+        +'<div style=&quot;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>Время</span><span style=&quot;display:flex;align-items:center;gap:4px&quot;><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;10:00&quot; style=&quot;width:92px;padding:5px 6px;font-size:12px&quot;><span style=&quot;color:var(--ink-3)&quot;>–</span><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;18:00&quot; style=&quot;width:92px;padding:5px 6px;font-size:12px&quot;></span></div>'
+        +'<div style=&quot;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>Дни</span>'
+          +'<details class=&quot;me-days&quot; style=&quot;position:relative&quot;><summary id=&quot;me-days-sum&quot; style=&quot;list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;background:var(--card-2);white-space:nowrap&quot;>Будни ▾</summary>'
+            +'<div style=&quot;position:absolute;right:0;z-index:5;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 8px 24px rgba(20,27,46,.14)&quot;>'
+            +['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(function(dw,i){return '<label class=&quot;ckl&quot; style=&quot;display:flex;margin:3px 0;font-size:12px&quot;><input type=&quot;checkbox&quot; class=&quot;me-day&quot;'+(i<5?' checked':'')+'> '+dw+'</label>';}).join('')
+          +'</div></details>'
+        +'</div>'
+        +'<div style=&quot;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>Скорость</span><span style=&quot;display:flex;align-items:center;gap:4px&quot;><input class=&quot;inp&quot; type=&quot;number&quot; value=&quot;5&quot; min=&quot;1&quot; style=&quot;width:58px;padding:5px 6px;font-size:12px&quot;><span style=&quot;color:var(--ink-3)&quot;>–</span><input class=&quot;inp&quot; type=&quot;number&quot; value=&quot;10&quot; min=&quot;1&quot; style=&quot;width:58px;padding:5px 6px;font-size:12px&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>/ч</span></span></div>'
+      +'</div>'
+      +'<div style=&quot;margin-top:12px&quot;>'
+        +'<div style=&quot;font-size:12px;color:var(--ink-3);margin-bottom:5px&quot;>Когда отправить</div>'
+        +'<label class=&quot;ckl&quot; style=&quot;display:flex;margin:2px 0;font-size:13px&quot;><input type=&quot;radio&quot; name=&quot;me-when&quot; id=&quot;me-when-now&quot; checked> Отправить сейчас</label>'
+        +'<label class=&quot;ckl&quot; style=&quot;display:flex;margin:2px 0;font-size:13px&quot;><input type=&quot;radio&quot; name=&quot;me-when&quot; id=&quot;me-when-plan&quot;> Запланировать</label>'
+        +'<input class=&quot;inp&quot; type=&quot;datetime-local&quot; id=&quot;me-when-dt&quot; style=&quot;margin-top:6px;padding:6px 8px;font-size:12px;width:100%;display:none&quot;>'
+      +'</div>'
+      +'<div id=&quot;me-hints&quot; style=&quot;font-size:12px;color:var(--ink-3);margin-top:12px&quot;></div>'
       +'<div style=&quot;display:flex;flex-direction:column;gap:8px;margin-top:14px&quot;>'
-        +'<button class=&quot;bn bn-pri&quot; data-mailclose=&quot;1&quot; style=&quot;justify-content:center&quot;>Отправить сейчас</button>'
-        +'<button class=&quot;bn bn-sec&quot; data-mailclose=&quot;1&quot; style=&quot;justify-content:center&quot;>Запланировать</button>'
+        +'<button class=&quot;bn bn-pri&quot; data-mailsend=&quot;1&quot; style=&quot;justify-content:center&quot;>Отправить сейчас</button>'
         +'<button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot; style=&quot;justify-content:center&quot;>Сохранить черновик</button>'
         +'<button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot; style=&quot;justify-content:center&quot;>Отправить тест себе</button>'
       +'</div></div>';
     var ed=document.createElement('div');ed.className='modal-bg';ed.id='m-mailedit';
-    ed.innerHTML='<div class=&quot;modal&quot; style=&quot;width:940px;max-width:100%;max-height:92vh;overflow:auto&quot;><span class=&quot;modal-x&quot; data-mailclose=&quot;1&quot;>×</span>'
-      +'<h3 id=&quot;me-ttl&quot;>Рассылка</h3><div class=&quot;ms&quot;>Соберите рассылку сами: текст, аудитория, время. Справа — живой предпросмотр и запуск.</div>'
+    ed.innerHTML='<div class=&quot;modal&quot; style=&quot;width:900px;max-width:100%;max-height:92vh;overflow:auto&quot;><span class=&quot;modal-x&quot; data-mailclose=&quot;1&quot;>×</span>'
+      +'<h3 id=&quot;me-ttl&quot;>Рассылка</h3><div class=&quot;ms&quot;>Текст, кому и когда — и отправляйте. Справа живой предпросмотр и охват.</div>'
       +'<div style=&quot;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start&quot;>'
-        +'<div style=&quot;flex:1 1 360px;min-width:300px&quot;>'
-          +'<div class=&quot;subtabs&quot; id=&quot;me-tabs&quot; style=&quot;flex-wrap:wrap&quot;>'+tabs.map(function(t,i){return '<button class=&quot;subtab'+(i===0?' on':'')+'&quot; data-metab=&quot;'+i+'&quot;>'+t+'</button>';}).join('')+'</div>'
-          +panes.map(function(h,i){return '<div data-mepane=&quot;'+i+'&quot;'+(i?' hidden':'')+' style=&quot;padding-top:6px&quot;>'+h+'</div>';}).join('')
-        +'</div>'
+        +'<div style=&quot;flex:1 1 360px;min-width:300px&quot;>'+form+'</div>'
         +'<div style=&quot;flex:1 1 260px;min-width:250px;max-width:320px&quot;>'+previewCol+'</div>'
       +'</div></div>';
     document.body.appendChild(ed);
     function meRefresh(){
       var txt=(document.getElementById('me-tgtext')||{}).value||'';
+      /* окно/скорость показываем только если выбран обычный аккаунт (не бот) */
+      var accOn=false;[].forEach.call(document.querySelectorAll('#me-chans .me-ch'),function(c){if(c.checked&amp;&amp;c.getAttribute('data-chtype')==='acc')accOn=true;});
+      var accBox=document.getElementById('me-acc-settings');if(accBox)accBox.style.display=accOn?'':'none';
+      /* подпись дней по выбранным чекбоксам */
+      var dsum=document.getElementById('me-days-sum');
+      if(dsum){var dn=[].filter.call(document.querySelectorAll('.me-day'),function(c){return c.checked;}).length;
+        dsum.textContent=(dn===7?'Все дни':dn===5?'Будни':dn===0?'Не выбрано':dn+' дн.')+' ▾';}
+      /* дата/время показываем только при «Запланировать» */
+      var plan=document.getElementById('me-when-plan'),dt=document.getElementById('me-when-dt');
+      if(dt&amp;&amp;plan)dt.style.display=plan.checked?'block':'none';
       var pv=document.getElementById('me-pv-text');if(pv)pv.innerHTML=txt?txt.replace(/</g,'&amp;lt;'):'<span style=&quot;color:var(--ink-3)&quot;>Начните вводить текст…</span>';
       var MREACH=[2362,540,180,96,320,48,12];
-      var gp=ed.querySelector('[data-mepane=&quot;4&quot;]');var total=0,any=false;
+      var gp=document.getElementById('me-groups');var total=0,any=false;
       if(gp){[].forEach.call(gp.querySelectorAll('input[type=checkbox]'),function(c,i){if(c.checked){any=true;total+=MREACH[i]||0;}});}
-      var r=document.getElementById('me-reach');if(r)r.innerHTML=any?('👥 Охват: <b>≈ '+total.toLocaleString('ru-RU')+'</b> получателей'):'👥 Выберите аудиторию на вкладке «Управление группами»';
+      var r=document.getElementById('me-reach');if(r)r.innerHTML=any?('👥 Охват: <b>≈ '+total.toLocaleString('ru-RU')+'</b> получателей'):'👥 Выберите, кому отправить';
       var h=document.getElementById('me-hints');if(h){var len=txt.length;var tips=[];
         tips.push((len>0&amp;&amp;len<900?'✅':'⚠️')+' Длина текста: '+len+' симв.'+(len>900?' (лучше короче)':''));
         tips.push('🕒 Лучшее время отправки: будни 11:00–13:00');
@@ -3305,10 +3374,29 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     ed.addEventListener('input',meRefresh);
     ed.addEventListener('change',meRefresh);
     ed.addEventListener('click',function(e){
-      var sw=e.target.closest('.sw2');if(sw){sw.classList.toggle('on');return;}
-      var tb=e.target.closest('[data-metab]');if(tb){var i=tb.getAttribute('data-metab');[].forEach.call(ed.querySelectorAll('[data-metab]'),function(x){x.classList.remove('on');});tb.classList.add('on');[].forEach.call(ed.querySelectorAll('[data-mepane]'),function(p){p.hidden=p.getAttribute('data-mepane')!==i;});return;}
+      if(e.target.closest('[data-mailsend]')){openMailConfirm();return;}
       if(e.target===ed||e.target.closest('[data-mailclose]'))ed.classList.remove('open');
     });
+    /* подтверждение отправки */
+    var cf=document.createElement('div');cf.className='modal-bg';cf.id='m-mailconfirm';
+    cf.innerHTML='<div class=&quot;modal&quot; style=&quot;max-width:420px&quot;><span class=&quot;modal-x&quot; data-cfclose=&quot;1&quot;>×</span>'
+      +'<h3>Отправить рассылку?</h3><div class=&quot;ms&quot; id=&quot;mc-sub&quot;></div>'
+      +'<div class=&quot;card-s&quot; style=&quot;margin:12px 0&quot;>Сообщение уйдёт выбранной аудитории прямо сейчас. Отменить отправку будет нельзя.</div>'
+      +'<div style=&quot;display:flex;gap:10px;margin-top:8px&quot;><button class=&quot;bn bn-pri&quot; data-cfok=&quot;1&quot; style=&quot;flex:1;justify-content:center&quot;>Да, отправить</button><button class=&quot;bn bn-gh&quot; data-cfclose=&quot;1&quot; style=&quot;flex:1;justify-content:center&quot;>Отмена</button></div></div>';
+    document.body.appendChild(cf);
+    cf.addEventListener('click',function(e){
+      if(e.target.closest('[data-cfok]')){cf.classList.remove('open');ed.classList.remove('open');return;}
+      if(e.target===cf||e.target.closest('[data-cfclose]'))cf.classList.remove('open');
+    });
+    function openMailConfirm(){
+      var gp=document.getElementById('me-groups');var total=0;var names=[];
+      var MREACH=[2362,540,180,96,320,48,12];
+      if(gp){[].forEach.call(gp.querySelectorAll('input[type=checkbox]'),function(c,i){if(c.checked){total+=MREACH[i]||0;names.push(c.parentNode.textContent.trim());}});}
+      var chans=[];[].forEach.call(document.querySelectorAll('#me-chans .me-ch'),function(c){if(c.checked)chans.push(c.parentNode.textContent.trim());});
+      var sub=document.getElementById('mc-sub');
+      if(sub)sub.innerHTML='Каналы: <b>'+(chans.join(', ')||'—')+'</b><br>Кому: <b>'+(names.join(', ')||'не выбрано')+'</b><br>Охват: <b>≈ '+total.toLocaleString('ru-RU')+'</b> получателей';
+      cf.classList.add('open');
+    }
   }
   function openMailPreview(i){ensureMailModals();var m=MAIL[i];
     document.getElementById('mp-ttl').textContent=m.name;
@@ -3320,11 +3408,10 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   }
   function openMailEdit(idx){ensureMailModals();var isNew=(idx==='new');var m=isNew?null:MAIL[+idx];
     document.getElementById('me-ttl').textContent=isNew?'Новая рассылка':('Рассылка: '+m.name);
-    var dv=document.getElementById('me-desc');if(dv)dv.value=m?m.desc:'';
+    var dv=document.getElementById('me-desc');if(dv)dv.value=m?m.desc:('Новая рассылка '+new Date().toLocaleDateString('ru-RU'));
     var tt=document.getElementById('me-tgtext');if(tt)tt.value=m?m.text:'';
     var mt=document.getElementById('me-mstext');if(mt)mt.value=m?m.text:'';
-    /* на первую вкладку */
-    var ed=document.getElementById('m-mailedit');[].forEach.call(ed.querySelectorAll('[data-metab]'),function(x,i){x.classList.toggle('on',i===0);});[].forEach.call(ed.querySelectorAll('[data-mepane]'),function(p){p.hidden=p.getAttribute('data-mepane')!=='0';});
+    var ed=document.getElementById('m-mailedit');
     if(ed.__refresh)ed.__refresh();
     ed.classList.add('open');
   }
@@ -3333,6 +3420,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     var me=e.target.closest('[data-mailedit]');if(me){e.preventDefault();openMailEdit(me.getAttribute('data-mailedit'));return;}
     if(e.target.closest('[data-mailnew]')){e.preventDefault();openMailEdit('new');}
   });
+  document.addEventListener('change',function(e){if(e.target.closest&amp;&amp;e.target.closest('#mail-filters'))applyMailFilter();});
 
   setTimeout(restructure,60);
 })();
