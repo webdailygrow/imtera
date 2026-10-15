@@ -3298,57 +3298,80 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     if(document.getElementById('m-mailprev'))return;
     var fin='width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;background:var(--card-2)';
     if(!document.getElementById('me-days-css')){var dcss=document.createElement('style');dcss.id='me-days-css';dcss.textContent='.me-days>summary::-webkit-details-marker{display:none}.me-days>summary::marker{content:&quot;&quot;}';document.head.appendChild(dcss);}
+    if(!document.getElementById('me-editor-css')){var ecss=document.createElement('style');ecss.id='me-editor-css';ecss.textContent=
+       '#m-mailedit .me-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}'
+      +'#m-mailedit .me-card+.me-card{margin-top:12px}'
+      +'#m-mailedit .me-cardh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:10px}'
+      +'#m-mailedit .me-tile{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:13px;background:var(--card);margin:0}'
+      +'#m-mailedit .me-tile:has(input:checked){border-color:var(--brand);background:var(--brand-050);box-shadow:inset 0 0 0 1px var(--brand)}'
+      +'#m-mailedit .me-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:6px}'
+      +'#m-mailedit .me-drop{border:1.5px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--ink-3);font-size:13px;cursor:pointer;background:var(--card-2)}'
+      +'#m-mailedit .me-wrap{position:relative}'
+      +'#m-mailedit .me-cnt{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--ink-3);pointer-events:none}'
+      +'#m-mailedit .lbl{display:block;font-weight:600;font-size:13px;margin-bottom:4px}';
+      document.head.appendChild(ecss);}
     /* предпросмотр */
     var pv=document.createElement('div');pv.className='modal-bg';pv.id='m-mailprev';
     pv.innerHTML='<div class=&quot;modal&quot;><span class=&quot;modal-x&quot; data-mailclose=&quot;1&quot;>×</span><h3 id=&quot;mp-ttl&quot;>Предпросмотр</h3><div class=&quot;ms&quot; id=&quot;mp-sub&quot;></div><div id=&quot;mp-body&quot;></div>'
       +'<div style=&quot;display:flex;gap:10px;margin-top:16px&quot;><button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot;>Закрыть</button></div></div>';
     document.body.appendChild(pv);
     pv.addEventListener('click',function(e){if(e.target===pv||e.target.closest('[data-mailclose]'))pv.classList.remove('open');});
-    /* редактор ручной рассылки — минимум: текст, каналы, кому, когда */
-    var form='<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Название (для себя)</span><input class=&quot;inp&quot; id=&quot;me-desc&quot;></label>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Текст сообщения</span><textarea class=&quot;inp&quot; id=&quot;me-tgtext&quot; style=&quot;min-height:130px&quot;></textarea></label>'
-      +'<div class=&quot;card-s&quot; style=&quot;margin:-6px 0 12px&quot;>Переменные: {имя}, {город}, {ссылка_записи} — подставятся из карточки клиента.</div>'
-      +'<label class=&quot;field&quot;><span class=&quot;lbl&quot;>Фото (необязательно)</span><div style=&quot;display:flex;gap:8px;align-items:center&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>не выбрано</span><button class=&quot;bn bn-gh&quot; type=&quot;button&quot;>Загрузить</button></div></label>'
-      +'<div class=&quot;field&quot;><span class=&quot;lbl&quot;>Каналы</span><div id=&quot;me-chans&quot; style=&quot;display:flex;flex-wrap:wrap;gap:14px;margin-top:4px&quot;>'+[['Макс','acc'],['Telegram','acc'],['Макс Бот','bot'],['Telegram Бот','bot']].map(function(c){return '<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot; class=&quot;me-ch&quot; data-chtype=&quot;'+c[1]+'&quot;'+(c[0]==='Макс'?' checked':'')+'> '+c[0]+'</label>';}).join('')+'</div>'
-        +'<div class=&quot;card-s&quot; style=&quot;margin-top:6px&quot;>Боты шлют быстро и без лимитов. Обычные аккаунты (Макс, Telegram) — медленнее, с окном и скоростью (справа), чтобы не словить блокировку.</div></div>'
-      +'<div class=&quot;field&quot;><span class=&quot;lbl&quot;>Кому отправить</span><div id=&quot;me-groups&quot; style=&quot;display:flex;flex-wrap:wrap;gap:12px;margin-top:4px&quot;>'+MGROUPS.map(function(g){return '<label class=&quot;ckl&quot; style=&quot;margin:0&quot;><input type=&quot;checkbox&quot;'+(g==='Вся база'?' checked':'')+'> '+g+'</label>';}).join('')+'</div></div>';
-    /* правая колонка: живой предпросмотр + охват + подсказки + запуск (self-serve) */
-    var previewCol='<div style=&quot;position:sticky;top:0&quot;>'
-      +'<div style=&quot;font-size:11px;font-weight:700;color:var(--ink-4);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px&quot;>Предпросмотр</div>'
-      +'<div style=&quot;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card-2)&quot;><div id=&quot;me-pv-text&quot; style=&quot;font-size:13px;line-height:1.5;white-space:pre-wrap;color:var(--ink);min-height:40px&quot;></div></div>'
-      +'<div id=&quot;me-reach&quot; class=&quot;note&quot; style=&quot;margin-top:12px&quot;></div>'
-      +'<div id=&quot;me-acc-settings&quot; style=&quot;display:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px&quot;>'
-        +'<div style=&quot;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>Время</span><span style=&quot;display:flex;align-items:center;gap:4px&quot;><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;10:00&quot; style=&quot;width:92px;padding:5px 6px;font-size:12px&quot;><span style=&quot;color:var(--ink-3)&quot;>–</span><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;18:00&quot; style=&quot;width:92px;padding:5px 6px;font-size:12px&quot;></span></div>'
-        +'<div style=&quot;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>Дни</span>'
-          +'<details class=&quot;me-days&quot; style=&quot;position:relative&quot;><summary id=&quot;me-days-sum&quot; style=&quot;list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;background:var(--card-2);white-space:nowrap&quot;>Будни ▾</summary>'
-            +'<div style=&quot;position:absolute;right:0;z-index:5;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 8px 24px rgba(20,27,46,.14)&quot;>'
-            +['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(function(dw,i){return '<label class=&quot;ckl&quot; style=&quot;display:flex;margin:3px 0;font-size:12px&quot;><input type=&quot;checkbox&quot; class=&quot;me-day&quot;'+(i<5?' checked':'')+'> '+dw+'</label>';}).join('')
-          +'</div></details>'
+    /* редактор ручной рассылки — компоновка по макету: слева контент, справа карточки настроек */
+    var daysDropdown='<details class=&quot;me-days&quot; style=&quot;position:relative&quot;><summary id=&quot;me-days-sum&quot; style=&quot;list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:var(--card-2);white-space:nowrap&quot;>Будни ▾</summary>'
+        +'<div style=&quot;position:absolute;left:0;z-index:5;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 8px 24px rgba(20,27,46,.14)&quot;>'
+        +['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(function(dw,i){return '<label class=&quot;ckl&quot; style=&quot;display:flex;margin:3px 0;font-size:12px&quot;><input type=&quot;checkbox&quot; class=&quot;me-day&quot;'+(i<5?' checked':'')+'> '+dw+'</label>';}).join('')
+      +'</div></details>';
+    var form=''
+      +'<label class=&quot;lbl&quot;>Название рассылки</label>'
+      +'<div class=&quot;me-wrap&quot; style=&quot;margin-bottom:14px&quot;><input class=&quot;inp&quot; id=&quot;me-desc&quot; style=&quot;padding-right:64px&quot;><span class=&quot;me-cnt&quot; id=&quot;me-desc-cnt&quot; style=&quot;bottom:auto;top:11px&quot;>0/100</span></div>'
+      +'<label class=&quot;lbl&quot;>Текст сообщения</label>'
+      +'<div class=&quot;me-wrap&quot; style=&quot;margin-bottom:6px&quot;><textarea class=&quot;inp&quot; id=&quot;me-tgtext&quot; placeholder=&quot;Введите текст сообщения…&quot; style=&quot;min-height:150px;padding-bottom:28px&quot;></textarea>'
+        +'<div style=&quot;position:absolute;left:10px;bottom:9px;display:flex;gap:12px;color:var(--ink-3);font-size:14px;pointer-events:none&quot;>😊 {} 🔗</div>'
+        +'<span class=&quot;me-cnt&quot; id=&quot;me-tgtext-cnt&quot;>0/4000</span></div>'
+      +'<div class=&quot;card-s&quot; style=&quot;margin-bottom:14px&quot;>Переменные: {имя}, {город}, {ссылка_записи} — подставятся из карточки клиента.</div>'
+      +'<label class=&quot;lbl&quot;>Фото (необязательно)</label>'
+      +'<div class=&quot;me-drop&quot; style=&quot;margin-bottom:16px&quot;>Перетащите фото сюда или нажмите для загрузки<div style=&quot;font-size:11px;margin-top:4px&quot;>JPG, PNG до 10 МБ</div></div>'
+      +'<label class=&quot;lbl&quot;>Каналы</label><div class=&quot;card-s&quot; style=&quot;margin-bottom:2px&quot;>Выберите, через какие каналы отправлять рассылку</div>'
+      +'<div id=&quot;me-chans&quot; class=&quot;me-grid&quot;>'+[['Макс','acc'],['Telegram','acc'],['Макс Бот','bot'],['Telegram Бот','bot']].map(function(c){return '<label class=&quot;me-tile&quot;><input type=&quot;checkbox&quot; class=&quot;me-ch&quot; data-chtype=&quot;'+c[1]+'&quot;'+(c[0]==='Макс'?' checked':'')+'> '+c[0]+'</label>';}).join('')+'</div>'
+      +'<div class=&quot;card-s&quot; style=&quot;margin:8px 0 16px&quot;>Боты шлют быстро и без лимитов. Обычные аккаунты (Макс, Telegram) — медленнее, с окном и скоростью справа.</div>'
+      +'<label class=&quot;lbl&quot;>Аудитория</label><div class=&quot;card-s&quot; style=&quot;margin-bottom:2px&quot;>Кому отправить рассылку</div>'
+      +'<div id=&quot;me-groups&quot; class=&quot;me-grid&quot;>'+MGROUPS.map(function(g){return '<label class=&quot;me-tile&quot;><input type=&quot;checkbox&quot;'+(g==='Вся база'?' checked':'')+'> '+g+'</label>';}).join('')+'</div>';
+    var previewCol=''
+      +'<div class=&quot;me-card&quot;><div class=&quot;me-cardh&quot;>Предпросмотр <a style=&quot;margin-left:auto;font-size:12px;color:var(--brand);font-weight:600;cursor:pointer&quot;>Как будет выглядеть →</a></div>'
+        +'<div style=&quot;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card-2)&quot;><div id=&quot;me-pv-text&quot; style=&quot;font-size:13px;line-height:1.5;white-space:pre-wrap;color:var(--ink);min-height:40px&quot;></div></div>'
+        +'<div id=&quot;me-reach&quot; class=&quot;note&quot; style=&quot;margin-top:12px&quot;></div>'
+      +'</div>'
+      +'<div class=&quot;me-card&quot;><div class=&quot;me-cardh&quot;>Когда отправить</div>'
+        +'<label class=&quot;ckl&quot; style=&quot;display:flex;align-items:flex-start;gap:8px;margin:0&quot;><input type=&quot;radio&quot; name=&quot;me-when&quot; id=&quot;me-when-now&quot; checked style=&quot;margin-top:3px&quot;><span>Отправить сейчас<div style=&quot;font-size:12px;color:var(--ink-3);font-weight:400&quot;>Рассылка начнётся в ближайшее время</div></span></label>'
+        +'<label class=&quot;ckl&quot; style=&quot;display:flex;align-items:flex-start;gap:8px;margin:10px 0 0&quot;><input type=&quot;radio&quot; name=&quot;me-when&quot; id=&quot;me-when-plan&quot; style=&quot;margin-top:3px&quot;><span>Запланировать<div style=&quot;font-size:12px;color:var(--ink-3);font-weight:400&quot;>Выберите дату и время для отправки</div></span></label>'
+        +'<input class=&quot;inp&quot; type=&quot;datetime-local&quot; id=&quot;me-when-dt&quot; style=&quot;margin-top:8px;padding:6px 8px;font-size:12px;width:100%;display:none&quot;>'
+      +'</div>'
+      +'<div class=&quot;me-card&quot; id=&quot;me-acc-settings&quot;><div class=&quot;me-cardh&quot;>Параметры отправки</div>'
+        +'<div style=&quot;display:flex;flex-wrap:wrap;gap:14px&quot;>'
+          +'<div><div style=&quot;font-size:12px;color:var(--ink-3);margin-bottom:4px&quot;>Время отправки</div><span style=&quot;display:flex;align-items:center;gap:4px&quot;><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;10:00&quot; style=&quot;width:88px;padding:5px 6px;font-size:12px&quot;><span style=&quot;color:var(--ink-3)&quot;>—</span><input class=&quot;inp&quot; type=&quot;time&quot; value=&quot;18:00&quot; style=&quot;width:88px;padding:5px 6px;font-size:12px&quot;></span></div>'
+          +'<div><div style=&quot;font-size:12px;color:var(--ink-3);margin-bottom:4px&quot;>Дни отправки</div>'+daysDropdown+'</div>'
+          +'<div><div style=&quot;font-size:12px;color:var(--ink-3);margin-bottom:4px&quot;>Скорость отправки</div><span style=&quot;display:flex;align-items:center;gap:4px&quot;><input class=&quot;inp&quot; type=&quot;number&quot; value=&quot;5&quot; min=&quot;1&quot; style=&quot;width:52px;padding:5px 6px;font-size:12px&quot;><span style=&quot;color:var(--ink-3)&quot;>—</span><input class=&quot;inp&quot; type=&quot;number&quot; value=&quot;10&quot; min=&quot;1&quot; style=&quot;width:52px;padding:5px 6px;font-size:12px&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>/ч</span></span></div>'
         +'</div>'
-        +'<div style=&quot;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>Скорость</span><span style=&quot;display:flex;align-items:center;gap:4px&quot;><input class=&quot;inp&quot; type=&quot;number&quot; value=&quot;5&quot; min=&quot;1&quot; style=&quot;width:58px;padding:5px 6px;font-size:12px&quot;><span style=&quot;color:var(--ink-3)&quot;>–</span><input class=&quot;inp&quot; type=&quot;number&quot; value=&quot;10&quot; min=&quot;1&quot; style=&quot;width:58px;padding:5px 6px;font-size:12px&quot;><span style=&quot;font-size:12px;color:var(--ink-3)&quot;>/ч</span></span></div>'
-      +'</div>'
-      +'<div style=&quot;margin-top:12px&quot;>'
-        +'<div style=&quot;font-size:12px;color:var(--ink-3);margin-bottom:5px&quot;>Когда отправить</div>'
-        +'<label class=&quot;ckl&quot; style=&quot;display:flex;margin:2px 0;font-size:13px&quot;><input type=&quot;radio&quot; name=&quot;me-when&quot; id=&quot;me-when-now&quot; checked> Отправить сейчас</label>'
-        +'<label class=&quot;ckl&quot; style=&quot;display:flex;margin:2px 0;font-size:13px&quot;><input type=&quot;radio&quot; name=&quot;me-when&quot; id=&quot;me-when-plan&quot;> Запланировать</label>'
-        +'<input class=&quot;inp&quot; type=&quot;datetime-local&quot; id=&quot;me-when-dt&quot; style=&quot;margin-top:6px;padding:6px 8px;font-size:12px;width:100%;display:none&quot;>'
-      +'</div>'
-      +'<div id=&quot;me-hints&quot; style=&quot;font-size:12px;color:var(--ink-3);margin-top:12px&quot;></div>'
-      +'<div style=&quot;display:flex;flex-direction:column;gap:8px;margin-top:14px&quot;>'
-        +'<button class=&quot;bn bn-pri&quot; data-mailsend=&quot;1&quot; style=&quot;justify-content:center&quot;>Отправить сейчас</button>'
-        +'<button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot; style=&quot;justify-content:center&quot;>Сохранить черновик</button>'
-        +'<button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot; style=&quot;justify-content:center&quot;>Отправить тест себе</button>'
-      +'</div></div>';
+        +'<div id=&quot;me-hints&quot; style=&quot;font-size:12px;color:var(--ink-3);margin-top:12px&quot;></div>'
+      +'</div>';
+    var footer='<div style=&quot;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)&quot;>'
+      +'<button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot;>Отправить тест себе</button>'
+      +'<button class=&quot;bn bn-gh&quot; data-mailclose=&quot;1&quot;>Сохранить черновик</button>'
+      +'<button class=&quot;bn bn-pri&quot; data-mailsend=&quot;1&quot;>✈ Отправить сейчас</button>'
+      +'</div>';
     var ed=document.createElement('div');ed.className='modal-bg';ed.id='m-mailedit';
-    ed.innerHTML='<div class=&quot;modal&quot; style=&quot;width:900px;max-width:100%;max-height:92vh;overflow:auto&quot;><span class=&quot;modal-x&quot; data-mailclose=&quot;1&quot;>×</span>'
-      +'<h3 id=&quot;me-ttl&quot;>Рассылка</h3><div class=&quot;ms&quot;>Текст, кому и когда — и отправляйте. Справа живой предпросмотр и охват.</div>'
-      +'<div style=&quot;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start&quot;>'
-        +'<div style=&quot;flex:1 1 360px;min-width:300px&quot;>'+form+'</div>'
-        +'<div style=&quot;flex:1 1 260px;min-width:250px;max-width:320px&quot;>'+previewCol+'</div>'
-      +'</div></div>';
+    ed.innerHTML='<div class=&quot;modal&quot; style=&quot;width:1040px;max-width:100%;max-height:92vh;overflow:auto&quot;><span class=&quot;modal-x&quot; data-mailclose=&quot;1&quot;>×</span>'
+      +'<h3 id=&quot;me-ttl&quot;>Новая рассылка</h3><div class=&quot;ms&quot;>Настройте текст, каналы, аудиторию и время отправки</div>'
+      +'<div style=&quot;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:8px&quot;>'
+        +'<div style=&quot;flex:1 1 440px;min-width:320px&quot;>'+form+'</div>'
+        +'<div style=&quot;flex:1 1 300px;min-width:280px;max-width:380px&quot;>'+previewCol+'</div>'
+      +'</div>'+footer+'</div>';
     document.body.appendChild(ed);
     function meRefresh(){
       var txt=(document.getElementById('me-tgtext')||{}).value||'';
+      /* счётчики символов */
+      var dcEl=document.getElementById('me-desc-cnt'),dvEl=document.getElementById('me-desc');if(dcEl&amp;&amp;dvEl)dcEl.textContent=dvEl.value.length+'/100';
+      var tcEl=document.getElementById('me-tgtext-cnt');if(tcEl)tcEl.textContent=txt.length+'/4000';
       /* окно/скорость показываем только если выбран обычный аккаунт (не бот) */
       var accOn=false;[].forEach.call(document.querySelectorAll('#me-chans .me-ch'),function(c){if(c.checked&amp;&amp;c.getAttribute('data-chtype')==='acc')accOn=true;});
       var accBox=document.getElementById('me-acc-settings');if(accBox)accBox.style.display=accOn?'':'none';
