@@ -150,6 +150,7 @@
     /* ===== Интеграции → в «Рассылки», только нужный набор ===== */
     if(window.__DG_setIntg){
       window.__DG_setIntg([
+        {id:'moidok',name:'Мои Документы',cat:'CRM',state:'on',was:true,sync:'сейчас',ds:'клиенты, заявки, туры, оплаты и бонусы — источник данных для автоворонок'},
         {id:'max',name:'Макс',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
         {id:'tg',name:'Telegram',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
         {id:'maxbot',name:'Макс Бот',cat:'Бот',state:'on',was:true,sync:'сейчас',ds:'автоответы, подтверждения, напоминания'},
@@ -159,6 +160,40 @@
         {id:'sbp',name:'СБП',cat:'Оплаты',state:'on',was:true,sync:'5 мин назад',ds:'оплата по QR'}
       ]);
     }
+    /* ===== Мои Документы (CRM турбизнеса): модалка подключения ===== */
+    (function(){
+      if(document.getElementById('m-moidok'))return;
+      var mb=document.createElement('div');mb.className='modal-bg';mb.id='m-moidok';
+      function offices(){return [['tmn-center','Тюмень — Центр'],['tmn-voynovka','Тюмень — Войновка'],['tmn-online','Онлайн-офис']].map(function(o,i){return '<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox"'+(i<2?' checked':'')+'> '+o[1]+'</label>';}).join('');}
+      function syncs(){return [['Клиенты (туристы)',1],['Сегменты (группы)',1],['Заявки (preorder)',1],['Туры / заказы',1],['Оплаты и остатки',1],['Бонусные карты',0]].map(function(s){return '<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox"'+(s[1]?' checked':'')+'> '+s[0]+'</label>';}).join('');}
+      mb.innerHTML='<div class="modal" style="width:620px;max-width:100%;max-height:92vh;overflow:auto"><span class="modal-x" data-mdclose="1">×</span>'
+        +'<h3>Подключение «Мои Документы»</h3><div class="ms">CRM турбизнеса — источник данных для автоворонок в Макс и Telegram. Вебхуков нет, данные забираются опросом по API.</div>'
+        +'<div class="card" style="margin-top:14px"><div class="card-t">Доступ к API</div>'
+          +'<label class="field"><span class="lbl">Поддомен аккаунта</span><div style="display:flex;align-items:center;gap:6px"><input class="inp" id="md-sub" value="more-tmn" style="max-width:200px"><span style="color:var(--ink-3)">.moidokumenti.ru</span></div></label>'
+          +'<label class="field"><span class="lbl">API-ключ</span><input class="inp" id="md-key" type="password" placeholder="вставьте ключ доступа к API" autocomplete="off"></label>'
+          +'<div style="display:flex;gap:10px;align-items:center;margin-top:4px"><button class="bn bn-sec" data-mdtest="1">Проверить подключение</button><span id="md-teststatus" style="font-size:12.5px;color:var(--ink-3)"></span></div>'
+        +'</div>'
+        +'<div class="card" style="margin-top:12px"><div class="card-t">Проекты (офисы)</div><div class="card-s">какие офисы из CRM подключить</div><div id="md-offices" style="margin-top:6px">'+offices()+'</div></div>'
+        +'<div class="grid2" style="margin-top:12px">'
+          +'<div class="card"><div class="card-t">Что синхронизировать</div><div style="margin-top:6px">'+syncs()+'</div></div>'
+          +'<div class="card"><div class="card-t">Опрос и согласия</div>'
+            +'<label class="field"><span class="lbl">Частота опроса</span><select class="inp"><option>Каждую минуту</option><option selected>Каждые 5 минут</option><option>Каждые 15 минут</option></select></label>'
+            +'<label class="ckl" style="display:flex;margin:6px 0"><input type="checkbox" checked> Слать только клиентам с согласием на рассылку</label>'
+            +'<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox" checked> Учитывать стоп-лист и отписки</label>'
+          +'</div>'
+        +'</div>'
+        +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="bn bn-gh" data-mdclose="1">Отмена</button><button class="bn bn-pri" data-mdsave="1">Сохранить и подключить</button></div>'
+      +'</div>';
+      document.body.appendChild(mb);
+      function toast(msg){var t=document.createElement('div');t.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99999;background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;box-shadow:0 8px 28px rgba(20,27,46,.28)';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove();},2200);}
+      mb.addEventListener('click',function(e){
+        if(e.target.closest('[data-mdtest]')){var k=(document.getElementById('md-key')||{}).value||'';var st=document.getElementById('md-teststatus');st.textContent=k?'✅ Подключение успешно — найдено 3 проекта, 2 487 клиентов':'⚠️ Введите API-ключ';st.style.color=k?'#16a34a':'#b45309';return;}
+        if(e.target.closest('[data-mdsave]')){mb.classList.remove('open');toast('✅ «Мои Документы» подключены — данные пойдут в автоворонки');return;}
+        if(e.target===mb||e.target.closest('[data-mdclose]'))mb.classList.remove('open');
+      });
+      /* открываем модалку при клике «Подключить/Переподключить» у Мои Документы */
+      document.addEventListener('click',function(e){var b=e.target.closest('[data-iid="moidok"][data-iact="on"]');if(b){mb.classList.add('open');}});
+    })();
     var scenList=document.getElementById('scen-list');
     var scenSub=scenList&&scenList.querySelector('.subtabs');
     if(scenSub){

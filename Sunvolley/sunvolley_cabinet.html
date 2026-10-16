@@ -1561,7 +1561,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   /* иконка,название,триггер,действие,вкл, отправлено,ответы,конверсия% */
   var SCEN=[
     ['⏰','Напоминание о тренировке','За 24 ч до события','Сообщение в Макс / Telegram',1,1240,980,79],
-    ['⭐','Запрос отзыва после визита','Отметка «Пришёл»','Через 2 ч — запрос отзыва',1,860,540,63],
+    ['⭐','Запрос отзыва','Пришёл / прилёт туриста','Через 2–3 дня — запрос отзыва',1,860,540,63],
     ['🎫','Окончание абонемента','Осталось ≤ 2 занятий','Предложение продлить',1,180,96,53],
     ['🔄','Реактивация клиента','Не был 30 дней','Спецпредложение со скидкой',0,540,118,22],
     ['🛒','Брошенная запись','Не оплатил за 15 мин','Напоминание завершить оплату',1,95,61,64],
@@ -1577,12 +1577,12 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       {type:'msg',t:'Напоминание',sub:'каскад Макс → Telegram',body:'@Имя, напоминаем: <b>@Услуга</b> завтра в <b>@Время</b>. Ждём вас!'},
       {type:'cond',t:'Если / То — подтверждение',sub:'ИИ ловит ответ клиента'}],
       branch:{good:{t:'Подтвердил',body:'Отлично, до встречи! Отметка в журнале.'},bad:{t:'Не ответил',body:'Повторное напоминание за 3 ч до начала'}}},
-    {title:'Запрос отзыва после визита',steps:[
-      {type:'trg',t:'Триггер срабатывания',sub:'Статус записи',body:'Клиент отмечен как <b>«Пришёл»</b>'},
-      {type:'delay',t:'Подождать',sub:'задержка',body:'<b>2 часа</b> после визита'},
-      {type:'msg',t:'Запрос оценки',sub:'каскад Макс → TG → WA',body:'@Имя, как прошла тренировка? Оцените от 1 до 5 ⭐'},
-      {type:'cond',t:'Если / То / Иначе — оценка',sub:'ИИ определяет оценку и тональность'}],
-      branch:{good:{t:'5★ — позитив',body:'Спасибо! Оставьте отзыв: @Ссылка 🎁 промокод'},bad:{t:'≤4 — негатив',body:'Что было не так? Перехват негатива, ссылку не шлём'}}},
+    {title:'Запрос отзыва',steps:[
+      {type:'trg',t:'Триггер срабатывания',sub:'Статус записи',body:'Визит завершён («Пришёл») — модуль Записи, или <b>дата прилёта туриста</b> из CRM «Мои Документы»'},
+      {type:'delay',t:'Подождать',sub:'задержка',body:'<b>2–3 дня</b> после визита / прилёта'},
+      {type:'msg',t:'Запрос отзыва',sub:'каскад Макс → Telegram',body:'@Имя, как всё прошло? Оцените по шкале от 1 до 5 ⭐'},
+      {type:'cond',t:'Если / То / Иначе — оценка',sub:'ИИ определяет тональность отзыва'}],
+      branch:{good:{t:'Положительный',body:'Спасибо! Будем благодарны за отзыв на картах: @Ссылка (Яндекс / 2ГИС) 🙏'},bad:{t:'Отрицательный',body:'Жаль, что не всё идеально. Расскажите, что пошло не так? Передадим руководителю и разберёмся. (ссылку на карты не отправляем)'}},end:{act:1,note:'Отрицательный отзыв → уведомить руководителя и поставить задачу разобраться'}},
     {title:'Окончание абонемента',steps:[
       {type:'trg',t:'Триггер срабатывания',sub:'Абонементы',body:'После списания занятия остаток <b>≤ 2</b>'},
       {type:'msg',t:'Предложение продлить',sub:'каскад Макс → TG',body:'@Имя, в абонементе осталось <b>@Остаток</b>. Продлить со скидкой?'},
@@ -1617,7 +1617,10 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   var CHAN=['Макс','Telegram','WhatsApp','ВКонтакте'];
   var TRGSRC=[
     ['Событие в журнале','Создана запись на тренировку · наступает <b>T-24 ч</b>'],
-    ['Статус записи','Клиент отмечен как <b>«Пришёл»</b>'],
+    ['Статус записи','Клиент отмечен как <b>«Пришёл»</b> (модуль Записи)'],
+    ['Дата прилёта туриста (CRM)','<b>Дата прилёта</b> из CRM «Мои Документы»'],
+    ['Завершение тура (CRM)','Тур в CRM «Мои Документы» <b>завершён</b>'],
+    ['Новая заявка (CRM)','Создана <b>заявка</b> в CRM «Мои Документы»'],
     ['Оплаты / сплит','Создан <b>сплит</b> — сумма разделена на участников'],
     ['Абонементы','После списания занятия остаток <b>≤ 2</b>'],
     ['Сегмент базы','Клиент <b>не был 30 дней</b>'],
@@ -1777,7 +1780,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     /* дата, сценарий, канал, отправлено, доставлено, прочитано, ответы */
     var HIST_AUTO=[
       ['07.10 · 14:20','Напоминание о тренировке','Макс → Telegram',248,241,205,196],
-      ['07.10 · 09:00','Запрос отзыва после визита','Макс → TG → WA',172,166,131,98],
+      ['07.10 · 09:00','Запрос отзыва','Макс → TG → WA',172,166,131,98],
       ['06.10 · 18:30','Доплата по сплиту','в канал участника',64,63,60,58],
       ['06.10 · 12:10','Окончание абонемента','Макс → Telegram',36,34,22,14],
       ['05.10 · 20:00','Брошенная запись','в канал клиента',19,18,15,12],
@@ -2275,6 +2278,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     /* ===== Интеграции → в «Рассылки», только нужный набор ===== */
     if(window.__DG_setIntg){
       window.__DG_setIntg([
+        {id:'moidok',name:'Мои Документы',cat:'CRM',state:'on',was:true,sync:'сейчас',ds:'клиенты, заявки, туры, оплаты и бонусы — источник данных для автоворонок'},
         {id:'max',name:'Макс',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
         {id:'tg',name:'Telegram',cat:'Канал',state:'on',was:true,sync:'сейчас',ds:'личный аккаунт — запись и рассылки'},
         {id:'maxbot',name:'Макс Бот',cat:'Бот',state:'on',was:true,sync:'сейчас',ds:'автоответы, подтверждения, напоминания'},
@@ -2284,6 +2288,40 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
         {id:'sbp',name:'СБП',cat:'Оплаты',state:'on',was:true,sync:'5 мин назад',ds:'оплата по QR'}
       ]);
     }
+    /* ===== Мои Документы (CRM турбизнеса): модалка подключения ===== */
+    (function(){
+      if(document.getElementById('m-moidok'))return;
+      var mb=document.createElement('div');mb.className='modal-bg';mb.id='m-moidok';
+      function offices(){return [['tmn-center','Тюмень — Центр'],['tmn-voynovka','Тюмень — Войновка'],['tmn-online','Онлайн-офис']].map(function(o,i){return '<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox"'+(i<2?' checked':'')+'> '+o[1]+'</label>';}).join('');}
+      function syncs(){return [['Клиенты (туристы)',1],['Сегменты (группы)',1],['Заявки (preorder)',1],['Туры / заказы',1],['Оплаты и остатки',1],['Бонусные карты',0]].map(function(s){return '<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox"'+(s[1]?' checked':'')+'> '+s[0]+'</label>';}).join('');}
+      mb.innerHTML='<div class="modal" style="width:620px;max-width:100%;max-height:92vh;overflow:auto"><span class="modal-x" data-mdclose="1">×</span>'
+        +'<h3>Подключение «Мои Документы»</h3><div class="ms">CRM турбизнеса — источник данных для автоворонок в Макс и Telegram. Вебхуков нет, данные забираются опросом по API.</div>'
+        +'<div class="card" style="margin-top:14px"><div class="card-t">Доступ к API</div>'
+          +'<label class="field"><span class="lbl">Поддомен аккаунта</span><div style="display:flex;align-items:center;gap:6px"><input class="inp" id="md-sub" value="more-tmn" style="max-width:200px"><span style="color:var(--ink-3)">.moidokumenti.ru</span></div></label>'
+          +'<label class="field"><span class="lbl">API-ключ</span><input class="inp" id="md-key" type="password" placeholder="вставьте ключ доступа к API" autocomplete="off"></label>'
+          +'<div style="display:flex;gap:10px;align-items:center;margin-top:4px"><button class="bn bn-sec" data-mdtest="1">Проверить подключение</button><span id="md-teststatus" style="font-size:12.5px;color:var(--ink-3)"></span></div>'
+        +'</div>'
+        +'<div class="card" style="margin-top:12px"><div class="card-t">Проекты (офисы)</div><div class="card-s">какие офисы из CRM подключить</div><div id="md-offices" style="margin-top:6px">'+offices()+'</div></div>'
+        +'<div class="grid2" style="margin-top:12px">'
+          +'<div class="card"><div class="card-t">Что синхронизировать</div><div style="margin-top:6px">'+syncs()+'</div></div>'
+          +'<div class="card"><div class="card-t">Опрос и согласия</div>'
+            +'<label class="field"><span class="lbl">Частота опроса</span><select class="inp"><option>Каждую минуту</option><option selected>Каждые 5 минут</option><option>Каждые 15 минут</option></select></label>'
+            +'<label class="ckl" style="display:flex;margin:6px 0"><input type="checkbox" checked> Слать только клиентам с согласием на рассылку</label>'
+            +'<label class="ckl" style="display:flex;margin:3px 0"><input type="checkbox" checked> Учитывать стоп-лист и отписки</label>'
+          +'</div>'
+        +'</div>'
+        +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="bn bn-gh" data-mdclose="1">Отмена</button><button class="bn bn-pri" data-mdsave="1">Сохранить и подключить</button></div>'
+      +'</div>';
+      document.body.appendChild(mb);
+      function toast(msg){var t=document.createElement('div');t.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99999;background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;box-shadow:0 8px 28px rgba(20,27,46,.28)';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove();},2200);}
+      mb.addEventListener('click',function(e){
+        if(e.target.closest('[data-mdtest]')){var k=(document.getElementById('md-key')||{}).value||'';var st=document.getElementById('md-teststatus');st.textContent=k?'✅ Подключение успешно — найдено 3 проекта, 2 487 клиентов':'⚠️ Введите API-ключ';st.style.color=k?'#16a34a':'#b45309';return;}
+        if(e.target.closest('[data-mdsave]')){mb.classList.remove('open');toast('✅ «Мои Документы» подключены — данные пойдут в автоворонки');return;}
+        if(e.target===mb||e.target.closest('[data-mdclose]'))mb.classList.remove('open');
+      });
+      /* открываем модалку при клике «Подключить/Переподключить» у Мои Документы */
+      document.addEventListener('click',function(e){var b=e.target.closest('[data-iid="moidok"][data-iact="on"]');if(b){mb.classList.add('open');}});
+    })();
     var scenList=document.getElementById('scen-list');
     var scenSub=scenList&&scenList.querySelector('.subtabs');
     if(scenSub){
@@ -2415,7 +2453,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
     {t:'Ручная',name:'−20% на аренду кортов',scen:'—',chans:['Макс','WA'],date:'03.10 15:30',ago:12,sent:1121,deliv:1080,conv:11,status:'err',mailIdx:5},
     {t:'Ручная',name:'Реактивация клиента',scen:'—',chans:['Макс','TG'],date:'черновик',ago:0,sent:0,deliv:0,conv:0,status:'draft',mailIdx:4},
     {t:'Авто',name:'Напоминание о тренировке',scen:'Напоминание о тренировке',chans:['Макс','TG'],date:'07.10 14:20',ago:8,sent:248,deliv:241,conv:79,status:'done',text:'Напоминаем о вашей тренировке завтра. До встречи на корте!'},
-    {t:'Авто',name:'Запрос отзыва после визита',scen:'Запрос отзыва после визита',chans:['Макс','TG','WA'],date:'07.10 09:00',ago:8,sent:172,deliv:166,conv:57,status:'done',text:'@Имя, как прошла тренировка? Оцените от 1 до 5 ⭐'},
+    {t:'Авто',name:'Запрос отзыва',scen:'Запрос отзыва',chans:['Макс','TG','WA'],date:'07.10 09:00',ago:8,sent:172,deliv:166,conv:57,status:'done',text:'@Имя, как всё прошло? Оцените по шкале от 1 до 5 ⭐'},
     {t:'Авто',name:'Окончание абонемента',scen:'Окончание абонемента',chans:['Макс','TG'],date:'06.10 12:10',ago:9,sent:36,deliv:34,conv:39,status:'done',text:'@Имя, в абонементе осталось мало занятий. Продлить со скидкой?'},
     {t:'Авто',name:'Брошенная запись',scen:'Брошенная запись',chans:['Макс'],date:'05.10 20:00',ago:10,sent:19,deliv:18,conv:63,status:'done',text:'@Имя, держим бронь ещё 15 мин. Завершить оплату: @Ссылка'},
     {t:'Авто',name:'Реактивация клиента',scen:'Реактивация клиента',chans:['Макс','TG'],date:'05.10 10:00',ago:10,sent:108,deliv:101,conv:20,status:'done',text:'@Имя, скучаем! −20% на тренировку по промокоду COMEBACK'}
