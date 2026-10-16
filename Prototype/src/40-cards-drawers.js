@@ -69,8 +69,6 @@
   }
   function openClientCard(c){cliCur=c;cliTab='over';renderCli();cd.classList.add('open');}
   document.getElementById('p-cli').addEventListener('click',function(e){
-    var ch=e.target.closest('[data-seg]');
-    if(ch){cliSeg=ch.getAttribute('data-seg');var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();var cc=document.getElementById('cli-chips');if(cc)cc.innerHTML=cliChips();return;}
     var sh=e.target.closest('[data-sort]');
     if(sh){var k=sh.getAttribute('data-sort');if(cliSortKey===k){cliSortDir=-cliSortDir;}else{cliSortKey=k;cliSortDir=-1;}var tbs=document.getElementById('cli-tbl');if(tbs)tbs.innerHTML=cliTableHTML();return;}
     var tr=e.target.closest('tbody tr[data-ci]');if(!tr)return;var i=+tr.getAttribute('data-ci');if(CLIENTS[i])openClientCard(CLIENTS[i]);

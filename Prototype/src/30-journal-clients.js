@@ -622,7 +622,7 @@
       CLIENTS.unshift([nm,ph,cc,chan,0,'Новый','—','new',0,0,0,0]);
       ncm.classList.remove('open');
       var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();
-      var ch=document.getElementById('cli-chips');if(ch)ch.innerHTML=cliChips();
+      var ch=document.getElementById('cli-seg');if(ch)ch.outerHTML=segSelHTML();
     }
   });
   document.addEventListener('click',function(e){if(e.target.closest('[data-newcli]'))openNewClient();});
@@ -630,20 +630,20 @@
   /* ---- модалка «Автосегменты» — редактор сегментов (добавить / изменить / удалить) ---- */
   var SEG_PALETTE=['#fbbf24;color:#92400e','#f5d0fe;color:#86198f','#bbf7d0;color:#166534','#fde68a;color:#92400e','#fecaca;color:#991b1b','#c7d2fe;color:#1a52be','#bae6fd;color:#075985','#ddd6fe;color:#5b21b6'];
   var ssm=document.createElement('div');ssm.className='em';ssm.id='m-segset-rec';document.body.appendChild(ssm);
-  var OPS=['>=','>','<=','<'];
+  var OPS=['>=','>','<=','<','=='];
   function segRowHTML(s){s=s||{name:'',metric:'visits',op:'>=',val:0};
     var mo=CMETRICS.map(function(m){return '<option value="'+m[0]+'"'+(s.metric===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('');
-    var oo=OPS.map(function(o){return '<option'+(s.op===o?' selected':'')+'>'+o+'</option>';}).join('');
+    var oo=OPS.map(function(o){return '<option value="'+o+'"'+(s.op===o?' selected':'')+'>'+OPLAB[o]+'</option>';}).join('');
     return '<div class="seg-row" style="display:flex;align-items:center;gap:8px;margin:7px 0">'
-      +'<input class="inp sg-name" value="'+s.name+'" placeholder="Название" style="flex:1;min-width:110px;padding:7px 10px;font-size:13px">'
-      +'<select class="inp sg-metric" style="width:168px;padding:7px 8px;font-size:13px">'+mo+'</select>'
-      +'<select class="inp sg-op" style="width:58px;padding:7px 6px;font-size:13px">'+oo+'</select>'
-      +'<input class="inp sg-val" type="number" value="'+s.val+'" style="width:96px;padding:7px 10px;font-size:13px;text-align:right">'
+      +'<input class="inp sg-name" value="'+s.name+'" placeholder="Название" style="flex:1;min-width:100px;padding:7px 10px;font-size:13px">'
+      +'<select class="inp sg-metric" style="width:160px;padding:7px 8px;font-size:13px">'+mo+'</select>'
+      +'<select class="inp sg-op" style="width:164px;padding:7px 8px;font-size:13px">'+oo+'</select>'
+      +'<input class="inp sg-val" type="number" value="'+s.val+'" style="width:92px;padding:7px 10px;font-size:13px;text-align:right">'
       +'<button class="sg-del" title="Удалить" style="border:0;background:none;color:var(--ink-3);font-size:18px;cursor:pointer;width:22px;flex:0 0 22px">×</button></div>';}
   function segSetHTML(){return '<div class="em-card" style="width:720px;max-width:94vw"><div class="em-h">Автосегменты · Записи<button data-ssx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
     +'<div class="em-b">'
     +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Сегмент вычисляется из метрик модуля «Записи» (визиты, продажи, давность). Порядок строк = приоритет (первое подходящее правило). У раздела «Рассылки» свои сегменты (данные CRM).</div>'
-    +'<div style="display:flex;gap:8px;font-size:11px;color:var(--ink-3);margin-bottom:2px"><span style="flex:1;min-width:110px">Сегмент</span><span style="width:168px">Метрика</span><span style="width:58px">Усл.</span><span style="width:96px;text-align:right">Порог</span><span style="width:22px"></span></div>'
+    +'<div style="display:flex;gap:8px;font-size:11px;color:var(--ink-3);margin-bottom:2px"><span style="flex:1;min-width:100px">Сегмент</span><span style="width:160px">Метрика</span><span style="width:164px">Условие</span><span style="width:92px;text-align:right">Порог</span><span style="width:22px"></span></div>'
     +'<div id="seg-rows">'+SEGMENTS.map(segRowHTML).join('')+'</div>'
     +'<button class="bn bn-gh" data-segadd="1" style="margin-top:6px">＋ Добавить сегмент</button>'
     +'<div style="font-size:11px;color:var(--ink-3);margin-top:8px">Не подошедшие под правила попадают в «Постоянные»; без продаж и визитов — «Лиды из чата».</div>'
@@ -664,11 +664,11 @@
       SEGMENTS=list; cliSeg='all';
       ssm.classList.remove('open');
       var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();
-      var cc=document.getElementById('cli-chips');if(cc)cc.innerHTML=cliChips();
+      var cc=document.getElementById('cli-seg');if(cc)cc.outerHTML=segSelHTML();
     }
   });
   document.addEventListener('click',function(e){if(e.target.closest('[data-cli-settings]'))openSegSet();});
-  document.addEventListener('change',function(e){if(e.target.id==='cli-date'){cliDate=+e.target.value;var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();}});
+  document.addEventListener('change',function(e){if(e.target.id==='cli-date'||e.target.id==='cli-seg'){if(e.target.id==='cli-date')cliDate=+e.target.value;if(e.target.id==='cli-seg')cliSeg=e.target.value;var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();}});
 
   /* общие базы платформы — ОДИН источник правды; линзы в модулях читают эти же массивы по ссылке */
   window.__DG_CLIENTS=CLIENTS; window.__DG_EMP=EMP; window.__DG_CTAGC=CTAGC;

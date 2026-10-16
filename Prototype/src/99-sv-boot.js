@@ -225,11 +225,14 @@
           {key:'vip',name:'VIP',metric:'paid',op:'>=',val:50000},
           {key:'active',name:'Активные',metric:'actdays',op:'<=',val:30},
           {key:'lost',name:'Спящие 60+',metric:'actdays',op:'>',val:60},
-          {key:'tour',name:'Были в туре',metric:'tours',op:'>=',val:1},
-          {key:'new',name:'Новые',metric:'actdays',op:'<=',val:7}
+          {key:'tour',name:'С покупкой',metric:'orders',op:'>=',val:1},
+          {key:'new',name:'Новые',metric:'regdays',op:'<=',val:7}
         ];
-        var MMETRICS=[['paid','Сумма оплат','₽'],['actdays','Дней с активности','дн.'],['tours','Завершённых туров','шт.'],['requests','Заявок','шт.']];
-        var OPS=['>=','>','<=','<'];
+        /* универсальные метрики — не привязаны к нише; подтягиваются по API из CRM
+           (маппинг на сущности конкретной CRM задаётся в настройках интеграции) */
+        var MMETRICS=[['paid','Сумма покупок','₽'],['orders','Количество заказов','шт.'],['actdays','Дней без активности','дн.'],['regdays','Дней в базе','дн.'],['avg','Средний чек','₽'],['leads','Количество обращений','шт.'],['bonus','Бонусных баллов','б.']];
+        var OPS=['>=','>','<=','<','=='];
+        var OPLAB={'>=':'больше или равно','>':'больше','<=':'меньше или равно','<':'меньше','==':'равно'};
         var SEG_PAL=['#fbbf24;color:#92400e','#bbf7d0;color:#166534','#fecaca;color:#991b1b','#bae6fd;color:#075985','#e5e7eb;color:#374151','#f5d0fe;color:#86198f','#ddd6fe;color:#5b21b6'];
         var SRC=[{key:'all',name:'Все источники'},{key:'rec',name:'Записи'},{key:'crm',name:'CRM'},{key:'both',name:'Совпадения'}];
         function chCli(c){var col={'Макс':'#2f80ed','TG':'#229ed9'}[c]||'#8390a4';return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#fff;background:'+col+';border-radius:6px;padding:2px 7px;margin-right:4px">'+c+'</span>';}
