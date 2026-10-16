@@ -289,7 +289,7 @@
             +'<select class="inp sg-op" style="width:58px;padding:7px 6px;font-size:13px">'+oo+'</select>'
             +'<input class="inp sg-val" type="number" value="'+s.val+'" style="width:96px;padding:7px 10px;font-size:13px;text-align:right">'
             +'<button class="sg-del" title="Удалить" style="border:0;background:none;color:var(--ink-3);font-size:18px;cursor:pointer;width:22px;flex:0 0 22px">×</button></div>';}
-        function msHTML(){return '<div class="em-card" style="max-width:640px"><div class="em-h">Автосегменты · Рассылки<button data-msx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
+        function msHTML(){return '<div class="em-card" style="width:720px;max-width:94vw"><div class="em-h">Автосегменты · Рассылки<button data-msx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
           +'<div class="em-b">'
           +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Сегменты считаются из данных CRM «Мои Документы» (оплаты, заявки, туры, активность). У модуля «Записи» — свои сегменты (события записей). При объединении баз берём максимум активности из обоих источников.</div>'
           +'<div style="display:flex;gap:8px;font-size:11px;color:var(--ink-3);margin-bottom:2px"><span style="flex:1;min-width:110px">Сегмент</span><span style="width:168px">Метрика</span><span style="width:58px">Усл.</span><span style="width:96px;text-align:right">Порог</span><span style="width:22px"></span></div>'
