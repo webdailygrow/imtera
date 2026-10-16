@@ -232,7 +232,7 @@
            (маппинг на сущности конкретной CRM задаётся в настройках интеграции) */
         var MMETRICS=[['paid','Сумма покупок','₽'],['orders','Количество заказов','шт.'],['actdays','Дней без активности','дн.'],['regdays','Дней в базе','дн.'],['avg','Средний чек','₽'],['leads','Количество обращений','шт.'],['bonus','Бонусных баллов','б.']];
         var OPS=['>=','>','<=','<','=='];
-        var OPLAB={'>=':'больше или равно','>':'больше','<=':'меньше или равно','<':'меньше','==':'равно'};
+        var OPLAB={'>=':'не меньше','>':'больше','<=':'не больше','<':'меньше','==':'равно'};
         var SEG_PAL=['#fbbf24;color:#92400e','#bbf7d0;color:#166534','#fecaca;color:#991b1b','#bae6fd;color:#075985','#e5e7eb;color:#374151','#f5d0fe;color:#86198f','#ddd6fe;color:#5b21b6'];
         var SRC=[{key:'all',name:'Все источники'},{key:'rec',name:'Записи'},{key:'crm',name:'CRM'},{key:'both',name:'Совпадения'}];
         function chCli(c){var col={'Макс':'#2f80ed','TG':'#229ed9'}[c]||'#8390a4';return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#fff;background:'+col+';border-radius:6px;padding:2px 7px;margin-right:4px">'+c+'</span>';}
@@ -243,15 +243,14 @@
         function segCount(k){return CLI.filter(function(c){return k==='all'?true:c[3]===k;}).length;}
         function srcCount(k){return CLI.filter(function(c){return inSrc(c,k);}).length;}
         function rowHTML(c){return '<tr><td><b>'+c[0]+'</b></td><td style="color:var(--ink-2);white-space:nowrap">'+c[1]+'</td><td style="white-space:nowrap">'+c[2].map(chCli).join('')+'</td><td style="color:var(--ink-2)">'+segLab(c[3])+'</td><td style="white-space:nowrap">'+srcBadge(c[6])+'</td><td style="color:var(--ink-3);white-space:nowrap">'+c[4]+'</td><td style="white-space:nowrap">'+(c[5]?'<span style="color:#16a34a">✓ есть</span>':'<span style="color:var(--ink-3)">—</span>')+'</td></tr>';}
-        function chipHTML(list,attr,cur,cnt){return list.map(function(s){return '<span class="segchip'+(cur===s.key?' on':'')+'" '+attr+'="'+s.key+'">'+s.name+' <b>'+cnt(s.key)+'</b></span>';}).join('');}
         function dateSel(){var O=[[0,'Любая'],[7,'7 дней'],[30,'30 дней'],[90,'90 дней']];return '<select id="cli-date" class="inp" style="padding:7px 10px;font-size:13px;max-width:150px">'+O.map(function(o){return '<option value="'+o[0]+'"'+(curDate===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';}
         function consentSel(){var O=[['all','Все'],['yes','Есть'],['no','Нет']];return '<select id="cli-consent" class="inp" style="padding:7px 10px;font-size:13px;max-width:130px">'+O.map(function(o){return '<option value="'+o[0]+'"'+(curConsent===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';}
+        function segSel(){return '<select id="cli-seg" class="inp" style="padding:7px 10px;font-size:13px;max-width:210px">'+segList().map(function(s){return '<option value="'+s.key+'"'+(curSeg===s.key?' selected':'')+'>'+s.name+' ('+segCount(s.key)+')</option>';}).join('')+'</select>';}
+        function srcSel(){return '<select id="cli-src" class="inp" style="padding:7px 10px;font-size:13px;max-width:190px">'+SRC.map(function(s){return '<option value="'+s.key+'"'+(curSrc===s.key?' selected':'')+'>'+s.name+' ('+srcCount(s.key)+')</option>';}).join('')+'</select>';}
         var curSeg='all', curSrc='all', curDate=0, curConsent='all';
         var html='<div class="page-head"><div><div class="h1">Клиенты</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings2="1">⚙ Автосегменты</button><button class="bn bn-sec" data-cli-sync="1">⟳ Обновить из CRM</button><button class="bn bn-pri" data-cli-add="1">＋ Добавить клиента</button></div></div>'
           +'<div class="card" style="margin-bottom:16px"><input id="cli-search" type="text" placeholder="Поиск по имени или телефону…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px">'
-            +'<div style="margin-top:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Активность:'+dateSel()+'</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Согласие:'+consentSel()+'</span></div>'
-            +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Сегмент:</span><span id="cli-chips">'+chipHTML(segList(),'data-seg','all',segCount)+'</span></div>'
-            +'<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Источник:</span><span id="cli-srcs">'+chipHTML(SRC,'data-src','all',srcCount)+'</span></div></div>'
+            +'<div style="margin-top:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Сегмент:'+segSel()+'</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Источник:'+srcSel()+'</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Активность:'+dateSel()+'</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Согласие:'+consentSel()+'</span></div></div>'
           +'<div class="card"><table class="dgtable"><thead><tr><th>Имя</th><th>Телефон</th><th>Каналы</th><th>Сегмент</th><th>Источник</th><th>Активность</th><th>Согласие</th></tr></thead><tbody id="cli-tbody"></tbody></table><div id="cli-empty" style="display:none;color:var(--ink-3);font-size:13px;padding:16px;text-align:center">Никого не нашли — измените фильтры или запрос.</div></div>';
         var cp=document.createElement('div');cp.id='scen-tab-clients';cp.hidden=true;cp.innerHTML=html;scenList.appendChild(cp);
         var cb=document.createElement('button');cb.className='subtab';cb.textContent='Клиенты';cb.setAttribute('data-scentab','clients');
@@ -272,30 +271,33 @@
           var em=cp.querySelector('#cli-empty');if(em)em.style.display=list.length?'none':'block';
         }
         cp.addEventListener('click',function(e){
-          var sc=e.target.closest('[data-seg]');if(sc){curSeg=sc.getAttribute('data-seg');var cc=cp.querySelector('#cli-chips');if(cc)cc.innerHTML=chipHTML(segList(),'data-seg',curSeg,segCount);cliRender();return;}
-          var rc=e.target.closest('[data-src]');if(rc){curSrc=rc.getAttribute('data-src');var rr=cp.querySelector('#cli-srcs');if(rr)rr.innerHTML=chipHTML(SRC,'data-src',curSrc,srcCount);cliRender();return;}
           if(e.target.closest('[data-cli-settings2]')){openMailSeg();return;}
           if(e.target.closest('[data-cli-sync]')){if(typeof mailToast==='function')mailToast('База обновлена из CRM «Мои Документы»');return;}
           if(e.target.closest('[data-cli-add]')){if(typeof mailToast==='function')mailToast('Добавление клиента вручную — в прототипе данные приходят из CRM/Записей');return;}
         });
         cp.addEventListener('input',function(e){if(e.target.id==='cli-search')cliRender();});
-        cp.addEventListener('change',function(e){if(e.target.id==='cli-date'){curDate=+e.target.value;cliRender();}if(e.target.id==='cli-consent'){curConsent=e.target.value;cliRender();}});
+        cp.addEventListener('change',function(e){
+          if(e.target.id==='cli-seg'){curSeg=e.target.value;cliRender();}
+          if(e.target.id==='cli-src'){curSrc=e.target.value;cliRender();}
+          if(e.target.id==='cli-date'){curDate=+e.target.value;cliRender();}
+          if(e.target.id==='cli-consent'){curConsent=e.target.value;cliRender();}
+        });
         cliRender();
         /* модалка «Автосегменты» — редактор сегментов Рассылок (добавить / изменить / удалить) */
         var msm=document.createElement('div');msm.className='em';msm.id='m-segset-mail';document.body.appendChild(msm);
         function msRow(s){s=s||{key:'',name:'',metric:'actdays',op:'<=',val:0};
           var mo=MMETRICS.map(function(m){return '<option value="'+m[0]+'"'+(s.metric===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('');
-          var oo=OPS.map(function(o){return '<option'+(s.op===o?' selected':'')+'>'+o+'</option>';}).join('');
+          var oo=OPS.map(function(o){return '<option value="'+o+'"'+(s.op===o?' selected':'')+'>'+OPLAB[o]+'</option>';}).join('');
           return '<div class="seg-row" data-key="'+(s.key||'')+'" style="display:flex;align-items:center;gap:8px;margin:7px 0">'
-            +'<input class="inp sg-name" value="'+s.name+'" placeholder="Название" style="flex:1;min-width:110px;padding:7px 10px;font-size:13px">'
-            +'<select class="inp sg-metric" style="width:168px;padding:7px 8px;font-size:13px">'+mo+'</select>'
-            +'<select class="inp sg-op" style="width:58px;padding:7px 6px;font-size:13px">'+oo+'</select>'
-            +'<input class="inp sg-val" type="number" value="'+s.val+'" style="width:96px;padding:7px 10px;font-size:13px;text-align:right">'
+            +'<input class="inp sg-name" value="'+s.name+'" placeholder="Название" style="flex:1;min-width:100px;padding:7px 10px;font-size:13px">'
+            +'<select class="inp sg-metric" style="width:150px;padding:7px 8px;font-size:13px">'+mo+'</select>'
+            +'<select class="inp sg-op" style="width:120px;padding:7px 8px;font-size:13px">'+oo+'</select>'
+            +'<input class="inp sg-val" type="number" value="'+s.val+'" style="width:90px;padding:7px 10px;font-size:13px;text-align:right">'
             +'<button class="sg-del" title="Удалить" style="border:0;background:none;color:var(--ink-3);font-size:18px;cursor:pointer;width:22px;flex:0 0 22px">×</button></div>';}
         function msHTML(){return '<div class="em-card" style="width:720px;max-width:94vw"><div class="em-h">Автосегменты · Рассылки<button data-msx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
           +'<div class="em-b">'
-          +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Сегменты считаются из данных CRM «Мои Документы» (оплаты, заявки, туры, активность). У модуля «Записи» — свои сегменты (события записей). При объединении баз берём максимум активности из обоих источников.</div>'
-          +'<div style="display:flex;gap:8px;font-size:11px;color:var(--ink-3);margin-bottom:2px"><span style="flex:1;min-width:110px">Сегмент</span><span style="width:168px">Метрика</span><span style="width:58px">Усл.</span><span style="width:96px;text-align:right">Порог</span><span style="width:22px"></span></div>'
+          +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Метрики универсальные (подходят любому бизнесу) и подтягиваются по API из CRM «Мои Документы»; как они ложатся на сущности конкретной CRM — задаётся в настройках интеграции. У модуля «Записи» — свои сегменты (события записей). При объединении баз берём максимум активности из обоих источников.</div>'
+          +'<div style="display:flex;gap:8px;font-size:11px;color:var(--ink-3);margin-bottom:2px"><span style="flex:1;min-width:100px">Сегмент</span><span style="width:150px">Метрика</span><span style="width:120px">Условие</span><span style="width:90px;text-align:right">Порог</span><span style="width:22px"></span></div>'
           +'<div id="msg-rows">'+SEG.map(msRow).join('')+'</div>'
           +'<button class="bn bn-gh" data-msgadd="1" style="margin-top:6px">＋ Добавить сегмент</button>'
           +'</div>'
@@ -313,7 +315,7 @@
               list.push({key:row.getAttribute('data-key')||('seg'+i),name:nm,metric:row.querySelector('.sg-metric').value,op:row.querySelector('.sg-op').value,val:+row.querySelector('.sg-val').value||0});
             });
             SEG=list; curSeg='all';
-            var cc=cp.querySelector('#cli-chips');if(cc)cc.innerHTML=chipHTML(segList(),'data-seg','all',segCount);
+            var cc=cp.querySelector('#cli-seg');if(cc)cc.outerHTML=segSel();
             cliRender();
             msm.classList.remove('open');if(typeof mailToast==='function')mailToast('Сегменты сохранены');
           }
