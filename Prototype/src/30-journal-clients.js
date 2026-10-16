@@ -541,46 +541,54 @@
     ['Гость · Telegram','+7 931 204-55-63','cc-tg','Telegram',0,'Лид','Заявка из чата','lead',0,0,0,0]
   ];
   var CTAGC={'VIP':'#fbbf24;color:#92400e','Постоянный':'#86efac;color:#166534','Лояльный':'#c7d2fe;color:#1a52be','Новый':'#e5e7eb;color:#374151','Лид':'#fde68a;color:#92400e'};
-  /* автосегментация по событиям: категория клиента вычисляется из его активности,
-     а не проставляется руками (тренировки/игры/аренды/продажи/давность визита) */
-  var SEGLAB={all:'Все',player:'Игроки',active:'Активные',new:'Новички',repeat:'Постоянные',vip:'VIP',subend:'Абонемент заканчивается',lost:'Спящие',lead:'Лиды из чата'};
-  var SEGC={player:'#f5d0fe;color:#86198f',active:'#bbf7d0;color:#166534',new:'#e5e7eb;color:#374151',repeat:'#c7d2fe;color:#1a52be',vip:'#fbbf24;color:#92400e',lost:'#fecaca;color:#991b1b',lead:'#fde68a;color:#92400e'};
-  /* правила автосегментации модуля «Записи» — редактируются в «⚙ Автосегменты».
-     Свои для этого раздела (считаются из событий записей), в Рассылках — отдельные (из CRM). */
-  var SEGRULES={vipSold:20000,playerGames:3,activeTr:8,newMax:2,lostDays:60,subLeft:2};
+  /* ===== Универсальная автосегментация (подходит любому бизнесу) =====
+     Клиент описывается универсальными метриками, а не нишевыми событиями.
+     Метрики считаются из событий модуля «Записи»; сегменты — редактируемый список правил. */
   function remain(c){var m=/(\d+)\s*из\s*(\d+)/.exec(c[6]||'');return m?+m[1]:null;}
-  function isSubEnd(c){var r=remain(c);return r!=null&&r<=SEGRULES.subLeft;}
-  function autoSeg(c){var t=c[8],g=c[9],r=c[10],ld=c[11],tot=t+g+r;
-    if(c[4]===0&&tot===0)return 'lead';            /* нет продаж и событий — лид из чата */
-    if(ld>SEGRULES.lostDays)return 'lost';          /* давно не был — спящий */
-    if(c[4]>=SEGRULES.vipSold)return 'vip';         /* высокий чек */
-    if(g>=SEGRULES.playerGames)return 'player';     /* ходит на игры/турниры */
-    if(t>=SEGRULES.activeTr)return 'active';        /* регулярные тренировки */
-    if(tot<=SEGRULES.newMax)return 'new';           /* мало событий — новичок */
-    return 'repeat';}
-  function segMatch(c,seg){return seg==='all'?true:seg==='subend'?isSubEnd(c):autoSeg(c)===seg;}
-  var CSEG=[['all','Все'],['player','Игроки'],['active','Активные'],['new','Новички'],['repeat','Постоянные'],['vip','VIP'],['subend','Абонемент заканчивается'],['lost','Спящие'],['lead','Лиды из чата']];
-  var cliSeg='all';
-  /* сортировка списка по событию — клик по заголовку столбца */
-  var SORTS=[['sold','Продано',4],['tr','Тренировки',8],['gm','Игры',9],['rt','Аренды',10]];
+  var CMETRICS=[['sold','Сумма покупок','₽'],['visits','Визитов','визитов'],['recency','Дней без визита','дн.'],['subleft','Осталось по абонементу','визитов']];
+  function metricVal(c,m){return m==='sold'?c[4]:m==='visits'?(c[8]+c[9]+c[10]):m==='recency'?c[11]:m==='subleft'?(remain(c)==null?9999:remain(c)):0;}
+  function metricName(m){for(var i=0;i<CMETRICS.length;i++)if(CMETRICS[i][0]===m)return CMETRICS[i][1];return m;}
+  function metricUnit(m){for(var i=0;i<CMETRICS.length;i++)if(CMETRICS[i][0]===m)return CMETRICS[i][2];return '';}
+  /* сегмент = {имя, метрика, оператор, порог}. Порядок задаёт приоритет. Правятся в «⚙ Автосегменты». */
+  var SEGMENTS=[
+    {key:'vip',name:'VIP',metric:'sold',op:'>=',val:20000,color:'#fbbf24;color:#92400e'},
+    {key:'frequent',name:'Частые',metric:'visits',op:'>=',val:12,color:'#f5d0fe;color:#86198f'},
+    {key:'active',name:'Активные',metric:'visits',op:'>=',val:8,color:'#bbf7d0;color:#166534'},
+    {key:'subend',name:'Абонемент заканчивается',metric:'subleft',op:'<=',val:2,color:'#fde68a;color:#92400e'},
+    {key:'lost',name:'Спящие',metric:'recency',op:'>',val:60,color:'#fecaca;color:#991b1b'},
+    {key:'new',name:'Новички',metric:'visits',op:'<=',val:2,color:'#e5e7eb;color:#374151'}
+  ];
+  var SEG_BASE={key:'repeat',name:'Постоянные',color:'#c7d2fe;color:#1a52be'};  /* fallback */
+  var SEG_LEAD={key:'lead',name:'Лиды из чата',color:'#fde68a;color:#92400e'};
+  function opTest(v,op,val){return op==='>='?v>=val:op==='<='?v<=val:op==='>'?v>val:v<val;}
+  function segOf(c){if(c[4]===0&&(c[8]+c[9]+c[10])===0)return SEG_LEAD;
+    for(var i=0;i<SEGMENTS.length;i++){if(opTest(metricVal(c,SEGMENTS[i].metric),SEGMENTS[i].op,SEGMENTS[i].val))return SEGMENTS[i];}
+    return SEG_BASE;}
+  function segColor(key){if(key===SEG_BASE.key)return SEG_BASE.color;if(key===SEG_LEAD.key)return SEG_LEAD.color;for(var i=0;i<SEGMENTS.length;i++)if(SEGMENTS[i].key===key)return SEGMENTS[i].color;return '#e5e7eb;color:#374151';}
+  function segList(){return [{key:'all',name:'Все'}].concat(SEGMENTS,[SEG_BASE,SEG_LEAD]);}
+  var cliSeg='all', cliDate=0;  /* cliDate: 0=любой, иначе макс. дней без визита */
+  var SORTS=[['visits','Визиты'],['sold','Продано'],['recency','Последний визит']];
   var cliSortKey='sold', cliSortDir=-1;
-  function segCount(k){return CLIENTS.filter(function(c){return segMatch(c,k);}).length;}
-  function cliChips(){return CSEG.map(function(s){return '<span class="segchip'+(cliSeg===s[0]?' on':'')+'" data-seg="'+s[0]+'">'+s[1]+' <b>'+segCount(s[0])+'</b></span>';}).join('');}
+  function segCount(k){return CLIENTS.filter(function(c){return k==='all'?true:segOf(c).key===k;}).length;}
+  function cliChips(){return segList().map(function(s){return '<span class="segchip'+(cliSeg===s.key?' on':'')+'" data-seg="'+s.key+'">'+s.name+' <b>'+segCount(s.key)+'</b></span>';}).join('');}
   function sortArrow(k){return cliSortKey===k?(cliSortDir<0?' ↓':' ↑'):'';}
+  function cliFilter(c){if(cliSeg!=='all'&&segOf(c).key!==cliSeg)return false;if(cliDate&&c[11]>cliDate)return false;return true;}
+  function lastVisit(c){return c[11]===0?'сегодня':c[11]===1?'вчера':c[11]+' дн. назад';}
   function cliTableHTML(){
-    var si=(SORTS.filter(function(s){return s[0]===cliSortKey;})[0]||SORTS[0])[2];
-    var rows=CLIENTS.map(function(c,i){return {c:c,i:i};}).filter(function(o){return segMatch(o.c,cliSeg);});
-    rows.sort(function(a,b){return (a.c[si]-b.c[si])*cliSortDir;});
-    var th='<th>Клиент</th><th>Канал</th>'+SORTS.map(function(s){return '<th class="csort" data-sort="'+s[0]+'" style="cursor:pointer;user-select:none;white-space:nowrap">'+s[1]+sortArrow(s[0])+'</th>';}).join('')+'<th>Категория</th><th>Абонемент / лояльность</th>';
+    var rows=CLIENTS.map(function(c,i){return {c:c,i:i};}).filter(function(o){return cliFilter(o.c);});
+    rows.sort(function(a,b){return (metricVal(a.c,cliSortKey)-metricVal(b.c,cliSortKey))*cliSortDir;});
+    var th='<th>Клиент</th><th>Канал</th>'+SORTS.map(function(s){return '<th class="csort" data-sort="'+s[0]+'" style="cursor:pointer;user-select:none;white-space:nowrap">'+s[1]+sortArrow(s[0])+'</th>';}).join('')+'<th>Сегмент</th><th>Статус / лояльность</th>';
     return '<table class="dgtable"><thead><tr>'+th+'</tr></thead><tbody>'
-      +rows.map(function(o){var c=o.c,seg=autoSeg(c);return '<tr data-ci="'+o.i+'" style="cursor:pointer"><td><span class="miniav" style="background:#1d5bd4">'+c[0][0]+'</span><b>'+c[0]+'</b><div style="font-size:12px;color:var(--ink-3);margin-left:36px">'+c[1]+'</div></td><td><span class="dg-chip '+c[2]+'">'+c[3]+'</span></td><td style="font-variant-numeric:tabular-nums;font-weight:600">'+c[4].toLocaleString('ru-RU')+' ₽</td><td style="font-variant-numeric:tabular-nums">'+c[8]+'</td><td style="font-variant-numeric:tabular-nums">'+c[9]+'</td><td style="font-variant-numeric:tabular-nums">'+c[10]+'</td><td><span class="tag" style="background:'+SEGC[seg]+'">'+SEGLAB[seg]+'</span></td><td style="color:var(--ink-2)">'+c[6]+'</td></tr>';}).join('')
+      +rows.map(function(o){var c=o.c,seg=segOf(c);return '<tr data-ci="'+o.i+'" style="cursor:pointer"><td><span class="miniav" style="background:#1d5bd4">'+c[0][0]+'</span><b>'+c[0]+'</b><div style="font-size:12px;color:var(--ink-3);margin-left:36px">'+c[1]+'</div></td><td><span class="dg-chip '+c[2]+'">'+c[3]+'</span></td><td style="font-variant-numeric:tabular-nums">'+(c[8]+c[9]+c[10])+'</td><td style="font-variant-numeric:tabular-nums;font-weight:600">'+c[4].toLocaleString('ru-RU')+' ₽</td><td style="color:var(--ink-3);white-space:nowrap">'+lastVisit(c)+'</td><td><span class="tag" style="background:'+seg.color+'">'+seg.name+'</span></td><td style="color:var(--ink-2)">'+c[6]+'</td></tr>';}).join('')
       +'</tbody></table>';
   }
+  function dateSelHTML(){var O=[[0,'Любой'],[7,'7 дней'],[30,'30 дней'],[90,'90 дней']];return '<select id="cli-date" class="inp" style="padding:7px 10px;font-size:13px;max-width:150px">'+O.map(function(o){return '<option value="'+o[0]+'"'+(cliDate===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';}
   pane('cli',
-    '<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">Единая база по всем каналам: Макс, Telegram, WhatsApp. Автосегментация по событиям, сортировка по активности.</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings="1">⚙ Автосегменты</button><button class="bn bn-pri" data-newcli="1">＋ Добавить клиента</button></div></div>'
+    '<div class="page-head"><div><div class="h1">Клиенты</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings="1">⚙ Автосегменты</button><button class="bn bn-pri" data-newcli="1">＋ Добавить клиента</button></div></div>'
     +'<div class="card" style="margin-bottom:16px"><input type="text" placeholder="Поиск по имени, телефону, email…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px">'
+    +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Последний визит:</span>'+dateSelHTML()+'</div>'
     +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Автосегменты:</span><span id="cli-chips">'+cliChips()+'</span></div></div>'
-    +'<div class="card"><div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Клик по столбцу <b>Продано / Тренировки / Игры / Аренды</b> сортирует список</div><div id="cli-tbl">'+cliTableHTML()+'</div></div>');
+    +'<div class="card"><div id="cli-tbl">'+cliTableHTML()+'</div></div>');
 
   var EMP=[
     ['Мартынов Илья','Тренер','Классический, Пляжка',32,'от 1 000 ₽/чел','cc-max','st-ok'],
@@ -619,32 +627,48 @@
   });
   document.addEventListener('click',function(e){if(e.target.closest('[data-newcli]'))openNewClient();});
 
-  /* ---- модалка «Автосегменты» (правила сегментации модуля Записи) ---- */
+  /* ---- модалка «Автосегменты» — редактор сегментов (добавить / изменить / удалить) ---- */
+  var SEG_PALETTE=['#fbbf24;color:#92400e','#f5d0fe;color:#86198f','#bbf7d0;color:#166534','#fde68a;color:#92400e','#fecaca;color:#991b1b','#c7d2fe;color:#1a52be','#bae6fd;color:#075985','#ddd6fe;color:#5b21b6'];
   var ssm=document.createElement('div');ssm.className='em';ssm.id='m-segset-rec';document.body.appendChild(ssm);
-  function segRow(lab,key,unit,hint){return '<div class="row2" style="align-items:center"><div><label>'+lab+'</label><div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+hint+'</div></div><div style="max-width:140px;margin-left:auto"><div style="display:flex;align-items:center;gap:6px"><input id="sr-'+key+'" type="number" value="'+SEGRULES[key]+'" style="width:92px"><span style="font-size:12px;color:var(--ink-3)">'+unit+'</span></div></div></div>';}
-  function segSetHTML(){return '<div class="em-card"><div class="em-h">Правила автосегментации · Записи<button data-ssx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
+  var OPS=['>=','>','<=','<'];
+  function segRowHTML(s){s=s||{name:'',metric:'visits',op:'>=',val:0};
+    var mo=CMETRICS.map(function(m){return '<option value="'+m[0]+'"'+(s.metric===m[0]?' selected':'')+'>'+m[1]+'</option>';}).join('');
+    var oo=OPS.map(function(o){return '<option'+(s.op===o?' selected':'')+'>'+o+'</option>';}).join('');
+    return '<div class="seg-row" style="display:flex;align-items:center;gap:8px;margin:7px 0">'
+      +'<input class="inp sg-name" value="'+s.name+'" placeholder="Название" style="flex:1;min-width:110px;padding:7px 10px;font-size:13px">'
+      +'<select class="inp sg-metric" style="width:168px;padding:7px 8px;font-size:13px">'+mo+'</select>'
+      +'<select class="inp sg-op" style="width:58px;padding:7px 6px;font-size:13px">'+oo+'</select>'
+      +'<input class="inp sg-val" type="number" value="'+s.val+'" style="width:96px;padding:7px 10px;font-size:13px;text-align:right">'
+      +'<button class="sg-del" title="Удалить" style="border:0;background:none;color:var(--ink-3);font-size:18px;cursor:pointer;width:22px;flex:0 0 22px">×</button></div>';}
+  function segSetHTML(){return '<div class="em-card" style="max-width:640px"><div class="em-h">Автосегменты · Записи<button data-ssx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
     +'<div class="em-b">'
-    +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:4px">Сегменты вычисляются из событий модуля «Записи» (визиты, продажи, активность, давность) — не проставляются вручную. У раздела «Рассылки» свои правила (данные CRM «Мои Документы»).</div>'
-    +segRow('VIP','vipSold','₽','Сумма покупок не меньше порога')
-    +segRow('Частые','playerGames','событий','Профильных событий не меньше')
-    +segRow('Активные','activeTr','визитов','Визитов за период не меньше')
-    +segRow('Новички','newMax','событий','Всего событий не больше')
-    +segRow('Спящие','lostDays','дн.','Не был дольше, чем (дней)')
-    +segRow('Абонемент / подписка заканчивается','subLeft','визитов','Осталось визитов не больше')
+    +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Сегмент вычисляется из метрик модуля «Записи» (визиты, продажи, давность). Порядок строк = приоритет (первое подходящее правило). У раздела «Рассылки» свои сегменты (данные CRM).</div>'
+    +'<div style="display:flex;gap:8px;font-size:11px;color:var(--ink-3);margin-bottom:2px"><span style="flex:1;min-width:110px">Сегмент</span><span style="width:168px">Метрика</span><span style="width:58px">Усл.</span><span style="width:96px;text-align:right">Порог</span><span style="width:22px"></span></div>'
+    +'<div id="seg-rows">'+SEGMENTS.map(segRowHTML).join('')+'</div>'
+    +'<button class="bn bn-gh" data-segadd="1" style="margin-top:6px">＋ Добавить сегмент</button>'
+    +'<div style="font-size:11px;color:var(--ink-3);margin-top:8px">Не подошедшие под правила попадают в «Постоянные»; без продаж и визитов — «Лиды из чата».</div>'
     +'</div>'
-    +'<div class="em-f"><button class="bn bn-pri" data-sssave="1">Сохранить правила</button><button class="bn bn-sec" data-ssx="1" style="margin-left:auto">Отмена</button></div></div>';}
+    +'<div class="em-f"><button class="bn bn-pri" data-sssave="1">Сохранить</button><button class="bn bn-sec" data-ssx="1" style="margin-left:auto">Отмена</button></div></div>';}
   ssm.innerHTML=segSetHTML();
   function openSegSet(){ssm.innerHTML=segSetHTML();ssm.classList.add('open');}
   ssm.addEventListener('click',function(e){
     if(e.target===ssm||e.target.closest('[data-ssx]')){ssm.classList.remove('open');return;}
+    if(e.target.closest('[data-segadd]')){var box=document.getElementById('seg-rows');if(box)box.insertAdjacentHTML('beforeend',segRowHTML());return;}
+    var del=e.target.closest('.sg-del');if(del){var row=del.closest('.seg-row');if(row)row.remove();return;}
     if(e.target.closest('[data-sssave]')){
-      ['vipSold','playerGames','activeTr','newMax','lostDays','subLeft'].forEach(function(k){var el=document.getElementById('sr-'+k);if(el&&el.value!=='')SEGRULES[k]=+el.value;});
+      var list=[];
+      [].forEach.call(document.querySelectorAll('#seg-rows .seg-row'),function(row,i){
+        var nm=(row.querySelector('.sg-name').value||'').trim();if(!nm)return;
+        list.push({key:'seg'+i,name:nm,metric:row.querySelector('.sg-metric').value,op:row.querySelector('.sg-op').value,val:+row.querySelector('.sg-val').value||0,color:SEG_PALETTE[i%SEG_PALETTE.length]});
+      });
+      SEGMENTS=list; cliSeg='all';
       ssm.classList.remove('open');
       var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();
       var cc=document.getElementById('cli-chips');if(cc)cc.innerHTML=cliChips();
     }
   });
   document.addEventListener('click',function(e){if(e.target.closest('[data-cli-settings]'))openSegSet();});
+  document.addEventListener('change',function(e){if(e.target.id==='cli-date'){cliDate=+e.target.value;var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();}});
 
   /* общие базы платформы — ОДИН источник правды; линзы в модулях читают эти же массивы по ссылке */
   window.__DG_CLIENTS=CLIENTS; window.__DG_EMP=EMP; window.__DG_CTAGC=CTAGC;
