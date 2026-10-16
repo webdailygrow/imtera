@@ -545,15 +545,18 @@
      а не проставляется руками (тренировки/игры/аренды/продажи/давность визита) */
   var SEGLAB={all:'Все',player:'Игроки',active:'Активные',new:'Новички',repeat:'Постоянные',vip:'VIP',subend:'Абонемент заканчивается',lost:'Спящие',lead:'Лиды из чата'};
   var SEGC={player:'#f5d0fe;color:#86198f',active:'#bbf7d0;color:#166534',new:'#e5e7eb;color:#374151',repeat:'#c7d2fe;color:#1a52be',vip:'#fbbf24;color:#92400e',lost:'#fecaca;color:#991b1b',lead:'#fde68a;color:#92400e'};
+  /* правила автосегментации модуля «Записи» — редактируются в «⚙ Автосегменты».
+     Свои для этого раздела (считаются из событий записей), в Рассылках — отдельные (из CRM). */
+  var SEGRULES={vipSold:20000,playerGames:3,activeTr:8,newMax:2,lostDays:60,subLeft:2};
   function remain(c){var m=/(\d+)\s*из\s*(\d+)/.exec(c[6]||'');return m?+m[1]:null;}
-  function isSubEnd(c){var r=remain(c);return r!=null&&r<=2;}
+  function isSubEnd(c){var r=remain(c);return r!=null&&r<=SEGRULES.subLeft;}
   function autoSeg(c){var t=c[8],g=c[9],r=c[10],ld=c[11],tot=t+g+r;
-    if(c[4]===0&&tot===0)return 'lead';      /* нет продаж и событий — лид из чата */
-    if(ld>60)return 'lost';                  /* давно не был — спящий */
-    if(c[4]>=20000)return 'vip';             /* высокий чек */
-    if(g>=3)return 'player';                 /* ходит на игры/турниры */
-    if(t>=8)return 'active';                 /* регулярные тренировки */
-    if(tot<=2)return 'new';                  /* 1–2 события — новичок */
+    if(c[4]===0&&tot===0)return 'lead';            /* нет продаж и событий — лид из чата */
+    if(ld>SEGRULES.lostDays)return 'lost';          /* давно не был — спящий */
+    if(c[4]>=SEGRULES.vipSold)return 'vip';         /* высокий чек */
+    if(g>=SEGRULES.playerGames)return 'player';     /* ходит на игры/турниры */
+    if(t>=SEGRULES.activeTr)return 'active';        /* регулярные тренировки */
+    if(tot<=SEGRULES.newMax)return 'new';           /* мало событий — новичок */
     return 'repeat';}
   function segMatch(c,seg){return seg==='all'?true:seg==='subend'?isSubEnd(c):autoSeg(c)===seg;}
   var CSEG=[['all','Все'],['player','Игроки'],['active','Активные'],['new','Новички'],['repeat','Постоянные'],['vip','VIP'],['subend','Абонемент заканчивается'],['lost','Спящие'],['lead','Лиды из чата']];
@@ -574,7 +577,7 @@
       +'</tbody></table>';
   }
   pane('cli',
-    '<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">Единая база по всем каналам: Макс, Telegram, WhatsApp. Автосегментация по событиям, сортировка по активности.</div></div><button class="bn bn-pri" data-newcli="1">＋ Добавить клиента</button></div>'
+    '<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">Единая база по всем каналам: Макс, Telegram, WhatsApp. Автосегментация по событиям, сортировка по активности.</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings="1">⚙ Автосегменты</button><button class="bn bn-pri" data-newcli="1">＋ Добавить клиента</button></div></div>'
     +'<div class="card" style="margin-bottom:16px"><input type="text" placeholder="Поиск по имени, телефону, email…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px">'
     +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Автосегменты:</span><span id="cli-chips">'+cliChips()+'</span></div></div>'
     +'<div class="card"><div style="font-size:12px;color:var(--ink-3);margin-bottom:8px">Клик по столбцу <b>Продано / Тренировки / Игры / Аренды</b> сортирует список</div><div id="cli-tbl">'+cliTableHTML()+'</div></div>');
@@ -615,6 +618,33 @@
     }
   });
   document.addEventListener('click',function(e){if(e.target.closest('[data-newcli]'))openNewClient();});
+
+  /* ---- модалка «Автосегменты» (правила сегментации модуля Записи) ---- */
+  var ssm=document.createElement('div');ssm.className='em';ssm.id='m-segset-rec';document.body.appendChild(ssm);
+  function segRow(lab,key,unit,hint){return '<div class="row2" style="align-items:center"><div><label>'+lab+'</label><div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+hint+'</div></div><div style="max-width:140px;margin-left:auto"><div style="display:flex;align-items:center;gap:6px"><input id="sr-'+key+'" type="number" value="'+SEGRULES[key]+'" style="width:92px"><span style="font-size:12px;color:var(--ink-3)">'+unit+'</span></div></div></div>';}
+  function segSetHTML(){return '<div class="em-card"><div class="em-h">Правила автосегментации · Записи<button data-ssx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
+    +'<div class="em-b">'
+    +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:4px">Сегменты вычисляются из событий записей (тренировки, игры, аренды, продажи, давность визита) — не проставляются вручную. У раздела «Рассылки» свои правила (данные CRM).</div>'
+    +segRow('VIP','vipSold','₽','Сумма покупок не меньше порога')
+    +segRow('Игроки','playerGames','игр','Сыграно игр/турниров не меньше')
+    +segRow('Активные','activeTr','трен.','Тренировок не меньше')
+    +segRow('Новички','newMax','событий','Всего событий не больше')
+    +segRow('Спящие','lostDays','дн.','Не был дольше, чем (дней)')
+    +segRow('Абонемент заканчивается','subLeft','визитов','Осталось визитов не больше')
+    +'</div>'
+    +'<div class="em-f"><button class="bn bn-pri" data-sssave="1">Сохранить правила</button><button class="bn bn-sec" data-ssx="1" style="margin-left:auto">Отмена</button></div></div>';}
+  ssm.innerHTML=segSetHTML();
+  function openSegSet(){ssm.innerHTML=segSetHTML();ssm.classList.add('open');}
+  ssm.addEventListener('click',function(e){
+    if(e.target===ssm||e.target.closest('[data-ssx]')){ssm.classList.remove('open');return;}
+    if(e.target.closest('[data-sssave]')){
+      ['vipSold','playerGames','activeTr','newMax','lostDays','subLeft'].forEach(function(k){var el=document.getElementById('sr-'+k);if(el&&el.value!=='')SEGRULES[k]=+el.value;});
+      ssm.classList.remove('open');
+      var tb=document.getElementById('cli-tbl');if(tb)tb.innerHTML=cliTableHTML();
+      var cc=document.getElementById('cli-chips');if(cc)cc.innerHTML=cliChips();
+    }
+  });
+  document.addEventListener('click',function(e){if(e.target.closest('[data-cli-settings]'))openSegSet();});
 
   /* общие базы платформы — ОДИН источник правды; линзы в модулях читают эти же массивы по ссылке */
   window.__DG_CLIENTS=CLIENTS; window.__DG_EMP=EMP; window.__DG_CTAGC=CTAGC;

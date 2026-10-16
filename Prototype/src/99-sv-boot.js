@@ -207,40 +207,51 @@
       var mailPane=document.createElement('div');mailPane.id='scen-tab-mail';mailPane.hidden=true;mailPane.innerHTML=mailListHTML();scenList.appendChild(mailPane);
       customPanes.mail=mailPane;
       ensureMailModals();
-      /* «Клиенты» — база, загруженная из CRM «Мои Документы» (модуль Записи не нужен) */
+      /* «Клиенты» — объединённая база Записей и CRM «Мои Документы» (дедуп по телефону) */
       (function(){
+        /* строка: имя, телефон, каналы[], сегмент(ключ), активность, согласие, источник(rec|crm|both) */
         var CLI=[
-          ['Анна Петрова','+7 926 ···-45-67',['Макс','TG'],'VIP','сегодня',1],
-          ['Игорь Смирнов','+7 912 ···-11-02',['TG'],'Активные','2 дня назад',1],
-          ['Мария Кузнецова','+7 905 ···-78-34',['Макс'],'Были в туре','неделю назад',1],
-          ['Дмитрий Орлов','+7 999 ···-20-55',['Макс','WA'],'Активные','вчера',1],
-          ['Елена Васильева','+7 903 ···-66-14',['TG'],'Спящие 60+','2 мес назад',0],
-          ['Сергей Попов','+7 927 ···-09-88',['Макс'],'Новые','сегодня',1],
-          ['Ольга Новикова','+7 916 ···-33-71',['Макс','TG'],'VIP','3 дня назад',1],
-          ['Павел Морозов','+7 901 ···-47-20',['WA'],'Спящие 60+','3 мес назад',0]
+          ['Анна Петрова','+7 926 ···-45-67',['Макс','TG'],'vip','сегодня',1,'both'],
+          ['Игорь Смирнов','+7 912 ···-11-02',['TG'],'active','2 дня назад',1,'rec'],
+          ['Мария Кузнецова','+7 905 ···-78-34',['Макс'],'tour','неделю назад',1,'crm'],
+          ['Дмитрий Орлов','+7 999 ···-20-55',['Макс'],'active','вчера',1,'rec'],
+          ['Елена Васильева','+7 903 ···-66-14',['TG'],'lost','2 мес назад',0,'crm'],
+          ['Сергей Попов','+7 927 ···-09-88',['Макс'],'new','сегодня',1,'crm'],
+          ['Ольга Новикова','+7 916 ···-33-71',['Макс','TG'],'vip','3 дня назад',1,'both'],
+          ['Павел Морозов','+7 901 ···-47-20',['Макс'],'lost','3 мес назад',0,'rec']
         ];
-        var SEG=['Все','Активные','VIP','Спящие 60+','Были в туре','Новые'];
-        function chCli(c){var col={'Макс':'#2f80ed','TG':'#229ed9','WA':'#25d366'}[c]||'#8390a4';return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#fff;background:'+col+';border-radius:6px;padding:2px 7px;margin-right:4px">'+c+'</span>';}
+        var SEG=[['all','Все'],['active','Активные'],['vip','VIP'],['lost','Спящие 60+'],['tour','Были в туре'],['new','Новые']];
+        var SRC=[['all','Все источники'],['rec','Записи'],['crm','CRM'],['both','Совпадения']];
+        /* правила автосегментации Рассылок — свои, из данных CRM (редактируются в «⚙ Автосегменты») */
+        var MRULES={vipPaid:50000,activeDays:30,lostDays:60};
+        function chCli(c){var col={'Макс':'#2f80ed','TG':'#229ed9'}[c]||'#8390a4';return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#fff;background:'+col+';border-radius:6px;padding:2px 7px;margin-right:4px">'+c+'</span>';}
+        function srcBadge(s){var m={rec:['Записи','#6b7280'],crm:['CRM','#2f80ed'],both:['Записи + CRM','#16a34a']}[s];return '<span style="font-size:11px;font-weight:700;color:'+m[1]+';background:'+m[1]+'1a;border-radius:6px;padding:2px 7px;white-space:nowrap">'+m[0]+'</span>';}
         function tile(v,l){return '<div style="flex:1;min-width:120px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card-2)"><div style="font-size:20px;font-weight:800">'+v+'</div><div style="font-size:12px;color:var(--ink-3);margin-top:2px">'+l+'</div></div>';}
-        function rowHTML(c){return '<tr><td><b>'+c[0]+'</b></td><td style="color:var(--ink-2);white-space:nowrap">'+c[1]+'</td><td style="white-space:nowrap">'+c[2].map(chCli).join('')+'</td><td style="color:var(--ink-2)">'+c[3]+'</td><td style="color:var(--ink-3);white-space:nowrap">'+c[4]+'</td><td style="white-space:nowrap">'+(c[5]?'<span style="color:#16a34a">✓ есть</span>':'<span style="color:var(--ink-3)">—</span>')+'</td></tr>';}
-        var consent=CLI.filter(function(c){return c[5];}).length;
-        var html='<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">База загружена из CRM «Мои Документы» · последняя синхронизация: сейчас. Модуль «Записи» не требуется.</div></div><button class="bn bn-sec" data-cli-sync="1">⟳ Обновить из CRM</button></div>'
-          +'<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">'+tile(CLI.length.toLocaleString('ru-RU'),'Клиентов в базе')+tile(consent,'С согласием на рассылку')+tile(SEG.length-1,'Сегментов')+tile('6','Активных за 30 дней')+'</div>'
-          +'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">'
-            +'<div id="cli-chips" style="display:flex;flex-wrap:wrap;gap:8px">'+SEG.map(function(s,i){return '<button class="cli-chip" data-seg="'+s+'" style="border:1px solid '+(i===0?'var(--brand)':'var(--line)')+';border-radius:20px;padding:6px 14px;font-size:13px;background:'+(i===0?'var(--brand-050)':'var(--card)')+';color:'+(i===0?'var(--brand-600)':'var(--ink-2)')+';cursor:pointer">'+s+'</button>';}).join('')+'</div>'
-            +'<input id="cli-search" class="inp" placeholder="Поиск по имени или телефону…" style="margin-left:auto;max-width:280px;padding:8px 11px;font-size:13px">'
-          +'</div>'
-          +'<div class="card"><table class="dgtable"><thead><tr><th>Имя</th><th>Телефон</th><th>Каналы</th><th>Сегмент</th><th>Активность</th><th>Согласие</th></tr></thead><tbody id="cli-tbody"></tbody></table><div id="cli-empty" style="display:none;color:var(--ink-3);font-size:13px;padding:16px;text-align:center">Никого не нашли — измените сегмент или запрос.</div></div>';
+        function segLab(k){for(var i=0;i<SEG.length;i++)if(SEG[i][0]===k)return SEG[i][1];return k;}
+        function inSrc(c,k){return k==='all'?true:k==='rec'?(c[6]==='rec'||c[6]==='both'):k==='crm'?(c[6]==='crm'||c[6]==='both'):c[6]==='both';}
+        function segCount(k){return CLI.filter(function(c){return k==='all'?true:c[3]===k;}).length;}
+        function srcCount(k){return CLI.filter(function(c){return inSrc(c,k);}).length;}
+        function rowHTML(c){return '<tr><td><b>'+c[0]+'</b></td><td style="color:var(--ink-2);white-space:nowrap">'+c[1]+'</td><td style="white-space:nowrap">'+c[2].map(chCli).join('')+'</td><td style="color:var(--ink-2)">'+segLab(c[3])+'</td><td style="white-space:nowrap">'+srcBadge(c[6])+'</td><td style="color:var(--ink-3);white-space:nowrap">'+c[4]+'</td><td style="white-space:nowrap">'+(c[5]?'<span style="color:#16a34a">✓ есть</span>':'<span style="color:var(--ink-3)">—</span>')+'</td></tr>';}
+        function chipHTML(list,attr,cur,cnt){return list.map(function(s){return '<span class="segchip'+(cur===s[0]?' on':'')+'" '+attr+'="'+s[0]+'">'+s[1]+' <b>'+cnt(s[0])+'</b></span>';}).join('');}
+        var consent=CLI.filter(function(c){return c[5];}).length, matches=CLI.filter(function(c){return c[6]==='both';}).length;
+        var html='<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">Объединённая база «Записей» и CRM «Мои Документы» по номеру телефона. Автосегментация по активности.</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings2="1">⚙ Автосегменты</button><button class="bn bn-sec" data-cli-sync="1">⟳ Обновить из CRM</button><button class="bn bn-pri" data-cli-add="1">＋ Добавить клиента</button></div></div>'
+          +'<div class="card" style="margin-bottom:14px;background:var(--brand-050);border-color:#bcd3f7;display:flex;gap:10px;align-items:flex-start"><span style="font-size:16px">🔗</span><div style="font-size:13px;color:var(--ink-2)">Подключены <b>«Записи»</b> и CRM <b>«Мои Документы»</b> — базы объединены по номеру телефона. Найдено <b>'+matches+'</b> совпадения, дубликаты слиты в одну карточку (каналы, история и согласия — вместе). Приоритет полей: телефон и согласие — из CRM, визиты — из Записей.</div></div>'
+          +'<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">'+tile(CLI.length.toLocaleString('ru-RU'),'Клиентов в базе')+tile(consent,'С согласием на рассылку')+tile(SEG.length-1,'Сегментов')+tile(matches,'Совпадений (Записи + CRM)')+'</div>'
+          +'<div class="card" style="margin-bottom:16px"><input id="cli-search" type="text" placeholder="Поиск по имени или телефону…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px">'
+            +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Автосегменты:</span><span id="cli-chips">'+chipHTML(SEG,'data-seg','all',segCount)+'</span></div>'
+            +'<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Источник:</span><span id="cli-srcs">'+chipHTML(SRC,'data-src','all',srcCount)+'</span></div></div>'
+          +'<div class="card"><table class="dgtable"><thead><tr><th>Имя</th><th>Телефон</th><th>Каналы</th><th>Сегмент</th><th>Источник</th><th>Активность</th><th>Согласие</th></tr></thead><tbody id="cli-tbody"></tbody></table><div id="cli-empty" style="display:none;color:var(--ink-3);font-size:13px;padding:16px;text-align:center">Никого не нашли — измените сегмент, источник или запрос.</div></div>';
         var cp=document.createElement('div');cp.id='scen-tab-clients';cp.hidden=true;cp.innerHTML=html;scenList.appendChild(cp);
         var cb=document.createElement('button');cb.className='subtab';cb.textContent='Клиенты';cb.setAttribute('data-scentab','clients');
         mailBtn.insertAdjacentElement('afterend',cb);
         customPanes.clients=cp;
-        /* фильтрация по сегменту + поиск */
-        var curSeg='Все';
+        /* фильтрация по сегменту + источнику + поиск */
+        var curSeg='all', curSrc='all';
         function cliRender(){
           var q=((cp.querySelector('#cli-search')||{}).value||'').trim().toLowerCase();
           var list=CLI.filter(function(c){
-            if(curSeg!=='Все'&&c[3]!==curSeg)return false;
+            if(curSeg!=='all'&&c[3]!==curSeg)return false;
+            if(!inSrc(c,curSrc))return false;
             if(q&&(c[0]+' '+c[1]).toLowerCase().indexOf(q)<0)return false;
             return true;
           });
@@ -248,12 +259,32 @@
           var em=cp.querySelector('#cli-empty');if(em)em.style.display=list.length?'none':'block';
         }
         cp.addEventListener('click',function(e){
-          var ch=e.target.closest('.cli-chip');if(ch){curSeg=ch.getAttribute('data-seg');
-            [].forEach.call(cp.querySelectorAll('.cli-chip'),function(b){var on=b===ch;b.style.borderColor=on?'var(--brand)':'var(--line)';b.style.background=on?'var(--brand-050)':'var(--card)';b.style.color=on?'var(--brand-600)':'var(--ink-2)';});
-            cliRender();return;}
+          var sc=e.target.closest('[data-seg]');if(sc){curSeg=sc.getAttribute('data-seg');var cc=cp.querySelector('#cli-chips');if(cc)cc.innerHTML=chipHTML(SEG,'data-seg',curSeg,segCount);cliRender();return;}
+          var rc=e.target.closest('[data-src]');if(rc){curSrc=rc.getAttribute('data-src');var rr=cp.querySelector('#cli-srcs');if(rr)rr.innerHTML=chipHTML(SRC,'data-src',curSrc,srcCount);cliRender();return;}
+          if(e.target.closest('[data-cli-settings2]')){openMailSeg();return;}
+          if(e.target.closest('[data-cli-sync]')){if(typeof mailToast==='function')mailToast('База обновлена из CRM «Мои Документы»');return;}
+          if(e.target.closest('[data-cli-add]')){if(typeof mailToast==='function')mailToast('Добавление клиента вручную — в прототипе данные приходят из CRM/Записей');return;}
         });
         cp.addEventListener('input',function(e){if(e.target.id==='cli-search')cliRender();});
         cliRender();
+        /* модалка «Автосегменты» — правила Рассылок (свои, из данных CRM) */
+        var msm=document.createElement('div');msm.className='em';msm.id='m-segset-mail';document.body.appendChild(msm);
+        function mrow(lab,key,unit,hint){return '<div class="row2" style="align-items:center"><div><label>'+lab+'</label><div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+hint+'</div></div><div style="max-width:140px;margin-left:auto"><div style="display:flex;align-items:center;gap:6px"><input id="ms-'+key+'" type="number" value="'+MRULES[key]+'" style="width:92px"><span style="font-size:12px;color:var(--ink-3)">'+unit+'</span></div></div></div>';}
+        function msHTML(){return '<div class="em-card"><div class="em-h">Правила автосегментации · Рассылки<button data-msx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
+          +'<div class="em-b">'
+          +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:4px">Сегменты считаются из данных CRM «Мои Документы» (оплаты, заявки, туры, активность). У модуля «Записи» — свои правила (события записей). При объединении баз берём максимум активности из обоих источников.</div>'
+          +mrow('VIP','vipPaid','₽','Сумма оплат не меньше порога')
+          +mrow('Активные','activeDays','дн.','Заявка или тур за последние (дней)')
+          +mrow('Спящие','lostDays','дн.','Нет активности дольше, чем (дней)')
+          +'<div style="font-size:12px;color:var(--ink-3)">«Новые» — первый лид/заявка, «Были в туре» — есть завершённый тур (вычисляются автоматически).</div>'
+          +'</div>'
+          +'<div class="em-f"><button class="bn bn-pri" data-mssave="1">Сохранить правила</button><button class="bn bn-sec" data-msx="1" style="margin-left:auto">Отмена</button></div></div>';}
+        msm.innerHTML=msHTML();
+        function openMailSeg(){msm.innerHTML=msHTML();msm.classList.add('open');}
+        msm.addEventListener('click',function(e){
+          if(e.target===msm||e.target.closest('[data-msx]')){msm.classList.remove('open');return;}
+          if(e.target.closest('[data-mssave]')){['vipPaid','activeDays','lostDays'].forEach(function(k){var el=document.getElementById('ms-'+k);if(el&&el.value!=='')MRULES[k]=+el.value;});msm.classList.remove('open');if(typeof mailToast==='function')mailToast('Правила автосегментации сохранены');}
+        });
       })();
       /* «Интеграции» — перенос блока подключений */
       var sconn=document.getElementById('s-conn');
