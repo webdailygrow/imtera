@@ -1433,13 +1433,13 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
   function segRow(lab,key,unit,hint){return '<div class="row2" style="align-items:center"><div><label>'+lab+'</label><div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+hint+'</div></div><div style="max-width:140px;margin-left:auto"><div style="display:flex;align-items:center;gap:6px"><input id="sr-'+key+'" type="number" value="'+SEGRULES[key]+'" style="width:92px"><span style="font-size:12px;color:var(--ink-3)">'+unit+'</span></div></div></div>';}
   function segSetHTML(){return '<div class="em-card"><div class="em-h">Правила автосегментации · Записи<button data-ssx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
     +'<div class="em-b">'
-    +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:4px">Сегменты вычисляются из событий записей (тренировки, игры, аренды, продажи, давность визита) — не проставляются вручную. У раздела «Рассылки» свои правила (данные CRM).</div>'
+    +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:4px">Сегменты вычисляются из событий модуля «Записи» (визиты, продажи, активность, давность) — не проставляются вручную. У раздела «Рассылки» свои правила (данные CRM «Мои Документы»).</div>'
     +segRow('VIP','vipSold','₽','Сумма покупок не меньше порога')
-    +segRow('Игроки','playerGames','игр','Сыграно игр/турниров не меньше')
-    +segRow('Активные','activeTr','трен.','Тренировок не меньше')
+    +segRow('Частые','playerGames','событий','Профильных событий не меньше')
+    +segRow('Активные','activeTr','визитов','Визитов за период не меньше')
     +segRow('Новички','newMax','событий','Всего событий не больше')
     +segRow('Спящие','lostDays','дн.','Не был дольше, чем (дней)')
-    +segRow('Абонемент заканчивается','subLeft','визитов','Осталось визитов не больше')
+    +segRow('Абонемент / подписка заканчивается','subLeft','визитов','Осталось визитов не больше')
     +'</div>'
     +'<div class="em-f"><button class="bn bn-pri" data-sssave="1">Сохранить правила</button><button class="bn bn-sec" data-ssx="1" style="margin-left:auto">Отмена</button></div></div>';}
   ssm.innerHTML=segSetHTML();
@@ -2416,8 +2416,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
         function rowHTML(c){return '<tr><td><b>'+c[0]+'</b></td><td style="color:var(--ink-2);white-space:nowrap">'+c[1]+'</td><td style="white-space:nowrap">'+c[2].map(chCli).join('')+'</td><td style="color:var(--ink-2)">'+segLab(c[3])+'</td><td style="white-space:nowrap">'+srcBadge(c[6])+'</td><td style="color:var(--ink-3);white-space:nowrap">'+c[4]+'</td><td style="white-space:nowrap">'+(c[5]?'<span style="color:#16a34a">✓ есть</span>':'<span style="color:var(--ink-3)">—</span>')+'</td></tr>';}
         function chipHTML(list,attr,cur,cnt){return list.map(function(s){return '<span class="segchip'+(cur===s[0]?' on':'')+'" '+attr+'="'+s[0]+'">'+s[1]+' <b>'+cnt(s[0])+'</b></span>';}).join('');}
         var consent=CLI.filter(function(c){return c[5];}).length, matches=CLI.filter(function(c){return c[6]==='both';}).length;
-        var html='<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">Объединённая база «Записей» и CRM «Мои Документы» по номеру телефона. Автосегментация по активности.</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings2="1">⚙ Автосегменты</button><button class="bn bn-sec" data-cli-sync="1">⟳ Обновить из CRM</button><button class="bn bn-pri" data-cli-add="1">＋ Добавить клиента</button></div></div>'
-          +'<div class="card" style="margin-bottom:14px;background:var(--brand-050);border-color:#bcd3f7;display:flex;gap:10px;align-items:flex-start"><span style="font-size:16px">🔗</span><div style="font-size:13px;color:var(--ink-2)">Подключены <b>«Записи»</b> и CRM <b>«Мои Документы»</b> — базы объединены по номеру телефона. Найдено <b>'+matches+'</b> совпадения, дубликаты слиты в одну карточку (каналы, история и согласия — вместе). Приоритет полей: телефон и согласие — из CRM, визиты — из Записей.</div></div>'
+        var html='<div class="page-head"><div><div class="h1">Клиенты</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings2="1">⚙ Автосегменты</button><button class="bn bn-sec" data-cli-sync="1">⟳ Обновить из CRM</button><button class="bn bn-pri" data-cli-add="1">＋ Добавить клиента</button></div></div>'
           +'<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">'+tile(CLI.length.toLocaleString('ru-RU'),'Клиентов в базе')+tile(consent,'С согласием на рассылку')+tile(SEG.length-1,'Сегментов')+tile(matches,'Совпадений (Записи + CRM)')+'</div>'
           +'<div class="card" style="margin-bottom:16px"><input id="cli-search" type="text" placeholder="Поиск по имени или телефону…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px">'
             +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Автосегменты:</span><span id="cli-chips">'+chipHTML(SEG,'data-seg','all',segCount)+'</span></div>'
@@ -2519,7 +2518,7 @@ var MAXIC=(document.querySelector('#rec-list img.ci')||{}).src||'';
       var sub=document.createElement('div');sub.className='subnav';
       [].filter.call(barEl.children,function(b){return getComputedStyle(b).display!=='none';}).forEach(function(b){
         var a=document.createElement('a');a.textContent=b.textContent;if(b.classList.contains('on'))a.classList.add('on');
-        a.addEventListener('click',function(e){e.preventDefault();if(window.go)go(navP,nav);sub.classList.add('open');nav.classList.add('exp');b.click();[].forEach.call(sub.children,function(x){x.classList.remove('on');});a.classList.add('on');});
+        a.addEventListener('click',function(e){e.preventDefault();if(window.go)go(navP,nav);sub.classList.add('open');nav.classList.add('exp');b.click();[].forEach.call(document.querySelectorAll('.subnav a.on'),function(x){x.classList.remove('on');});a.classList.add('on');});
         sub.appendChild(a);
       });
       nav.insertAdjacentElement('afterend',sub);

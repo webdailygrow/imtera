@@ -624,13 +624,13 @@
   function segRow(lab,key,unit,hint){return '<div class="row2" style="align-items:center"><div><label>'+lab+'</label><div style="font-size:11px;color:var(--ink-3);margin-top:2px">'+hint+'</div></div><div style="max-width:140px;margin-left:auto"><div style="display:flex;align-items:center;gap:6px"><input id="sr-'+key+'" type="number" value="'+SEGRULES[key]+'" style="width:92px"><span style="font-size:12px;color:var(--ink-3)">'+unit+'</span></div></div></div>';}
   function segSetHTML(){return '<div class="em-card"><div class="em-h">Правила автосегментации · Записи<button data-ssx="1" style="margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-3)">×</button></div>'
     +'<div class="em-b">'
-    +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:4px">Сегменты вычисляются из событий записей (тренировки, игры, аренды, продажи, давность визита) — не проставляются вручную. У раздела «Рассылки» свои правила (данные CRM).</div>'
+    +'<div style="font-size:12px;color:var(--ink-3);margin-bottom:4px">Сегменты вычисляются из событий модуля «Записи» (визиты, продажи, активность, давность) — не проставляются вручную. У раздела «Рассылки» свои правила (данные CRM «Мои Документы»).</div>'
     +segRow('VIP','vipSold','₽','Сумма покупок не меньше порога')
-    +segRow('Игроки','playerGames','игр','Сыграно игр/турниров не меньше')
-    +segRow('Активные','activeTr','трен.','Тренировок не меньше')
+    +segRow('Частые','playerGames','событий','Профильных событий не меньше')
+    +segRow('Активные','activeTr','визитов','Визитов за период не меньше')
     +segRow('Новички','newMax','событий','Всего событий не больше')
     +segRow('Спящие','lostDays','дн.','Не был дольше, чем (дней)')
-    +segRow('Абонемент заканчивается','subLeft','визитов','Осталось визитов не больше')
+    +segRow('Абонемент / подписка заканчивается','subLeft','визитов','Осталось визитов не больше')
     +'</div>'
     +'<div class="em-f"><button class="bn bn-pri" data-sssave="1">Сохранить правила</button><button class="bn bn-sec" data-ssx="1" style="margin-left:auto">Отмена</button></div></div>';}
   ssm.innerHTML=segSetHTML();
