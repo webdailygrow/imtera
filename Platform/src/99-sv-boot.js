@@ -207,6 +207,54 @@
       var mailPane=document.createElement('div');mailPane.id='scen-tab-mail';mailPane.hidden=true;mailPane.innerHTML=mailListHTML();scenList.appendChild(mailPane);
       customPanes.mail=mailPane;
       ensureMailModals();
+      /* «Клиенты» — база, загруженная из CRM «Мои Документы» (модуль Записи не нужен) */
+      (function(){
+        var CLI=[
+          ['Анна Петрова','+7 926 ···-45-67',['Макс','TG'],'VIP','сегодня',1],
+          ['Игорь Смирнов','+7 912 ···-11-02',['TG'],'Активные','2 дня назад',1],
+          ['Мария Кузнецова','+7 905 ···-78-34',['Макс'],'Были в туре','неделю назад',1],
+          ['Дмитрий Орлов','+7 999 ···-20-55',['Макс','WA'],'Активные','вчера',1],
+          ['Елена Васильева','+7 903 ···-66-14',['TG'],'Спящие 60+','2 мес назад',0],
+          ['Сергей Попов','+7 927 ···-09-88',['Макс'],'Новые','сегодня',1],
+          ['Ольга Новикова','+7 916 ···-33-71',['Макс','TG'],'VIP','3 дня назад',1],
+          ['Павел Морозов','+7 901 ···-47-20',['WA'],'Спящие 60+','3 мес назад',0]
+        ];
+        var SEG=['Все','Активные','VIP','Спящие 60+','Были в туре','Новые'];
+        function chCli(c){var col={'Макс':'#2f80ed','TG':'#229ed9','WA':'#25d366'}[c]||'#8390a4';return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#fff;background:'+col+';border-radius:6px;padding:2px 7px;margin-right:4px">'+c+'</span>';}
+        function tile(v,l){return '<div style="flex:1;min-width:120px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card-2)"><div style="font-size:20px;font-weight:800">'+v+'</div><div style="font-size:12px;color:var(--ink-3);margin-top:2px">'+l+'</div></div>';}
+        function rowHTML(c){return '<tr><td><b>'+c[0]+'</b></td><td style="color:var(--ink-2);white-space:nowrap">'+c[1]+'</td><td style="white-space:nowrap">'+c[2].map(chCli).join('')+'</td><td style="color:var(--ink-2)">'+c[3]+'</td><td style="color:var(--ink-3);white-space:nowrap">'+c[4]+'</td><td style="white-space:nowrap">'+(c[5]?'<span style="color:#16a34a">✓ есть</span>':'<span style="color:var(--ink-3)">—</span>')+'</td></tr>';}
+        var consent=CLI.filter(function(c){return c[5];}).length;
+        var html='<div class="page-head"><div><div class="h1">Клиенты</div><div class="sub">База загружена из CRM «Мои Документы» · последняя синхронизация: сейчас. Модуль «Записи» не требуется.</div></div><button class="bn bn-sec" data-cli-sync="1">⟳ Обновить из CRM</button></div>'
+          +'<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">'+tile(CLI.length.toLocaleString('ru-RU'),'Клиентов в базе')+tile(consent,'С согласием на рассылку')+tile(SEG.length-1,'Сегментов')+tile('6','Активных за 30 дней')+'</div>'
+          +'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">'
+            +'<div id="cli-chips" style="display:flex;flex-wrap:wrap;gap:8px">'+SEG.map(function(s,i){return '<button class="cli-chip" data-seg="'+s+'" style="border:1px solid '+(i===0?'var(--brand)':'var(--line)')+';border-radius:20px;padding:6px 14px;font-size:13px;background:'+(i===0?'var(--brand-050)':'var(--card)')+';color:'+(i===0?'var(--brand-600)':'var(--ink-2)')+';cursor:pointer">'+s+'</button>';}).join('')+'</div>'
+            +'<input id="cli-search" class="inp" placeholder="Поиск по имени или телефону…" style="margin-left:auto;max-width:280px;padding:8px 11px;font-size:13px">'
+          +'</div>'
+          +'<div class="card"><table class="dgtable"><thead><tr><th>Имя</th><th>Телефон</th><th>Каналы</th><th>Сегмент</th><th>Активность</th><th>Согласие</th></tr></thead><tbody id="cli-tbody"></tbody></table><div id="cli-empty" style="display:none;color:var(--ink-3);font-size:13px;padding:16px;text-align:center">Никого не нашли — измените сегмент или запрос.</div></div>';
+        var cp=document.createElement('div');cp.id='scen-tab-clients';cp.hidden=true;cp.innerHTML=html;scenList.appendChild(cp);
+        var cb=document.createElement('button');cb.className='subtab';cb.textContent='Клиенты';cb.setAttribute('data-scentab','clients');
+        mailBtn.insertAdjacentElement('afterend',cb);
+        customPanes.clients=cp;
+        /* фильтрация по сегменту + поиск */
+        var curSeg='Все';
+        function cliRender(){
+          var q=((cp.querySelector('#cli-search')||{}).value||'').trim().toLowerCase();
+          var list=CLI.filter(function(c){
+            if(curSeg!=='Все'&&c[3]!==curSeg)return false;
+            if(q&&(c[0]+' '+c[1]).toLowerCase().indexOf(q)<0)return false;
+            return true;
+          });
+          var tb=cp.querySelector('#cli-tbody');if(tb)tb.innerHTML=list.map(rowHTML).join('');
+          var em=cp.querySelector('#cli-empty');if(em)em.style.display=list.length?'none':'block';
+        }
+        cp.addEventListener('click',function(e){
+          var ch=e.target.closest('.cli-chip');if(ch){curSeg=ch.getAttribute('data-seg');
+            [].forEach.call(cp.querySelectorAll('.cli-chip'),function(b){var on=b===ch;b.style.borderColor=on?'var(--brand)':'var(--line)';b.style.background=on?'var(--brand-050)':'var(--card)';b.style.color=on?'var(--brand-600)':'var(--ink-2)';});
+            cliRender();return;}
+        });
+        cp.addEventListener('input',function(e){if(e.target.id==='cli-search')cliRender();});
+        cliRender();
+      })();
       /* «Интеграции» — перенос блока подключений */
       var sconn=document.getElementById('s-conn');
       if(sconn){
