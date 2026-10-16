@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-# Основной прототип DailyGrow. Собирает ДВА артефакта в ../Прототип/:
+# Основной прототип DailyGrow. Всё в одной папке Prototype/.
+# Собирает ДВА артефакта рядом с собой:
 #   prototype_cabinet.html — только личный кабинет (внутренний кусок);
 #   prototype.html         — ОБЪЕДИНЁННЫЙ прототип: сайт-виджет + кабинет в одном файле,
 #                            сверху тумблер Сайт/Личный кабинет, две изолированные iframe (srcdoc).
-# Входной файл сайта-виджета: ../Прототип/prototype_client_pc.html
+# Входной файл сайта-виджета: prototype_client_pc.html
+# Запуск: cd Prototype && python build.py
 import os
 
-OUT = "../Прототип/prototype_cabinet.html"
-SITE = "../Прототип/prototype_client_pc.html"
-COMBINED = "../Прототип/prototype.html"
+OUT = "prototype_cabinet.html"
+SITE = "prototype_client_pc.html"
+COMBINED = "prototype.html"
 HEAD = "src/00-head.html"
 # порядок как в общей сборке, но только нужные модули
 MODULES = [
@@ -55,7 +57,9 @@ doc = (b'<!doctype html><html lang="ru"><head><meta charset="utf-8">'
        + BOOT
        + b'\n</body></html>\n')
 
-os.makedirs(os.path.dirname(OUT), exist_ok=True)
+_outdir = os.path.dirname(OUT)
+if _outdir:
+    os.makedirs(_outdir, exist_ok=True)
 with open(OUT, "wb") as f:
     f.write(doc)
 print(f"собрано: {OUT}  ({len(doc)} байт)")
