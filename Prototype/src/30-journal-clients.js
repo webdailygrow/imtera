@@ -560,7 +560,8 @@
   ];
   var SEG_BASE={key:'repeat',name:'Постоянные',color:'#c7d2fe;color:#1a52be'};  /* fallback */
   var SEG_LEAD={key:'lead',name:'Лиды из чата',color:'#fde68a;color:#92400e'};
-  function opTest(v,op,val){return op==='>='?v>=val:op==='<='?v<=val:op==='>'?v>val:v<val;}
+  var OPLAB={'>=':'больше или равно','>':'больше','<=':'меньше или равно','<':'меньше','==':'равно'};
+  function opTest(v,op,val){return op==='>='?v>=val:op==='<='?v<=val:op==='>'?v>val:op==='=='?v===val:v<val;}
   function segOf(c){if(c[4]===0&&(c[8]+c[9]+c[10])===0)return SEG_LEAD;
     for(var i=0;i<SEGMENTS.length;i++){if(opTest(metricVal(c,SEGMENTS[i].metric),SEGMENTS[i].op,SEGMENTS[i].val))return SEGMENTS[i];}
     return SEG_BASE;}
@@ -570,7 +571,7 @@
   var SORTS=[['visits','Визиты'],['sold','Продано'],['recency','Последний визит']];
   var cliSortKey='sold', cliSortDir=-1;
   function segCount(k){return CLIENTS.filter(function(c){return k==='all'?true:segOf(c).key===k;}).length;}
-  function cliChips(){return segList().map(function(s){return '<span class="segchip'+(cliSeg===s.key?' on':'')+'" data-seg="'+s.key+'">'+s.name+' <b>'+segCount(s.key)+'</b></span>';}).join('');}
+  function segSelHTML(){return '<select id="cli-seg" class="inp" style="padding:7px 10px;font-size:13px;max-width:240px">'+segList().map(function(s){return '<option value="'+s.key+'"'+(cliSeg===s.key?' selected':'')+'>'+s.name+' ('+segCount(s.key)+')</option>';}).join('')+'</select>';}
   function sortArrow(k){return cliSortKey===k?(cliSortDir<0?' ↓':' ↑'):'';}
   function cliFilter(c){if(cliSeg!=='all'&&segOf(c).key!==cliSeg)return false;if(cliDate&&c[11]>cliDate)return false;return true;}
   function lastVisit(c){return c[11]===0?'сегодня':c[11]===1?'вчера':c[11]+' дн. назад';}
@@ -586,8 +587,7 @@
   pane('cli',
     '<div class="page-head"><div><div class="h1">Клиенты</div></div><div style="display:flex;gap:8px"><button class="bn bn-sec" data-cli-settings="1">⚙ Автосегменты</button><button class="bn bn-pri" data-newcli="1">＋ Добавить клиента</button></div></div>'
     +'<div class="card" style="margin-bottom:16px"><input type="text" placeholder="Поиск по имени, телефону, email…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px">'
-    +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Последний визит:</span>'+dateSelHTML()+'</div>'
-    +'<div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;color:var(--ink-3);margin-right:4px">Автосегменты:</span><span id="cli-chips">'+cliChips()+'</span></div></div>'
+    +'<div style="margin-top:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Последний визит:'+dateSelHTML()+'</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)">Сегмент:'+segSelHTML()+'</span></div></div>'
     +'<div class="card"><div id="cli-tbl">'+cliTableHTML()+'</div></div>');
 
   var EMP=[
