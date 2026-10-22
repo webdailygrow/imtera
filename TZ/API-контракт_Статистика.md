@@ -85,7 +85,80 @@
 Дашборд (`stats-dashboard.html`) заменяет демо-массив на `fetch('/api/v1/stats/summary?months='+N, { headers:{ Authorization:'Bearer '+token }})`; маппинг: `active_clients→active`, `registrations→regs`, `payments_count→pays`, `revenue(коп.)/100→rev`. Токен хранится/проксируется на стороне сервера дашборда (не зашивать в статику).
 
 ## 7. Открытые вопросы
-- Точный критерий «активного клиента».
-- Возвраты: вычитать из `revenue` или отдавать отдельно.
-- Нужны ли разбивки (по тарифу/проекту/new-vs-returning) в v1.
-- Источник данных (какая БД/сервис считает агрегаты).
+- Возвраты: вычитать из `revenue` (`subscription_refund`) или отдавать отдельно.
+- Период нормировки MRR для «отзывных» контрактов (см. §9, аномалия 31-дн. cost-строк).
+- Нужны ли разбивки (по проекту) в v1.
+
+## 8. Готовые SQL (MariaDB 10.5, БД `ads`) — проверено read-only
+> Время в БД UTC → месяц/день приводим к МСК через `DATE_ADD(col, INTERVAL 3 HOUR)`.
+> Деньги: `billing_payments.amount` — рубли; `account_transactions.amount`, `billing_plans.price`, `billing_subscription_costs.cost` — **копейки**. Выручку берём из реестра `account_transactions` (карта+счёт), а НЕ из `billing_payments` (только карта).
+
+**Выручка по месяцам (карта + расчётный счёт):**
+```sql
+SELECT DATE_FORMAT(DATE_ADD(created_at,INTERVAL 3 HOUR),'%Y-%m') ym,
+  SUM(type='refill_from_card')  card_cnt,
+  SUM(type='refill_by_invoice') inv_cnt,
+  ROUND(SUM(CASE WHEN type='refill_from_card'  THEN amount ELSE 0 END)) card_kop,
+  ROUND(SUM(CASE WHEN type='refill_by_invoice' THEN amount ELSE 0 END)) inv_kop
+FROM account_transactions
+WHERE type IN ('refill_from_card','refill_by_invoice')
+GROUP BY ym ORDER BY ym;           -- для дней: DATE(DATE_ADD(created_at,INTERVAL 3 HOUR))
+```
+**Регистрации по месяцам:**
+```sql
+SELECT DATE_FORMAT(DATE_ADD(created_at,INTERVAL 3 HOUR),'%Y-%m') ym, COUNT(*) regs
+FROM users WHERE created_at IS NOT NULL GROUP BY ym ORDER BY ym;
+```
+**Активные подписки (вкл. бесплатные) и отток по месяцам:**
+```sql
+WITH RECURSIVE m(d) AS (
+  SELECT DATE '2025-03-01' UNION ALL SELECT d+INTERVAL 1 MONTH FROM m WHERE d < DATE_FORMAT(CURDATE(),'%Y-%m-01'))
+SELECT DATE_FORMAT(d,'%Y-%m') ym,
+  (SELECT COUNT(DISTINCT user_id) FROM billing_subscriptions
+     WHERE is_trial=0 AND started_at<d AND (expired_at IS NULL OR expired_at>=d) AND suppressed_at IS NULL) active_start,
+  (SELECT COUNT(*) FROM billing_subscriptions
+     WHERE is_trial=0 AND expired_at>=d AND expired_at<d+INTERVAL 1 MONTH) expired_in_month
+FROM m ORDER BY ym;               -- churn = expired_in_month / active_start
+```
+**MRR и активные по тарифам (дедуп cost-строки):**
+```sql
+SELECT p.type, COUNT(DISTINCT s.id) active_subs, COUNT(DISTINCT s.user_id) active_users,
+  ROUND(SUM(cc.cost/GREATEST(DATEDIFF(cc.date_to,cc.date_from),1)*30.44)) mrr_kop
+FROM billing_subscriptions s JOIN billing_plans p ON p.id=s.plan_id
+LEFT JOIN (SELECT subscription_id,cost,date_from,date_to,
+             ROW_NUMBER() OVER(PARTITION BY subscription_id ORDER BY date_from DESC) rn
+           FROM billing_subscription_costs WHERE date_from<=UTC_TIMESTAMP() AND date_to>UTC_TIMESTAMP()) cc
+  ON cc.subscription_id=s.id AND cc.rn=1
+WHERE s.is_trial=0 AND s.started_at<=UTC_TIMESTAMP()
+  AND (s.expired_at IS NULL OR s.expired_at>UTC_TIMESTAMP()) AND s.suppressed_at IS NULL
+GROUP BY p.type;
+```
+**Новые vs повторные оплаты (по месяцам):**
+```sql
+WITH firsts AS (SELECT user_id,MIN(created_at) fr FROM account_transactions
+                WHERE type IN ('refill_from_card','refill_by_invoice') GROUP BY user_id)
+SELECT DATE_FORMAT(DATE_ADD(t.created_at,INTERVAL 3 HOUR),'%Y-%m') ym,
+  ROUND(SUM(CASE WHEN t.created_at=f.fr THEN t.amount ELSE 0 END)) rev_new_kop,
+  ROUND(SUM(CASE WHEN t.created_at>f.fr THEN t.amount ELSE 0 END)) rev_ret_kop
+FROM account_transactions t JOIN firsts f ON f.user_id=t.user_id
+WHERE t.type IN ('refill_from_card','refill_by_invoice') GROUP BY ym ORDER BY ym;
+```
+**Когорты (регистрация → оплата → активность) и всего платящих:**
+```sql
+WITH firsts AS (SELECT user_id,MIN(created_at) fr FROM account_transactions
+                WHERE type IN ('refill_from_card','refill_by_invoice') GROUP BY user_id),
+act AS (SELECT DISTINCT user_id FROM billing_subscriptions
+        WHERE is_trial=0 AND started_at<=UTC_TIMESTAMP() AND (expired_at IS NULL OR expired_at>UTC_TIMESTAMP()) AND suppressed_at IS NULL)
+SELECT DATE_FORMAT(DATE_ADD(u.created_at,INTERVAL 3 HOUR),'%Y-%m') ym,
+  COUNT(*) registered, SUM(f.user_id IS NOT NULL) ever_paid, SUM(a.user_id IS NOT NULL) active_now
+FROM users u LEFT JOIN firsts f ON f.user_id=u.id LEFT JOIN act a ON a.user_id=u.id
+WHERE u.deleted_at IS NULL GROUP BY ym ORDER BY ym;
+-- всего платящих за всё время:
+-- SELECT COUNT(DISTINCT user_id) FROM account_transactions WHERE type IN ('refill_from_card','refill_by_invoice');
+```
+
+## 9. Нюансы данных (выявлено при сверке)
+- **«Активные подписки» включают бесплатные тарифы** (free-виджеты, `billing_plans.price=0`). Для «платящих» — отдельная метрика (см. когорты/`ever_paid`; всего ~483 за всё время).
+- **Выручка только из `account_transactions`** типов `refill_from_card`+`refill_by_invoice`. Исключены: `trial_balance`, `elama_auto_refill`, `discount_code_amount`, `subscription_charge` (списания с баланса), `subscription_refund` (возвраты — опционально вычитать).
+- **MRR приблизителен:** ~7 «отзывных» подписок имеют 31-дн. cost-строки с крупной суммой (возможно годовые контракты) → завышают MRR на ~0.7 млн. Сверить классификацию периода.
+- **Аномалии ledger:** `2026-06` повторные −3.4 млн (отрицательные refill — вероятно корректировка), всплеск новых `2026-03`. Проверить происхождение.
