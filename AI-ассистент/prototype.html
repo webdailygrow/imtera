@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DailyGrow — AI-ассистент</title>
+<style>
+/* бренд DailyGrow, демо-данные обезличены */
+:root{--brand:#2f80ed;--brand2:#7b5cff;--ink:#0e1424;--ink2:#48506a;--ink3:#8a93a8;--line:#e6eaf2;--card:#fff;--bg:#eef1f7}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+.top{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;background:#0f1421;color:#fff}
+.top .t{opacity:.6;margin-right:8px;font-weight:600}
+.top button{border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;border-radius:9px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+.top button.on{background:#fff;color:#0f1421;border-color:#fff}
+.stage{padding:0}
+.view{display:none}
+.view.on{display:block}
+
+/* ===== Вид «Сайт»: тёмный hero ===== */
+.hero{background:radial-gradient(1200px 500px at 50% -10%,#1b2540 0,#0d1120 60%);color:#fff;min-height:calc(100vh - 48px);padding:56px 16px 80px}
+.hero .wrap{max-width:760px;margin:0 auto;text-align:center}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(123,92,255,.18);border:1px solid rgba(123,92,255,.4);color:#c9bcff;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600}
+.hero h1{font-size:34px;line-height:1.15;margin:18px 0 10px;font-weight:800;letter-spacing:-.02em}
+.hero h1 .accent{background:linear-gradient(90deg,#4b94ff,#b06bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{color:#9aa4bd;font-size:16px;margin-bottom:26px}
+.asst{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;text-align:left;backdrop-filter:blur(6px)}
+.asst .ah{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.asst .ah .av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2f80ed,#7b5cff);display:flex;align-items:center;justify-content:center;font-size:17px}
+.asst .ah b{font-size:14px}
+.asst .ah span{font-size:12px;color:#8ff0c0}
+.chat{min-height:120px;max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px 10px}
+.msg{max-width:84%;padding:10px 13px;border-radius:14px;font-size:14px}
+.msg.bot{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08)}
+.msg.me{align-self:flex-end;background:var(--brand);color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cta a,.cta button{font:inherit;font-size:13px;font-weight:600;border-radius:10px;padding:8px 13px;cursor:pointer;border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;text-decoration:none}
+.cta .pri{background:var(--brand);border-color:var(--brand)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.chip{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#d7deee;border-radius:12px;padding:9px 13px;font:inherit;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--brand);color:#fff}
+.inrow{display:flex;gap:8px;align-items:center}
+.inrow input{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:12px;padding:12px 14px;font:inherit;font-size:14px}
+.inrow input::placeholder{color:#7a melt}
+.inrow .send{background:var(--brand);border:0;color:#fff;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center}
+.hint{color:#6b7488;font-size:12px;margin-top:10px;text-align:center}
+
+/* ===== Вид «Плавающий виджет» ===== */
+.fv{min-height:calc(100vh - 48px);background:#0d1120;position:relative;overflow:hidden}
+.fv .bgnote{color:#48506a;text-align:center;padding-top:40px;font-size:13px}
+.popup{position:absolute;right:20px;bottom:92px;width:360px;max-width:calc(100vw - 40px);background:var(--card);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden}
+.ph{background:radial-gradient(600px 240px at 30% -40%,#2b1d4e 0,#171428 70%);color:#fff;padding:20px 20px 22px}
+.ph .av{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2f80ed,#7b5cff);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:12px}
+.ph h3{margin:0 0 4px;font-size:18px}
+.ph p{margin:0;color:#b9c0d4;font-size:13px}
+.pbody{padding:16px 18px 18px}
+.online{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.online .dot{width:9px;height:9px;border-radius:50%;background:#16a34a;margin-top:5px;box-shadow:0 0 0 3px #d6f5e1}
+.online b{font-size:13px}
+.online .s{font-size:12px;color:var(--ink3)}
+.online .go{color:var(--brand);font-weight:700;font-size:13px;margin-top:6px;cursor:pointer;display:inline-flex;gap:4px}
+.chansel{font-size:12px;color:var(--ink3);margin-bottom:8px}
+.chan{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:11px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;margin-right:8px}
+.chan:hover{border-color:var(--brand)}
+.poweredby{text-align:center;color:var(--ink3);font-size:11px;margin-top:12px}
+.fab{position:absolute;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#2f80ed,#7b5cff);border:0;color:#fff;font-size:26px;cursor:pointer;box-shadow:0 12px 34px rgba(47,128,237,.5)}
+/* светлый чат внутри попапа */
+.lchat{display:flex;flex-direction:column;gap:9px;min-height:120px;max-height:300px;overflow:auto;margin-bottom:10px}
+.lmsg{max-width:85%;padding:9px 12px;border-radius:13px;font-size:13.5px}
+.lmsg.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.lmsg.me{align-self:flex-end;background:var(--brand);color:#fff}
+.lchips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.lchip{border:1px solid var(--line);border-radius:11px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer;background:#fff}
+.lchip:hover{border-color:var(--brand);color:var(--brand)}
+.linrow{display:flex;gap:7px}
+.linrow input{flex:1;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font:inherit;font-size:13px}
+.linrow .send{background:var(--brand);border:0;color:#fff;border-radius:11px;padding:0 14px;font-weight:600;cursor:pointer}
+
+/* ===== Вид «Личный кабинет» ===== */
+.lk{min-height:calc(100vh - 48px);background:var(--bg);display:flex}
+.lk .side{width:210px;background:#fff;border-right:1px solid var(--line);padding:16px 10px;flex-shrink:0}
+.lk .side .lg{font-weight:800;color:var(--brand);padding:6px 10px 14px;font-size:16px}
+.lk .side .nav{display:block;padding:9px 12px;border-radius:9px;color:var(--ink2);font-size:13.5px;cursor:pointer;text-decoration:none}
+.lk .side .nav.on{background:var(--brand);color:#fff;font-weight:600}
+.lk .main{flex:1;padding:24px 22px;max-width:760px}
+.lk h2{margin:0 0 4px;font-size:20px}
+.lk .ctx{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:12.5px;color:var(--ink2);margin:8px 0 18px}
+.lk .ctx b{color:var(--ink)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel .ah{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.panel .ah .av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2f80ed,#7b5cff);display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}
+@media(max-width:720px){.lk .side{display:none}.hero h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="top"><span class="t">DailyGrow · AI-ассистент</span>
+  <button id="b-site" class="on" data-v="site">Сайт (hero)</button>
+  <button id="b-float" data-v="float">Плавающий виджет</button>
+  <button id="b-lk" data-v="lk">Личный кабинет</button>
+</div>
+<div class="stage">
+
+  <!-- Сайт -->
+  <section class="view on" id="v-site">
+    <div class="hero"><div class="wrap">
+      <span class="badge">✦ AI-ассистент</span>
+      <h1>Опишите свою задачу и узнайте,<br><span class="accent">решает ли её DailyGrow</span></h1>
+      <div class="lead">Конкретный ответ по вашему бизнес-кейсу за секунды</div>
+      <div class="asst">
+        <div class="ah"><span class="av">🤖</span><div><b>DailyGrow AI</b><br><span>Отвечает мгновенно</span></div></div>
+        <div class="chat" id="chat-site"></div>
+        <div class="chips" id="chips-site"></div>
+        <div class="inrow">
+          <input id="in-site" placeholder="Опишите задачу или задайте вопрос…">
+          <button class="send" data-send="site">➤ Отправить</button>
+        </div>
+        <div class="hint">Отвечает по базе знаний DailyGrow. Нужен человек — переведём в Telegram, MAX или на оператора.</div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- Плавающий виджет -->
+  <section class="view" id="v-float">
+    <div class="fv">
+      <div class="bgnote">Любая страница сайта. Виджет живёт в правом нижнем углу →</div>
+      <div class="popup" id="popup">
+        <div class="ph"><div class="av">🤖</div><h3>Отдел продаж</h3><p>Мы всегда онлайн. Напишите нам, и мы оперативно ответим на все вопросы.</p></div>
+        <div class="pbody" id="pbody">
+          <div class="online">
+            <span class="dot"></span>
+            <div><b>Мы в сети</b><div class="s">Обычно отвечаем за несколько минут</div>
+              <div class="go" data-startfloat>Начать диалог ›</div></div>
+          </div>
+          <div class="chansel">Или выберите удобный канал:</div>
+          <span class="chan" data-chan="Telegram">✈️ Telegram</span>
+          <span class="chan" data-chan="MAX">🅜 MAX</span>
+          <div class="poweredby">Работает на DailyGrow AI</div>
+        </div>
+      </div>
+      <button class="fab" id="fab">✕</button>
+    </div>
+  </section>
+
+  <!-- Личный кабинет -->
+  <section class="view" id="v-lk">
+    <div class="lk">
+      <div class="side">
+        <div class="lg">▸ DailyGrow</div>
+        <a class="nav">Записи</a><a class="nav">Отзывы</a><a class="nav">Рассылки</a>
+        <a class="nav on">AI-ассистент</a><a class="nav">Интеграции</a><a class="nav">Настройки</a>
+      </div>
+      <div class="main">
+        <h2>AI-ассистент</h2>
+        <div class="ctx">Контекст: <b>Салон красоты «Демо»</b> · тариф <b>Профи</b> · модули: Записи, Отзывы</div>
+        <div class="panel">
+          <div class="ah"><span class="av">🤖</span><div><b>Помощник DailyGrow</b><div style="font-size:12px;color:var(--ink3)">знает ваш аккаунт и данные</div></div></div>
+          <div class="lchat" id="chat-lk"></div>
+          <div class="lchips" id="chips-lk"></div>
+          <div class="linrow"><input id="in-lk" placeholder="Спросите по продукту или своим данным…"><button class="send" data-send="lk">➤</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* демо-база знаний: вопрос → ответ (обезличенные демо-данные) */
+var KB={
+  site:{
+    chips:[
+      ['Как работает онлайн-запись?','zapis'],
+      ['Соберёте отзывы с Яндекс и 2ГИС?','reviews'],
+      ['Авто-рассылки по клиентам?','mail'],
+      ['Подходит для сети филиалов?','net']
+    ],
+    ans:{
+      zapis:{t:'Онлайн-запись это родной модуль DailyGrow: виджет на сайт, расписание по сотрудникам и ресурсам, онлайн-оплата, напоминания в Telegram и MAX. Клиенты записываются сами, вы видите загрузку и не теряете заявки.',cta:1},
+      reviews:{t:'Да. После визита бот спрашивает оценку: довольных ведём на Яндекс и 2ГИС, недовольных разворачиваем в личный чат и уведомляем руководителя. Рейтинг растёт, негатив не утекает в публику.',cta:1},
+      mail:{t:'Авто-рассылки идут по событиям: записался, пришёл, давно не был, день рождения. Каналы Telegram и MAX. Сегменты (VIP, активные, спящие) считаются сами. Разовую рассылку по сегменту тоже можно.',cta:1},
+      net:{t:'Да, работаем с сетью филиалов: единая база клиентов, разделение прав по точкам, статистика по филиалам и общий биллинг.',cta:1}
+    }
+  },
+  lk:{
+    chips:[
+      ['С чего начать?','start'],
+      ['Как собрать автоворонку отзывов?','funnel'],
+      ['Сколько у меня активных клиентов?','clients'],
+      ['Подключить Telegram-бота','tg']
+    ],
+    ans:{
+      start:{t:'Три шага для старта: 1) подключите канал (Telegram или MAX), 2) импортируйте клиентов, 3) включите сценарий «Запрос отзыва». Показать первый шаг?'},
+      funnel:{t:'Откройте Сценарии → «Запрос отзыва». Триггер: визит из модуля Записи. Через 2-3 дня ассистент спросит оценку, довольных ведёт на карты, недовольных в чат руководителю.'},
+      clients:{t:'В вашей базе сейчас 1 248 клиентов, активных за 30 дней 412. Сегмент «спящие» 180 — им можно запустить реактивацию. Открыть раздел Клиенты?'},
+      tg:{t:'Интеграции → Telegram → вставьте токен бота от @BotFather. Проверю подключение и активирую автоворонки по вашим сценариям.'}
+    }
+  }
+};
+var FALLBACK='Это лучше уточнить у коллеги из отдела продаж, он ответит по вашему кейсу за пару минут. Перевести на оператора?';
+
+function matchAns(kb,text){
+  var t=text.toLowerCase();
+  var map={zapis:['запис','виджет','расписан'],reviews:['отзыв','яндекс','2гис','рейтинг'],mail:['рассыл','воронк','сегмент','напомин'],net:['филиал','сет','точк'],
+           start:['начать','старт','с чего'],funnel:['воронк','отзыв'],clients:['клиент','активн','сколько'],tg:['telegram','телеграм','бот']};
+  for(var k in kb.ans){var kw=map[k]||[];for(var i=0;i<kw.length;i++)if(t.indexOf(kw[i])>=0)return k;}
+  return null;
+}
+function esc(s){return s.replace(/</g,'&lt;');}
+
+/* движок чата для вида «сайт» (тёмный) и «лк» (светлый) */
+function makeChat(cfg){
+  var chat=document.getElementById(cfg.chatId), chips=document.getElementById(cfg.chipsId), input=document.getElementById(cfg.inId);
+  var kb=KB[cfg.kb], mcls=cfg.dark?'msg':'lmsg';
+  function add(who,htmlStr){var d=document.createElement('div');d.className=mcls+' '+who;d.innerHTML=htmlStr;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;}
+  function botAns(text){
+    var k=matchAns(kb,text);
+    setTimeout(function(){
+      if(k){var a=kb.ans[k];var html=esc(a.t);
+        if(a.cta&&cfg.dark)html+='<div class="cta"><a class="pri" href="#">Зарегистрироваться</a><a href="#">Записаться на демо</a><button data-op>Позвать оператора</button></div>';
+        else html+='<div class="cta" style="margin-top:8px"><button data-op style="font-size:12.5px;border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:9px;padding:6px 11px;cursor:pointer;font-weight:600">Перевести на оператора</button></div>';
+        add('bot',html);
+      } else {
+        add('bot',esc(FALLBACK)+(cfg.dark?'<div class="cta"><button class="pri" data-op>Да, оператора</button></div>':'<div class="cta" style="margin-top:8px"><button data-op style="border:0;background:var(--brand);color:#fff;border-radius:9px;padding:6px 11px;cursor:pointer;font-weight:600">Да, оператора</button></div>'));
+      }
+    },420);
+  }
+  function ask(text){if(!text.trim())return;add('me',esc(text));botAns(text);}
+  // чипы
+  chips.innerHTML=kb.chips.map(function(c){return '<button class="'+(cfg.dark?'chip':'lchip')+'" data-k="'+c[1]+'">'+c[0]+'</button>';}).join('');
+  chips.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;var c=kb.chips.filter(function(x){return x[1]===b.getAttribute('data-k');})[0];ask(c[0]);});
+  chat.addEventListener('click',function(e){if(e.target.closest('[data-op]')){add('bot','Перевожу на оператора. Диалог открыт в Telegram, вся переписка передана. Оператор на связи в течение пары минут.');}});
+  input.addEventListener('keydown',function(e){if(e.key==='Enter'){ask(input.value);input.value='';}});
+  document.querySelector('[data-send="'+cfg.kb+'"]').addEventListener('click',function(){ask(input.value);input.value='';});
+  // приветствие
+  add('bot',cfg.hello);
+}
+
+/* переключатель видов */
+document.querySelector('.top').addEventListener('click',function(e){var b=e.target.closest('[data-v]');if(!b)return;
+  var v=b.getAttribute('data-v');
+  [].forEach.call(document.querySelectorAll('.top [data-v]'),function(x){x.classList.toggle('on',x===b);});
+  [].forEach.call(document.querySelectorAll('.view'),function(x){x.classList.toggle('on',x.id==='v-'+v);});
+});
+
+/* инициализация чатов */
+makeChat({kb:'site',dark:true,chatId:'chat-site',chipsId:'chips-site',inId:'in-site',hello:'Опишите ваш бизнес-кейс или выберите вопрос ниже 👇'});
+makeChat({kb:'lk',dark:false,chatId:'chat-lk',chipsId:'chips-lk',inId:'in-lk',hello:'Привет! Я знаю ваш аккаунт. Помогу с настройкой и отвечу по вашим данным.'});
+
+/* плавающий виджет: кнопка-таблетка и «Начать диалог» */
+var fab=document.getElementById('fab'),popup=document.getElementById('popup');
+fab.addEventListener('click',function(){var open=popup.style.display!=='none';popup.style.display=open?'none':'block';fab.textContent=open?'💬':'✕';});
+document.getElementById('v-float').addEventListener('click',function(e){
+  if(e.target.closest('[data-startfloat]')){startFloatChat();}
+  var ch=e.target.closest('[data-chan]');if(ch){alert('Переход в '+ch.getAttribute('data-chan')+': тот же ассистент продолжит диалог в мессенджере, при необходимости подключится оператор через «Диалоги».');}
+});
+function startFloatChat(){
+  var pb=document.getElementById('pbody');
+  pb.innerHTML='<div class="lchat" id="chat-float"></div><div class="lchips" id="chips-float"></div><div class="linrow"><input id="in-float" placeholder="Опишите задачу…"><button class="send" data-send="float">➤</button></div><div class="poweredby">Работает на DailyGrow AI</div>';
+  // переиспользуем движок на светлой теме с базой «site»
+  KB.float=KB.site;
+  makeChat({kb:'float',dark:false,chatId:'chat-float',chipsId:'chips-float',inId:'in-float',hello:'Здравствуйте! Опишите задачу — подскажу, решает ли её DailyGrow.'});
+}
+</script>
+</body>
+</html>
