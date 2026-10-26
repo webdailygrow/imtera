@@ -16,8 +16,8 @@
    whole feed answered. Click window to pause. Single light theme, no scroll. */
 :root{
   --bg:#f6f5fc;--surface:#ffffff;--surface-2:#f1effb;--fg:#17141f;--muted:#6c6680;--border:#eae7f4;
-  --accent:#6c4cf1;--accent-press:#5a3cd8;--accent-2:#e85fb0;color-scheme:light;--maxw:1120px;
-  --shadow-sm:0 6px 20px -10px rgba(58,37,120,.22);--winh:856px;
+  --accent:#6c4cf1;--accent-press:#5a3cd8;--accent-2:#e85fb0;color-scheme:light;--maxw:1200px;
+  --shadow-sm:0 6px 20px -10px rgba(58,37,120,.22);--winh:856px;--animh:242px;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -243,8 +243,8 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 /* ===== Блок «Чем отличаемся» ===== */
 .diff{padding-block:66px 78px}
 .diff h2{font-family:"Manrope",sans-serif;font-size:clamp(25px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;text-align:center;margin:0 auto;max-width:700px;text-wrap:balance;line-height:1.12}
-.dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
-.dcard{background:#fff;border:1px solid var(--border);border-radius:18px;padding:26px;box-shadow:var(--shadow-sm);transition:transform .25s,box-shadow .25s}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:44px}
+.dcard{background:#fff;border:1px solid var(--border);border-radius:18px;padding:26px;box-shadow:var(--shadow-sm);transition:transform .25s,box-shadow .25s;display:flex;flex-direction:column}
 .dcard:hover{transform:translateY(-4px);box-shadow:0 22px 48px -24px rgba(58,37,120,.32)}
 .dcard .dic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--surface-2);color:var(--accent);margin-bottom:16px}
 .dcard h3{font-family:"Manrope",sans-serif;font-size:18px;font-weight:800;margin:0 0 8px;line-height:1.25}
@@ -256,9 +256,10 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .dcard .aitags span{font-size:11.5px;font-weight:700;color:var(--accent);background:var(--surface-2);padding:4px 11px;border-radius:999px}
 .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
 .reveal.in{opacity:1;transform:none}
-.reveal.d1{transition-delay:.06s}.reveal.d2{transition-delay:.12s}.reveal.d3{transition-delay:.18s}.reveal.d4{transition-delay:.24s}.reveal.d5{transition-delay:.3s}.reveal.d6{transition-delay:.36s}
-.dcard .minihead{color:var(--muted);font-size:13px;margin:6px 0 0}
-.minifeed{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:10px;height:196px;overflow:hidden;display:flex;flex-direction:column;gap:8px;justify-content:flex-start}
+.reveal.rd1{transition-delay:.06s}.reveal.rd2{transition-delay:.12s}.reveal.rd3{transition-delay:.18s}.reveal.rd4{transition-delay:.24s}.reveal.rd5{transition-delay:.3s}.reveal.rd6{transition-delay:.36s}
+.dcard .minihead{color:var(--muted);font-size:13px;margin:6px 0 0;min-height:2.9em}
+.minifeed{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:10px;height:var(--animh);overflow:hidden;display:flex;flex-direction:column;gap:8px;justify-content:flex-start}
+#minifeed{gap:6px;padding-bottom:18px}
 .mrow{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 10px;display:flex;gap:9px;align-items:flex-start;overflow:hidden;max-height:66px;transition:max-height .6s cubic-bezier(.33,1,.68,1),opacity .55s ease,margin-top .6s cubic-bezier(.33,1,.68,1);will-change:max-height,margin-top,opacity}
 .mrow.ins{max-height:0;opacity:0;margin-top:-8px}
 .mrow img{width:24px;height:24px;border-radius:7px;flex:none;object-fit:cover}
@@ -268,8 +269,28 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .mrow .mc{min-width:0;flex:1}
 .mrow .mt{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;line-height:1.3}
 .one-line{white-space:nowrap}
-.dsub{color:var(--muted);font-size:13px;margin:6px 0 0}
-.aa{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px}
+.mn .pl-mini{width:14px;height:14px;border-radius:4px;object-fit:cover;flex:none}
+.up-ar{color:#1faa6b;font-weight:800}
+.mrow.report{background:#f3f0ff;border-color:#ddd4ff}
+.dsub{color:var(--muted);font-size:13px;margin:6px 0 0;min-height:2.9em}
+.aa{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px;height:var(--animh);display:flex;flex-direction:column;gap:10px;justify-content:center}
+.aa-rev{background:#fff;border:1px solid var(--border);border-radius:11px;padding:11px 12px;transition:opacity .5s ease,transform .5s cubic-bezier(.33,1,.68,1)}
+.aa-rev.in{opacity:0;transform:translateY(-10px)}
+.aa-rev-top{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.aa-rev-top img{width:22px;height:22px;border-radius:6px;object-fit:cover;flex:none}
+.aa-rev-top b{font-weight:700}
+.aa-rev-top .aa-stars{margin-left:auto}
+/* Удаление негатива: жалоба + исчезновение отзыва */
+.aa-rev{transition:opacity .5s ease,transform .5s cubic-bezier(.33,1,.68,1),max-height .5s ease}
+.aa-rev.removed{opacity:.3}
+.aa-rev.removed .aa-rx{text-decoration:line-through}
+.del-ans{margin-top:0;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;min-height:54px;opacity:0;transition:opacity .45s ease,background .4s ease,border-color .4s ease}
+.del-ans.show{opacity:1}
+.del-ans.done{background:#eef8f1;border-color:#cfe8d6}
+.del-ans-h{font-size:10.5px;font-weight:700;color:#c2410c;margin-bottom:4px}
+.del-ans.done .del-ans-h{color:#1f7a4d}
+.del-ans-b{font-size:11.5px;color:#9a5a2a;line-height:1.45;min-height:16px}
+.del-ans.done .del-ans-b{color:#2f6b4c}
 .aa-toggle{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px}
 .aa-lbl{font-size:12.5px;font-weight:700}
 .aa-sw{margin-left:auto;width:40px;height:23px;border-radius:999px;background:#d7d3e4;position:relative;transition:.3s;flex:none}
@@ -284,21 +305,30 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .aa-ans-h{font-size:10.5px;font-weight:700;color:#1f7a4d;margin-bottom:4px}
 .aa-ans-b{font-size:11.5px;color:#2f6b4c;line-height:1.45;min-height:16px}
 .gcaret{display:inline-block;width:2px;height:1em;background:var(--accent);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
-.animbox{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px;min-height:196px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.animbox{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px;height:var(--animh);display:flex;flex-direction:column;gap:10px;overflow:hidden}
 .seobox{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 11px}
 .seo-h{font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
-.seo-txt{font-size:11.5px;color:#3a3a42;line-height:1.55}
-.seo-txt em{font-style:normal;font-weight:700;color:var(--accent);background:rgba(108,76,241,.12);border-radius:4px;padding:0 3px;opacity:.45}
-.dcard.in .seo-txt em{animation:seoglow 2.8s ease-in-out infinite}
-.dcard.in .seo-txt em:nth-of-type(2){animation-delay:.7s}
-@keyframes seoglow{0%,100%{opacity:.45}45%{opacity:1}}
+.seo-txt{font-size:11.5px;color:#3a3a42;line-height:1.55;min-height:54px}
+.seo-txt em{font-style:normal;font-weight:700;color:var(--accent);background:rgba(108,76,241,.14);border-radius:4px;padding:0 3px}
+/* Виджет «Посетителей в день» */
+.seo-visit{background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-top:auto}
+.sv-h{font-size:11px;color:var(--muted);margin-bottom:9px}
+.sv-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.sv-main{display:flex;flex-direction:column;flex:none}
+.sv-n{font-family:"Manrope",sans-serif;font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.sv-d{color:#1faa6b;font-size:12px;font-weight:700;margin-top:5px}
+.sv-bars{display:flex;align-items:flex-end;gap:4px;height:44px}
+.sv-bars i{width:8px;background:#1faa6b;border-radius:3px 3px 1px 1px;height:var(--h);transition:height .7s cubic-bezier(.33,1,.68,1)}
+.sv-bars i:nth-child(2){transition-delay:.06s}.sv-bars i:nth-child(3){transition-delay:.12s}.sv-bars i:nth-child(4){transition-delay:.18s}.sv-bars i:nth-child(5){transition-delay:.24s}.sv-bars i:nth-child(6){transition-delay:.3s}.sv-bars i:nth-child(7){transition-delay:.36s}
+.sv-bars.low i{height:6px}
+.sv-d{transition:opacity .4s ease}
 .seo-rank{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 11px;margin-top:auto}
 .seo-rl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:9px}
 .seo-rl b{color:#1faa6b;font-weight:800}
 .rank{display:flex;align-items:flex-end;gap:7px;height:48px}
-.rank i{flex:1;background:linear-gradient(180deg,var(--accent),var(--accent-2));border-radius:5px 5px 2px 2px;height:0}
-.dcard.in .rank i{animation:rankgrow 3s ease-in-out infinite}
-.dcard.in .rank i:nth-child(2){animation-delay:.08s}.dcard.in .rank i:nth-child(3){animation-delay:.16s}.dcard.in .rank i:nth-child(4){animation-delay:.24s}.dcard.in .rank i:nth-child(5){animation-delay:.32s}
+.rank i{flex:1;background:linear-gradient(180deg,var(--accent),var(--accent-2));border-radius:5px 5px 2px 2px;height:var(--h)}
+.dcard:hover .rank i{animation:rankgrow 3s ease-in-out infinite}
+.dcard:hover .rank i:nth-child(2){animation-delay:.08s}.dcard:hover .rank i:nth-child(3){animation-delay:.16s}.dcard:hover .rank i:nth-child(4){animation-delay:.24s}.dcard:hover .rank i:nth-child(5){animation-delay:.32s}
 @keyframes rankgrow{0%{height:0}35%{height:var(--h)}85%{height:var(--h)}100%{height:0}}
 .sum-tone{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .sum-tone .st{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 4px;text-align:center}
@@ -308,26 +338,26 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .sum-tags{background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px;margin-top:auto;display:flex;flex-direction:column;gap:9px}
 .sgrow{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
 .sgrow .b{height:7px;background:#eef1f6;border-radius:999px;overflow:hidden}
-.sgrow .b i{display:block;height:100%;width:0;background:#1faa6b;border-radius:999px}
-.dcard.in .sgrow .b i{animation:sumgrow 3.2s ease-in-out infinite}
-.dcard.in .sgrow:nth-child(2) .b i{animation-delay:.12s}.dcard.in .sgrow:nth-child(3) .b i{animation-delay:.24s}.dcard.in .sgrow:nth-child(4) .b i{animation-delay:.36s}
-@keyframes sumgrow{0%{width:0}40%{width:var(--w)}85%{width:var(--w)}100%{width:0}}
+.sgrow .b i{display:block;height:100%;width:var(--w);background:#1faa6b;border-radius:999px}
+.dcard.sumplay .sgrow .b i{animation:sumgrow 3.2s ease-in-out infinite}
+.dcard.sumplay .sgrow:nth-child(2) .b i{animation-delay:.12s}.dcard.sumplay .sgrow:nth-child(3) .b i{animation-delay:.24s}.dcard.sumplay .sgrow:nth-child(4) .b i{animation-delay:.36s}
+@keyframes sumgrow{0%{width:0}70%{width:var(--w)}100%{width:var(--w)}}
 .nb{justify-content:flex-start;gap:9px}
-.note{background:#fff;border:1px solid var(--border);border-radius:11px;padding:10px 11px;display:flex;align-items:center;gap:10px;opacity:0;transform:translateX(16px)}
+.note{background:#fff;border:1px solid var(--border);border-radius:11px;padding:10px 11px;display:flex;align-items:center;gap:10px;opacity:1;transform:none}
 .note .nbell{font-size:17px;flex:none}
 .note .nt b{font-size:12px;display:block}
 .note .nt span{font-size:10.5px;color:var(--muted)}
-.dcard.in .note{animation:notein 4.8s ease-in-out infinite}
-.dcard.in .note2{animation-delay:1.3s}.dcard.in .note3{animation-delay:2.6s}
+.dcard:hover .note{animation:notein 4.8s ease-in-out infinite}
+.dcard:hover .note2{animation-delay:1.3s}.dcard:hover .note3{animation-delay:2.6s}
 @keyframes notein{0%{opacity:0;transform:translateX(16px)}7%{opacity:1;transform:none}24%{opacity:1;transform:none}32%{opacity:0;transform:translateX(-12px)}100%{opacity:0;transform:translateX(16px)}}
 .delcard{background:#fff;border:1px solid var(--border);border-radius:11px;padding:12px;width:100%}
 .del-top{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
 .del-top .del-st{color:#ffb400;margin-left:auto;font-weight:600;font-size:11px}
 .del-tx{font-size:11.5px;color:#3a3a42;line-height:1.45;margin:7px 0 0}
-.dcard.in .del-tx{animation:delstrike 4.2s ease-in-out infinite}
+.dcard:hover .del-tx{animation:delstrike 4.2s ease-in-out infinite}
 @keyframes delstrike{0%,32%{opacity:1;text-decoration:none}46%{opacity:.5;text-decoration:line-through}72%,100%{opacity:.3;text-decoration:line-through}}
 .del-badge{margin-top:10px;background:#eef8f1;border:1px solid #cfe8d6;color:#1f7a4d;font-size:11px;font-weight:700;border-radius:9px;padding:8px 10px;opacity:0}
-.dcard.in .del-badge{animation:delbadge 4.2s ease-in-out infinite}
+.dcard:hover .del-badge{animation:delbadge 4.2s ease-in-out infinite}
 @keyframes delbadge{0%,46%{opacity:0;transform:translateY(5px)}60%{opacity:1;transform:none}92%{opacity:1}100%{opacity:0}}
 @media(max-width:900px){.dgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.dgrid{grid-template-columns:1fr}.diff{padding-block:46px 54px}}
@@ -500,12 +530,12 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
   <div class="wrap">
     <h2 class="reveal">Чем мы отличаемся<br><span class="grad">от других сервисов?</span></h2>
     <div class="dgrid">
-      <div class="dcard reveal d1 wide"><h3>Сбор отзывов с 10+ площадок</h3><div class="minihead">Новые отзывы собираются автоматически</div><div class="minifeed" id="minifeed" aria-label="Лента новых отзывов"></div></div>
-      <div class="dcard reveal d2"><h3 class="one-line">Автоответы на отзывы</h3><div class="dsub">Моментальные ответы на отзывы с помощью ИИ</div><div class="aa" id="aa"><div class="aa-toggle"><span class="aa-lbl">Автоответы ИИ</span><span class="aa-sw" id="aaSw"></span></div><div class="aa-rt"><b>Анна С.</b><span class="aa-stars">★★★★★</span></div><div class="aa-rx">Свежайшие устрицы и отличная подача, обязательно вернёмся!</div><div class="aa-ans" id="aaAns"><div class="aa-ans-h" id="aaAnsH">⚙ Ответ ИИ</div><div class="aa-ans-b" id="aaAnsB"></div></div></div></div>
-      <div class="dcard reveal d3"><h3>SEO-ключевые слова</h3><div class="dsub">Ответы с ключами поднимают карточку в поиске</div><div class="animbox"><div class="seobox"><div class="seo-h">Ответ компании</div><div class="seo-txt">Спасибо за отзыв о <em>ресторане морепродуктов на Арбате</em>! Ждём снова за <em>свежими устрицами в Москве</em>.</div></div><div class="seo-rank"><div class="seo-rl"><span>Позиция в поиске</span><b>ТОП-3 ↑</b></div><div class="rank"><i style="--h:38%"></i><i style="--h:56%"></i><i style="--h:72%"></i><i style="--h:88%"></i><i style="--h:100%"></i></div></div></div></div>
-      <div class="dcard reveal d4"><h3>Суммаризация и анализ</h3><div class="dsub">Тональность, AI-теги, сильные и слабые стороны</div><div class="animbox"><div class="sum-tone"><div class="st t-pos"><b>94%</b><span>позитив</span></div><div class="st t-neu"><b>2%</b><span>нейтраль</span></div><div class="st t-neg"><b>4%</b><span>негатив</span></div></div><div class="sum-tags"><div class="sgrow"><span>свежесть</span><span class="b"><i style="--w:98%"></i></span></div><div class="sgrow"><span>качество</span><span class="b"><i style="--w:95%"></i></span></div><div class="sgrow"><span>устрицы</span><span class="b"><i style="--w:97%"></i></span></div><div class="sgrow"><span>сервис</span><span class="b"><i style="--w:92%"></i></span></div></div></div></div>
-      <div class="dcard reveal d5"><h3>Уведомления о негативе</h3><div class="dsub">Мгновенный сигнал о плохом отзыве</div><div class="animbox nb"><div class="note note1"><span class="nbell">🔔</span><div class="nt"><b>Новый негативный отзыв</b><span>Волна Арбатская · ★★☆☆☆</span></div></div><div class="note note2"><span class="nbell">🔔</span><div class="nt"><b>Жалоба на спам-отзыв</b><span>Google · ★☆☆☆☆</span></div></div><div class="note note3"><span class="nbell">🔔</span><div class="nt"><b>Снижение рейтинга 2ГИС</b><span>4.82 → 4.79</span></div></div></div></div>
-      <div class="dcard reveal d6"><h3>Удаление негатива</h3><div class="dsub">Убираем спам и фейки с площадок</div><div class="animbox" style="justify-content:center"><div class="delcard"><div class="del-top"><b>Фейковый отзыв</b><span class="del-st">★☆☆☆☆</span></div><div class="del-tx">Ужасное место, не рекомендую (спам от конкурента)</div><div class="del-badge">✓ Жалоба подтверждена - отзыв удалён</div></div></div></div>
+      <div class="dcard reveal rd1 wide"><h3>Сбор отзывов с 10+ площадок</h3><div class="minihead">Новые отзывы собираются автоматически</div><div class="minifeed" id="minifeed" aria-label="Лента новых отзывов"></div></div>
+      <div class="dcard reveal rd2"><h3>AI автоответы на отзывы</h3><div class="dsub">Моментальные ответы на отзывы</div><div class="aa" id="aa"><div class="aa-rev" id="aaRev"><div class="aa-rev-top"><img id="aaIc" src="" alt=""><b>Анна С.</b><span class="aa-stars">★★★★★</span></div><div class="aa-rx">Свежайшие устрицы и отличная подача, обязательно вернёмся!</div></div><div class="aa-ans" id="aaAns"><div class="aa-ans-h" id="aaAnsH">⚙ Ответ ИИ</div><div class="aa-ans-b" id="aaAnsB"></div></div></div></div>
+      <div class="dcard reveal rd3"><h3>SEO-ключевые слова</h3><div class="dsub">В ответах поднимают карточку в поиске</div><div class="animbox"><div class="seobox"><div class="seo-h">Ответ компании</div><div class="seo-txt" id="seoTxt"></div></div><div class="seo-visit"><div class="sv-h">Посетителей в день</div><div class="sv-row"><div class="sv-main"><div class="sv-n" id="svN">108</div><div class="sv-d" id="svD">↑ 27%</div></div><div class="sv-bars"><i style="--h:34%"></i><i style="--h:50%"></i><i style="--h:44%"></i><i style="--h:66%"></i><i style="--h:58%"></i><i style="--h:82%"></i><i style="--h:100%"></i></div></div></div></div></div>
+      <div class="dcard reveal rd4"><h3>Суммаризация и анализ</h3><div class="dsub">Тональность, AI-теги, сильные и слабые стороны</div><div class="animbox"><div class="sum-tone"><div class="st t-pos"><b>94%</b><span>позитив</span></div><div class="st t-neu"><b>2%</b><span>нейтраль</span></div><div class="st t-neg"><b>4%</b><span>негатив</span></div></div><div class="sum-tags"><div class="sgrow"><span>свежесть</span><span class="b"><i style="--w:98%"></i></span></div><div class="sgrow"><span>качество</span><span class="b"><i style="--w:95%"></i></span></div><div class="sgrow"><span>устрицы</span><span class="b"><i style="--w:97%"></i></span></div><div class="sgrow"><span>сервис</span><span class="b"><i style="--w:92%"></i></span></div></div></div></div>
+      <div class="dcard reveal rd5"><h3>Мгновенные уведомления</h3><div class="minihead">Уведомления в Макс, Telegram или CRM</div><div class="minifeed" id="notifFeed" aria-label="Лента уведомлений"></div></div>
+      <div class="dcard reveal rd6"><h3>Удаление негатива</h3><div class="dsub">Автоматические жалобы на отзывы</div><div class="aa" id="del"><div class="aa-rev" id="delRev"><div class="aa-rev-top"><img id="delIc" src="" alt=""><b>Аноним</b><span class="aa-stars" style="color:#e5484d">★☆☆☆☆</span></div><div class="aa-rx">Ужасное место, не рекомендую. Через дорогу кафе лучше.</div></div><div class="del-ans" id="delAns"><div class="del-ans-h" id="delAnsH">⚠ Жалоба по правилам площадки</div><div class="del-ans-b" id="delAnsB"></div></div></div></div>
     </div>
   </div>
 </section>
@@ -606,45 +636,226 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
             ["gis","Ольга Н.","★★★★☆","Атмосфера супер, порции могли быть больше"],
             ["goo","Денис К.","★★★★★","Виды из окон и кухня на высоте"]];
   var i=0,timer=null,reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  // Собираем одну строку отзыва; animate=true даёт эффект вылета сверху
+  function makeRow(d,animate){
+    var row=document.createElement("div"); row.className=animate?"mrow ins":"mrow";
+    row.innerHTML='<img src="'+PL[d[0]]+'" alt=""><div class="mc"><div class="mn">'+d[1]+'<span class="ms">'+d[2]+'</span></div><div class="mt">'+d[3]+'</div></div>';
+    return row;
+  }
   function add(){
     var d=data[i%data.length]; i++;
-    var row=document.createElement("div"); row.className=reduce?"mrow":"mrow ins";
-    row.innerHTML='<img src="'+PL[d[0]]+'" alt=""><div class="mc"><div class="mn">'+d[1]+'<span class="ms">'+d[2]+'</span></div><div class="mt">'+d[3]+'</div></div>';
+    var row=makeRow(d,!reduce);
     feed.insertBefore(row,feed.firstChild);
     if(!reduce){requestAnimationFrame(function(){requestAnimationFrame(function(){row.classList.remove("ins");});});}
     while(feed.children.length>3){feed.removeChild(feed.lastChild);}
   }
-  function start(){ if(timer)return; add(); if(reduce){add();add();return;} add(); timer=setInterval(add,3400); }
-  if("IntersectionObserver" in window){
-    var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){start();}});},{threshold:.3});
-    io.observe(feed);
-  } else start();
+  // По умолчанию сразу показываем 3 отзыва (без анимации вылета)
+  function prefill(){ feed.innerHTML=""; for(var k=0;k<3;k++){ var d=data[i%data.length]; i++; feed.appendChild(makeRow(d,false)); } }
+  function start(){ if(timer||reduce)return; timer=setInterval(add,3400); } // обновление только при наведении
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  prefill();
+  var card=feed.closest(".dcard")||feed;
+  card.addEventListener("mouseenter",start);
+  card.addEventListener("mouseleave",stop);
+  // Автозапуск: один раз добавить пару новых отзывов
+  card.__play=function(){var n=0;(function once(){if(n++>=2||reduce)return;add();setTimeout(once,950);})();};
+})();
+
+(function(){
+  // Карточка «Мгновенные уведомления»: лента как в «Сбор отзывов», иконки каналов Max/Telegram/Bitrix24
+  var feed=document.getElementById("notifFeed"); if(!feed) return;
+  var IC={max:"https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/max.webp",
+          tg:"https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/telegram.webp",
+          b24:"https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/bitrix24.webp"};
+  // Недельный отчёт (в CRM) и алерты о новых отзывах (в Max/Telegram)
+  var REPORT=["b24","Недельный отчёт в CRM","","+42 отзыва · рейтинг 4,9 ↑"];
+  var reviews=[
+    ["tg","Новый отзыв","★★★★★","Волна Арбатская"],
+    ["max","Новый отзыв","★★★★★","Волна Москва-Сити"],
+    ["tg","Новый отзыв","★★★★☆","Волна на Пресне"],
+    ["max","Новый отзыв","★★★★★","Волна в Сокольниках"],
+    ["tg","Новый отзыв","★★★★★","Волна в Крылатском"]
+  ];
+  var ri=0,timer=null,reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  function nextReview(){var d=reviews[ri%reviews.length];ri++;return d;}
+  function makeRow(d,animate){
+    var row=document.createElement("div"); row.className=animate?"mrow ins":"mrow";
+    if(d[0]==="b24"){ // подробный недельный отчёт в CRM
+      row.className+=" report";
+      row.innerHTML='<img src="'+IC.b24+'" alt=""><div class="mc"><div class="mn">'+d[1]+'</div><div class="mt">'+d[3].replace("↑",'<span class="up-ar">↑</span>')+'</div></div>';
+    }else{ // новый отзыв: оценка + филиал
+      var stars='<span class="ms" style="color:#ffb400">'+d[2]+'</span>';
+      row.innerHTML='<img src="'+IC[d[0]]+'" alt=""><div class="mc"><div class="mn">'+d[1]+stars+'</div><div class="mt">'+d[3]+'</div></div>';
+    }
+    return row;
+  }
+  function add(){ var row=makeRow(nextReview(),!reduce); feed.insertBefore(row,feed.firstChild);
+    if(!reduce){requestAnimationFrame(function(){requestAnimationFrame(function(){row.classList.remove("ins");});});}
+    while(feed.children.length>3){ // держим 3 строки, но недельный отчёт всегда остаётся снизу
+      var rm=null; for(var n=feed.children.length-1;n>=0;n--){ if(!feed.children[n].classList.contains("report")){rm=feed.children[n];break;} }
+      feed.removeChild(rm||feed.lastChild);
+    } }
+  // Снизу — недельный отчёт (отправлен раньше), сверху свежие отзывы
+  function prefill(){ feed.innerHTML=""; feed.appendChild(makeRow(nextReview(),false)); feed.appendChild(makeRow(nextReview(),false)); feed.appendChild(makeRow(REPORT,false)); }
+  function start(){ if(timer||reduce)return; timer=setInterval(add,3400); }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  prefill();
+  var card=feed.closest(".dcard")||feed;
+  card.addEventListener("mouseenter",start);
+  card.addEventListener("mouseleave",stop);
+  // Автозапуск: один раз показать новый отзыв (отчёт остаётся снизу)
+  card.__play=function(){if(!reduce)add();};
 })();
 
 (function(){
   var root=document.getElementById("aa"); if(!root) return;
-  var sw=document.getElementById("aaSw"),ans=document.getElementById("aaAns"),ansH=document.getElementById("aaAnsH"),ansB=document.getElementById("aaAnsB");
+  var rev=document.getElementById("aaRev"),ic=document.getElementById("aaIc");
+  var ans=document.getElementById("aaAns"),ansH=document.getElementById("aaAnsH"),ansB=document.getElementById("aaAnsB");
   var REPLY="Анна, спасибо за тёплый отзыв! Рады, что устрицы и подача впечатлили. Ждём вас снова!";
-  var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches,tms=[],typer=null,started=false;
+  // Логотип площадки берём из уже отрисованного отзыва (чтобы не вставлять data-URI повторно)
+  var srcEl=document.querySelector("#card1 .pl-ic")||document.querySelector(".plat-row img");
+  if(srcEl&&ic) ic.src=srcEl.getAttribute("src");
+  var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches,tms=[],typer=null,running=false;
   function clr(){tms.forEach(clearTimeout);tms=[];if(typer){clearInterval(typer);typer=null;}}
   function T(fn,ms){var t=setTimeout(fn,ms);tms.push(t);return t;}
   function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
   function type(str,cb){var i=0;ansB.innerHTML="";typer=setInterval(function(){i++;if(i>str.length)i=str.length;ansB.innerHTML=esc(str.slice(0,i))+'<span class="gcaret"></span>';if(i>=str.length){clearInterval(typer);typer=null;ansB.textContent=str;cb&&cb();}},28);}
+  // Состояние покоя: отзыв и уже опубликованный ответ (без анимации)
+  function rest(){clr();rev.classList.remove("in");ans.classList.add("show");ansB.textContent=REPLY;ansH.textContent="✓ Опубликовано";}
   function cycle(){
     clr();
-    sw.classList.remove("on"); ans.classList.remove("show"); ansB.innerHTML=""; ansH.textContent="⚙ Ответ ИИ"; ansH.style.color="";
-    if(reduce){sw.classList.add("on");ans.classList.add("show");ansB.textContent=REPLY;ansH.textContent="✓ Опубликовано";T(cycle,5000);return;}
-    T(function(){ sw.classList.add("on");
-      T(function(){ ans.classList.add("show");
-        T(function(){ type(REPLY,function(){ ansH.textContent="✓ Опубликовано"; T(cycle,2400); }); },500);
-      },450);
-    },1000);
+    ans.classList.remove("show"); ansB.innerHTML=""; ansH.textContent="⚙ Ответ ИИ";
+    rev.classList.add("in"); // прячем отзыв, чтобы показать его появление
+    requestAnimationFrame(function(){requestAnimationFrame(function(){ rev.classList.remove("in"); });}); // 1) отзыв появляется
+    T(function(){ ans.classList.add("show");                                                               // 2) окно ответа
+      T(function(){ type(REPLY,function(){ ansH.textContent="✓ Опубликовано"; if(running)T(cycle,2600); }); },500); // 3) генерация -> опубликовано
+    },1050);
   }
-  function start(){if(started)return;started=true;cycle();}
+  rest(); // по умолчанию показываем готовый результат
+  var card=root.closest(".dcard")||root;
+  card.__play=function(){if(reduce)return;running=false;cycle();}; // автозапуск один раз
+  if(!reduce){
+    card.addEventListener("mouseenter",function(){running=true;cycle();}); // сценарий только при наведении
+    card.addEventListener("mouseleave",function(){running=false;rest();});
+  }
+})();
+
+(function(){
+  // Карточка SEO: печать ответа с подсветкой ключевых слов
+  var box=document.getElementById("seoTxt"); if(!box) return;
+  var card=box.closest(".dcard");
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+  // Части ответа: k:true — ключевое слово (выделяется)
+  var PARTS=[
+    {t:"Спасибо за отзыв о ",k:false},
+    {t:"ресторане морепродуктов на Арбате",k:true},
+    {t:"! Ждём снова за ",k:false},
+    {t:"свежими устрицами в Москве",k:true},
+    {t:".",k:false}
+  ];
+  function htmlUpto(pi,ci){
+    var h="";
+    for(var j=0;j<pi;j++){var p=PARTS[j];h+=p.k?'<em>'+esc(p.t)+'</em>':esc(p.t);}
+    var cur=PARTS[pi];
+    if(cur){var sub=esc(cur.t.slice(0,ci));h+=cur.k?'<em>'+sub+'</em>':sub;}
+    return h;
+  }
+  var FULL=htmlUpto(PARTS.length,0);
+  var bars=card.querySelector(".sv-bars"),svN=document.getElementById("svN"),svD=document.getElementById("svD");
+  var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches,typer=null,tms=[],running=false,cntTimer=null;
+  function clr(){if(typer){clearInterval(typer);typer=null;}tms.forEach(clearTimeout);tms=[];if(cntTimer){clearInterval(cntTimer);cntTimer=null;}}
+  function countUp(from,to,dur){if(cntTimer)clearInterval(cntTimer);var steps=Math.max(1,Math.round(dur/40)),k=0;cntTimer=setInterval(function(){k++;var p=Math.min(1,k/steps);if(svN)svN.textContent=Math.round(from+(to-from)*p);if(p>=1){clearInterval(cntTimer);cntTimer=null;}},40);}
+  // 24, столбики свёрнуты, % скрыт — пока печатается ответ
+  function visitStart(){if(cntTimer){clearInterval(cntTimer);cntTimer=null;}if(svN)svN.textContent="24";if(svD)svD.style.opacity="0";if(bars)bars.classList.add("low");}
+  // ответ допечатан: 24->108, показываем +27%, столбики растут
+  function visitGrow(){if(bars)bars.classList.remove("low");if(svD)svD.style.opacity="1";countUp(24,108,1100);}
+  // итог (покой)
+  function visitFinal(){if(cntTimer){clearInterval(cntTimer);cntTimer=null;}if(svN)svN.textContent="108";if(svD)svD.style.opacity="1";if(bars)bars.classList.remove("low");}
+  function rest(){clr();box.innerHTML=FULL;visitFinal();}
+  function type(){
+    clr();var pi=0,ci=0;box.innerHTML='<span class="gcaret"></span>';
+    visitStart();
+    typer=setInterval(function(){
+      ci++;
+      if(PARTS[pi]&&ci>PARTS[pi].t.length){pi++;ci=0;}
+      if(pi>=PARTS.length){clearInterval(typer);typer=null;box.innerHTML=FULL;
+        visitGrow();
+        if(running)tms.push(setTimeout(type,2800));return;}
+      box.innerHTML=htmlUpto(pi,ci)+'<span class="gcaret"></span>';
+    },26);
+  }
+  rest();
+  card.__play=function(){if(reduce)return;running=false;type();}; // автозапуск один раз
+  if(!reduce){
+    card.addEventListener("mouseenter",function(){running=true;type();});
+    card.addEventListener("mouseleave",function(){running=false;rest();});
+  }
+})();
+
+(function(){
+  // Карточка «Удаление негатива»: отзыв -> жалоба по правилам -> удалён и исчезает
+  var root=document.getElementById("del"); if(!root) return;
+  var rev=document.getElementById("delRev"),ic=document.getElementById("delIc");
+  var ans=document.getElementById("delAns"),ansH=document.getElementById("delAnsH"),ansB=document.getElementById("delAnsB");
+  var COMPLAINT="Отзыв нарушает правила площадки: скрытая реклама конкурента. Направили жалобу на удаление.";
+  var srcEl=document.querySelector(".plat-row img"); if(srcEl&&ic) ic.src=srcEl.getAttribute("src");
+  var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches,tms=[],typer=null,running=false;
+  function clr(){tms.forEach(clearTimeout);tms=[];if(typer){clearInterval(typer);typer=null;}}
+  function T(fn,ms){var t=setTimeout(fn,ms);tms.push(t);return t;}
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+  function type(str,cb){var i=0;ansB.innerHTML="";typer=setInterval(function(){i++;if(i>str.length)i=str.length;ansB.innerHTML=esc(str.slice(0,i))+'<span class="gcaret"></span>';if(i>=str.length){clearInterval(typer);typer=null;ansB.textContent=str;cb&&cb();}},22);}
+  // Покой: показываем итог — жалоба отправлена, отзыв удалён
+  function rest(){clr();rev.classList.remove("in");rev.classList.add("removed");ans.classList.add("show","done");ansB.textContent=COMPLAINT;ansH.textContent="✓ Отзыв удалён";}
+  function cycle(){
+    clr();
+    rev.classList.remove("removed"); ans.classList.remove("show","done"); ansB.innerHTML=""; ansH.textContent="⚠ Жалоба по правилам площадки";
+    rev.classList.add("in"); // 1) плохой отзыв появляется
+    requestAnimationFrame(function(){requestAnimationFrame(function(){ rev.classList.remove("in"); });});
+    T(function(){ ans.classList.add("show");                 // 2) пишется жалоба
+      T(function(){ type(COMPLAINT,function(){
+        ansH.textContent="✓ Отзыв удалён"; ans.classList.add("done");  // 3) удалён
+        T(function(){ rev.classList.add("removed"); if(running)T(cycle,2800); },600); // отзыв исчезает
+      }); },550);
+    },1050);
+  }
+  rest();
+  var card=root.closest(".dcard")||root;
+  card.__play=function(){if(reduce)return;running=false;cycle();}; // автозапуск один раз
+  if(!reduce){
+    card.addEventListener("mouseenter",function(){running=true;cycle();});
+    card.addEventListener("mouseleave",function(){running=false;rest();});
+  }
+})();
+
+(function(){
+  // Карточка «Суммаризация»: рост полосок по классу (hover + автозапуск)
+  var tone=document.querySelector(".sum-tone"); if(!tone) return;
+  var card=tone.closest(".dcard"); var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  function play(){ if(reduce)return; card.classList.remove("sumplay"); void card.offsetWidth; card.classList.add("sumplay"); }
+  // автозапуск: один проход, затем снять класс (если не наводят мышкой)
+  card.__play=function(){ play(); setTimeout(function(){ if(!card.matches(":hover"))card.classList.remove("sumplay"); },3300); };
+  if(!reduce){
+    card.addEventListener("mouseenter",play);
+    card.addEventListener("mouseleave",function(){card.classList.remove("sumplay");});
+  }
+})();
+
+(function(){
+  // Последовательный автозапуск анимаций по 1 разу при появлении секции
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  var sec=document.querySelector(".diff"); if(!sec)return;
+  var cards=[].slice.call(document.querySelectorAll(".diff .dcard"));
+  var done=false,io=null;
+  function playAll(){ if(done)return; done=true; if(io)io.disconnect(); cards.forEach(function(c,i){ setTimeout(function(){ if(c.__play)c.__play(); }, i*1500); }); }
+  // Запуск, когда секция реально попадает в зону видимости
+  function checkVisible(){ var r=sec.getBoundingClientRect(); if(r.top<innerHeight*0.85&&r.bottom>0) playAll(); }
   if("IntersectionObserver" in window){
-    var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting)start();});},{threshold:.3});
-    io.observe(root);
-  } else start();
+    io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting)playAll();});},{threshold:.2});
+    io.observe(sec);
+  }
+  window.addEventListener("load",function(){setTimeout(checkVisible,300);});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(checkVisible,120);});
+  setTimeout(checkVisible,600);
 })();
 
 (function(){
