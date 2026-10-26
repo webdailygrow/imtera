@@ -1,0 +1,48 @@
+<div class="page-head">
+  <div><div class="page-title">Настройка формы</div>
+  <div class="page-sub">Форма обратной связи и перехват негатива</div></div>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">
+  <span class="chip" style="background:var(--brand);color:#fff;border-color:var(--brand)">Точно-сочно Высоцкого</span>
+  <span class="chip">Точно-сочно Ясная</span><span class="chip">Точно-сочно 8 марта</span>
+  <span class="chip">Навертели 8 марта</span><span class="chip">Навертели Высоцкого</span>
+  <span class="chip">Дивс</span><span class="chip">Столовая Ремарк</span><span class="chip" style="color:var(--brand)">+</span>
+</div>
+<div class="grid cols2" style="align-items:start;grid-template-columns:1fr 360px">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <b>Точно-сочно Высоцкого</b>
+      <div class="row" style="gap:8px"><input type="text" value="https://app.daily-grow.com/r/9e2895b" style="width:230px"><button class="btn">Удалить форму</button></div>
+    </div>
+    <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Тип формы</label><select><option>Только оценка</option><option>Оценка + отзыв</option></select></div>
+      <div class="field" style="flex:1"><label>Показывать отзывы</label><select><option>Все</option><option>Только 5★</option></select></div></div>
+    <div class="frow"><div class="lbl"><b>Оценка для публикации</b><span>С какой оценки отзыв уходит на карты</span></div><span class="stars" style="font-size:18px">★★★★★</span></div>
+    <div class="frow"><div class="lbl"><b>Порог перехвата негатива</b><span>Оценки ниже уходят в чат, а не на карты</span></div><span class="stars" style="font-size:18px">★★★★<span class="e">★</span></span></div>
+    <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Индекс Яндекс.Бизнес</label><input type="text" value="83858788631"></div>
+      <div class="field" style="flex:1"><label>Индекс виджета 2GIS</label><input type="text" value="70000001083970316"></div></div>
+    <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Отзывы Google</label><button class="btn btn-out" style="width:100%">Продолжить</button></div>
+      <div class="field" style="flex:1"><label>ПроДокторов</label><button class="btn" style="width:100%">Подключить</button></div></div>
+    <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Telegram</label><input type="text" value="—"></div>
+      <div class="field" style="flex:1"><label>Email</label><input type="text" value="tochnosochno@mail.ru"></div></div>
+    <div class="card-title" style="margin:8px 0 10px">Мессенджеры для перехвата</div>
+    <div class="row" style="gap:8px;margin-bottom:10px"><input type="text" value="Макс" style="width:120px"><input type="text" value="https://max.ru/join/9ChLv7lUU"><button class="btn">Удалить</button></div>
+    <button class="btn btn-out">+ Добавить мессенджер</button>
+  </div>
+
+  <div class="card" style="position:sticky;top:64px">
+    <div class="tabs" style="margin-bottom:14px"><button class="tab">Оценка</button><button class="tab on">Отзыв</button><button class="tab">Агрегаторы</button><button class="tab">Благодарность</button></div>
+    <div style="border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center">
+      <div style="font-size:12px;color:var(--ink3)">★ 5 Точно Сочно</div>
+      <div style="width:90px;height:90px;border-radius:12px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;margin:12px auto;font-weight:800;font-style:italic">Точно<br>Сочно</div>
+      <div style="font-size:12px;color:var(--ink3);margin-bottom:14px">Екатеринбург, улица Владимира Высоцкого</div>
+      <div style="font-size:17px;font-weight:700;margin-bottom:10px">Оставьте отзыв о нашей работе</div>
+      <div style="font-size:30px;color:var(--gold);letter-spacing:4px;margin-bottom:14px">★<span style="color:#dfe3ec">★★★★</span></div>
+      <input type="text" placeholder="Текст отзыва" style="margin-bottom:8px">
+      <input type="text" placeholder="Имя" style="margin-bottom:8px">
+      <input type="text" placeholder="Телефон / Email" style="margin-bottom:12px">
+      <button class="btn btn-pri btn-lg" style="width:100%;justify-content:center;background:var(--gold);border-color:var(--gold);color:#111">Отправить</button>
+      <label style="display:flex;align-items:center;gap:6px;justify-content:center;font-size:11px;color:var(--ink3);margin-top:10px"><input type="checkbox" checked style="width:auto"> С Политикой конфиденциальности согласен</label>
+      <div style="font-size:11px;color:var(--ink4);margin-top:10px">Сервис предоставлен DailyGrow</div>
+    </div>
+  </div>
+</div>

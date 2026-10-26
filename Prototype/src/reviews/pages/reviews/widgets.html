@@ -1,0 +1,37 @@
+<div class="page-head">
+  <div><div class="page-title">Виджеты отзывов</div>
+  <div class="page-sub">Виджет с отзывами на сайт клиента. Один код — обновляется автоматически.</div></div>
+</div>
+<div style="display:flex;gap:8px;margin-bottom:18px"><span class="chip" style="background:var(--brand);color:#fff;border-color:var(--brand)">Новый виджет</span><span class="chip" style="color:var(--brand)">+</span><span class="spacer"></span><button class="btn">Удалить виджет</button></div>
+
+<div class="card" style="margin-bottom:16px">
+  <label style="display:block;font-size:12.5px;color:var(--ink3);margin-bottom:6px;font-weight:600">Код виджета</label>
+  <div class="row" style="gap:8px"><input type="text" readonly value='<script src="https://cdn.daily-grow.com/r/review-widget.js" data-widget="w-9e28"></script>'><button class="btn" id="w-copy">Копировать</button></div>
+</div>
+
+<div class="grid cols4" style="align-items:start;margin-bottom:16px">
+  <div class="card"><div class="card-title">Внешний вид</div><div id="w-look"></div></div>
+  <div class="card"><div class="card-title">Площадки</div><div id="w-plats"></div></div>
+  <div class="card"><div class="card-title">Параметры</div>
+    <div class="field"><label>Тип виджета</label><select><option>Плитка</option><option>Карусель</option><option>Список</option></select></div>
+    <div class="field"><label>Показывать виджет</label><select><option>Везде</option><option>Только на главной</option></select></div>
+    <div class="field"><label>Фильтр оценки</label><select><option>только 5 звёзд</option><option>4 и выше</option><option>Все</option></select></div>
+    <div class="field"><label>Сортировка</label><select><option>Сначала новые</option><option>Высокий рейтинг</option></select></div>
+  </div>
+  <div class="card"><div class="card-title">Оформление</div>
+    <div class="field"><label>Язык</label><select><option>Русский</option><option>English</option></select></div>
+    <div class="field"><label>Шрифт</label><select><option>Mulish</option><option>Inter</option></select></div>
+    <div class="row" style="gap:10px"><div class="field" style="flex:1"><label>Цвет контура</label><input type="text" value="#FBBC04"></div>
+      <div class="field" style="flex:1"><label>Фон</label><input type="text" value="#F6F8FA"></div></div>
+    <div class="field"><label>Ширина виджета</label><input type="text" value="1200px"></div>
+  </div>
+</div>
+<button class="btn btn-pri" style="margin-bottom:22px">Сохранить</button>
+
+<div class="card">
+  <div class="card-title" style="font-size:22px">Отзывы клиентов</div>
+  <div class="row" style="gap:10px;margin:8px 0 16px"><span class="chip"><span style="width:16px;height:16px;border-radius:4px;background:#e5484d;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">Я</span> 520 отзывов</span>
+    <span class="chip"><span style="width:16px;height:16px;border-radius:4px;background:#39b54a;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">2</span> 554 отзыва</span>
+    <span class="spacer"></span><button class="btn">Оставить отзыв</button></div>
+  <div class="grid cols3" id="w-preview"></div>
+</div>

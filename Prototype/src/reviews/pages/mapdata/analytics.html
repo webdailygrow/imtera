@@ -1,0 +1,28 @@
+<div class="page-head">
+  <div><div class="page-title">Аналитика</div>
+  <div class="page-sub">Сводная аналитика и трафик по всем филиалам на Яндекс, 2ГИС и Google</div></div>
+</div>
+<div class="filter-bar">
+  <button class="date-btn active">Все площадки</button>
+  <button class="date-btn">Яндекс</button>
+  <button class="date-btn">2ГИС</button>
+  <button class="date-btn">Google</button>
+  <span class="spacer"></span>
+  <div class="pill">Все филиалы (11) <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+  <button class="btn btn-out">Экспорт в Excel</button>
+</div>
+<div class="grid cols4" style="margin-bottom:16px" id="an-stats"></div>
+<div class="card" style="margin-bottom:16px">
+  <div class="card-title-row"><div class="card-title">Трафик сети</div>
+    <div class="row" style="gap:4px"><button class="date-btn">7 дн.</button><button class="date-btn active">30 дн.</button><button class="date-btn">90 дн.</button></div>
+  </div>
+  <div class="grid cols4" id="an-traffic" style="margin-bottom:14px"></div>
+  <svg viewBox="0 0 800 160" preserveAspectRatio="none" style="width:100%;height:160px">
+    <polyline fill="rgba(229,72,77,.08)" stroke="none" points="0,160 0,70 60,80 120,95 180,88 240,120 300,100 360,60 420,78 480,45 540,70 600,40 660,66 720,52 800,74 800,160"/>
+    <polyline fill="none" stroke="#e5484d" stroke-width="2" points="0,70 60,80 120,95 180,88 240,120 300,100 360,60 420,78 480,45 540,70 600,40 660,66 720,52 800,74"/>
+  </svg>
+</div>
+<div class="card">
+  <div class="card-title-row"><div class="card-title">Филиалы</div><span class="badge off">11 филиалов</span></div>
+  <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Адрес</th><th>Данные</th><th>Рейтинг</th><th>Просмотры</th><th>Маршруты</th><th>Звонки</th><th>Сайт</th><th>Верификация</th></tr></thead><tbody id="an-rows"></tbody></table></div>
+</div>
