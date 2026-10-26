@@ -1,0 +1,72 @@
+<!-- ================================================================
+     DailyGrow — Демо-виджет отзывов
+     Файл: reviews-widget.html  →  вкладка HTML в Flexbe
+     ================================================================ -->
+
+
+<!-- Модалка: полный текст отзыва / фото + отзыв -->
+<div class="rw-modal" id="rw-modal">
+  <div class="rw-modal-box">
+    <button class="rw-modal-close" id="rw-modal-close" aria-label="Закрыть">&#215;</button>
+    <div id="rw-modal-body"></div>
+  </div>
+</div>
+
+<!-- Шрифты -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- SVG-градиент для полузвёзд (скрытый) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="hg">
+      <stop offset="50%" stop-color="#c8a96e"/>
+      <stop offset="50%" stop-color="#e6e2db"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- Лайтбокс -->
+<div class="lb" id="lb">
+  <button class="lb-x" id="lb-close">&#215;</button>
+  <img id="lb-img" src="" alt="">
+</div>
+
+
+
+
+<div class="page">
+  <div class="hdr">
+    <div class="logo-row">
+      <div class="logo-sq"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+      <span class="logo-nm">DailyGrow</span>
+    </div>
+    <h1>Виджет отзывов,<br>которому <em>доверяют</em></h1>
+    <p>Реальные отзывы с Яндекс Карт с фото клиентов — 5 форматов на выбор</p>
+  </div>
+
+  <!-- VIEW TABS -->
+  <div class="vtabs" id="vtabs">
+    <button class="vtab active" data-view="grid">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Сетка
+    </button>
+    <button class="vtab" data-view="list">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Список
+    </button>
+    <button class="vtab" data-view="carousel">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 21 12 15 6"/><polyline points="9 18 3 12 9 6"/></svg>Карусель
+    </button>
+<button class="vtab" data-view="fab">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Виджет-кнопка
+    </button>
+    <button class="vtab" data-view="negative">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Перехват негатива
+    </button>
+    <button class="vtab" data-view="collect">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Сбор отзывов
+    </button>
+  </div>
+
+  <div class="shell" id="shell"></div>
+
+</div>

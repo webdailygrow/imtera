@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DailyGrow — Виджет отзывов · ЛК</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f7; --panel:#fff; --panel2:#f6f8fc; --line:#e6eaf2; --line2:#eef1f7;
+  --ink:#1b2440; --ink2:#5b647e; --ink3:#9aa3b8;
+  --brand:#3b6ef5; --brand-weak:#eaf0ff; --gold:#f6b01e; --ok:#19a974; --warn:#e8833a; --bad:#e5484d;
+  --nav:#141a2e;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Manrope,system-ui,sans-serif}
+a{color:inherit}
+.app{display:flex;min-height:100vh}
+
+/* ---- Sidebar ЛК ---- */
+.side{width:230px;flex:0 0 230px;background:var(--nav);color:#c7cde0;display:flex;flex-direction:column;padding:16px 12px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 18px;font-weight:800;color:#fff;font-size:16px}
+.brand .mk{width:28px;height:28px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center}
+.brand .mk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.4}
+.navsec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#687191;padding:14px 10px 6px}
+.navi{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:#c7cde0;cursor:pointer;font-weight:600;font-size:13.5px}
+.navi svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;opacity:.85}
+.navi:hover{background:#1e2744;color:#fff}
+.navi.on{background:var(--brand);color:#fff}
+.side .foot{margin-top:auto;font-size:12px;color:#8089a3}
+.side .acct{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-top:1px solid #243052;color:#aeb5cc;font-size:12.5px}
+.side .acct .av{width:30px;height:30px;border-radius:50%;background:#2a365c;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+
+/* ---- Main ---- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:16px 28px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;margin:0;font-weight:800}
+.top .pill{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--ink2);font-weight:600}
+.top .pill b{color:var(--ink)}
+.free{background:#fff7e9;border:1px solid #f3dca6;color:#9a6a12;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700}
+
+.tabs{display:flex;gap:4px;padding:0 28px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tab{padding:13px 16px;border:0;background:none;cursor:pointer;font:inherit;font-weight:700;color:var(--ink3);border-bottom:2.5px solid transparent;font-size:13.5px}
+.tab:hover{color:var(--ink2)}
+.tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+
+.wrap{padding:24px 28px 60px;max-width:1120px;width:100%}
+.page{display:none}
+.page.on{display:block}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:18px}
+.card h3{margin:0 0 4px;font-size:15px}
+.card .desc{color:var(--ink3);font-size:12.5px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}.side{display:none}}
+
+/* form rows */
+.frow{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line2)}
+.frow:last-child{border-bottom:0}
+.frow .lbl{flex:1}
+.frow .lbl b{display:block;font-size:13.5px}
+.frow .lbl span{color:var(--ink3);font-size:12px}
+select,input[type=text],input[type=number]{font:inherit;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--ink)}
+input[type=text],input[type=number]{min-width:160px}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 13px;border-radius:7px;cursor:pointer;font:inherit;font-weight:700;color:var(--ink2);font-size:12.5px}
+.seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(20,30,60,.12)}
+.sw{width:42px;height:24px;border-radius:999px;background:#d3d9e6;position:relative;cursor:pointer;flex:0 0 auto;transition:.15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.15s}
+.sw.on{background:var(--brand)}.sw.on::after{left:20px}
+.sw.lock{opacity:.7;cursor:not-allowed}
+.lockhint{font-size:11.5px;color:#9a6a12;background:#fff7e9;border:1px solid #f3dca6;border-radius:7px;padding:2px 8px;margin-left:8px}
+.src{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.src .ic{width:30px;height:30px;border-radius:8px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.src .m{flex:1}.src .m b{display:block}.src .m span{color:var(--ink3);font-size:12px}
+.badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px}
+.badge.ok{background:#e6f6ef;color:var(--ok)}
+.badge.off{background:var(--panel2);color:var(--ink3);border:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 15px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:hover{background:#2d5be0;color:#fff}
+.code{background:#0f1628;color:#cdd6f0;border-radius:12px;padding:14px 16px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+.urlprev{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink2);background:var(--panel2);border:1px dashed var(--line);border-radius:9px;padding:9px 11px;word-break:break-all}
+.savebar{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(238,241,247,0),var(--bg) 40%);padding:14px 0 4px;display:flex;gap:10px;justify-content:flex-end}
+
+/* ---- competitor analysis ---- */
+.ctable{width:100%;border-collapse:collapse;font-size:13px}
+.ctable th,.ctable td{padding:11px 12px;border-bottom:1px solid var(--line2);text-align:right}
+.ctable th:first-child,.ctable td:first-child{text-align:left}
+.ctable th{color:var(--ink3);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.ctable tr.me{background:var(--brand-weak)}
+.ctable tr.me td{font-weight:800}
+.co{display:flex;align-items:center;gap:9px}
+.co .dot{width:9px;height:9px;border-radius:50%}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;border-radius:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:4px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .v{font-size:22px;font-weight:800}.kpi .l{color:var(--ink3);font-size:12px;margin-top:2px}
+.kpi .d{font-size:12px;font-weight:700;margin-top:4px}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600}
+.chip.good{background:#e6f6ef;border-color:#bfe6d4;color:#148a5e}
+.chip.weak{background:#fdeceb;border-color:#f6c9c7;color:#c23b3f}
+.insight{display:flex;gap:12px;background:linear-gradient(135deg,#eef3ff,#f3eeff);border:1px solid #dfe6ff;border-radius:14px;padding:16px 18px}
+.insight .ai{width:34px;height:34px;flex:0 0 auto;border-radius:9px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.demo{font-size:11.5px;color:var(--ink3);margin-top:10px}
+
+/* ---- preview area ---- */
+.pvbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.pvstage{background:#f3f5f9;border:1px solid var(--line);border-radius:16px;padding:26px}
+
+/* widget: section header (medmelis-style) */
+.w-eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9aa6c2;font-weight:700;margin-bottom:6px}
+.w-h2{font-size:28px;font-weight:800;color:#2a3350;margin:0 0 18px}
+.w-card{background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(28,40,80,.08);padding:26px 26px 20px;position:relative;overflow:hidden}
+.w-card::before{content:"";position:absolute;top:0;left:26px;width:90px;height:3px;background:var(--brand);border-radius:0 0 3px 3px}
+.w-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:6px 0 20px}
+.w-score .big{display:flex;align-items:center;gap:14px}
+.w-score .num{font-size:40px;font-weight:800;line-height:1;color:#222a44}
+.w-stars{color:var(--gold);font-size:26px;letter-spacing:3px}
+.w-score .based{color:#9aa3b8;font-size:13px;margin-top:8px}
+.w-plats{display:flex;align-items:center;gap:12px}
+.w-award{width:64px;height:72px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:8px;color:#9aa3b8;padding:5px}
+.w-award .pin{font-size:20px}
+.w-plat{min-width:120px;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.w-plat .r{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:800}
+.w-plat .r .st{color:var(--gold);font-size:14px}
+.w-plat .r .ic{width:24px;height:24px;border-radius:7px;color:#fff;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.w-plat .n{color:#9aa3b8;font-size:12.5px;margin-top:3px}
+/* photo strip */
+.w-photos{display:flex;gap:12px;overflow:hidden;margin-bottom:20px}
+.w-photos .ph{flex:0 0 160px;height:118px;border-radius:14px;background:#dfe4ee center/cover no-repeat;position:relative}
+.w-photos .ph.more::after{content:attr(data-more);position:absolute;inset:0;background:rgba(20,30,60,.45);color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;border-radius:14px}
+/* review cards carousel */
+.w-rail{position:relative}
+.w-cards{display:flex;gap:16px;overflow-x:auto;padding-bottom:6px;scroll-behavior:smooth}
+.w-rev{flex:0 0 280px;max-width:280px;border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff}
+.w-rev .h{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.w-rev .av{width:42px;height:42px;border-radius:50%;background:#eef1f7 center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;color:#8a93a8;font-size:18px}
+.w-rev .nm{font-weight:700;font-size:14px}
+.w-rev .rs{color:var(--gold);font-size:15px;letter-spacing:1px;margin:2px 0}
+.w-rev .dt{display:flex;align-items:center;gap:6px;color:#9aa3b8;font-size:12px}
+.w-rev .dt a{color:#e5484d;text-decoration:underline;text-underline-offset:2px}
+.w-rev .dt .ic{width:15px;height:15px;border-radius:4px;color:#fff;font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.w-rev .txt{font-size:13.5px;color:#39415c;margin-top:10px;max-height:118px;overflow:hidden}
+.w-rev .more{color:var(--brand);font-size:13px;font-weight:600;margin-top:8px;cursor:pointer}
+/* custom scrollbar look */
+.w-scroll{height:8px;border-radius:6px;background:#e6eaf2;margin:16px 0 4px;position:relative}
+.w-scroll i{position:absolute;top:0;height:100%;background:#c3ccdd;border-radius:6px;left:0;width:18%}
+.w-foot{display:flex;justify-content:flex-end;margin-top:12px}
+.w-leave{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer}
+.w-leave:hover{border-color:var(--brand);color:var(--brand)}
+.w-brand{font-size:11.5px;color:#9aa3b8;margin-top:12px}
+.w-brand a{color:var(--brand);font-weight:700;text-decoration:none}
+
+/* list view + pagination */
+.w-list{display:flex;flex-direction:column;gap:14px}
+.w-li{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff}
+.w-li .h{display:flex;align-items:center;gap:12px}
+.w-li .av{width:40px;height:40px;border-radius:50%;background:#eef1f7 center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;color:#8a93a8}
+.w-li .nm{font-weight:700}
+.w-li .rs{color:var(--gold);letter-spacing:1px}
+.w-li .dt{margin-left:auto;color:#9aa3b8;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.w-li .dt .ic{width:15px;height:15px;border-radius:4px;color:#fff;font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.w-li .txt{font-size:13.5px;color:#39415c;margin-top:10px}
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:20px}
+.pager button{min-width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:9px;cursor:pointer;font:inherit;font-weight:700;color:var(--ink2)}
+.pager button:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}
+.pager button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pager button:disabled{opacity:.4;cursor:default}
+/* grid view */
+.w-gridv{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:720px){.w-gridv{grid-template-columns:1fr}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ЛК sidebar -->
+  <aside class="side">
+    <div class="brand"><span class="mk"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>DailyGrow</div>
+    <div class="navsec">Отзывы</div>
+    <div class="navi"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>Лента отзылов</div>
+    <div class="navi"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Виджет на сайт</div>
+    <div class="navi on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6h.01A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v.01c.2.6.74 1.02 1.4 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Настройки и аналитика</div>
+    <div class="navsec">Платформа</div>
+    <div class="navi"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>Статистика</div>
+    <div class="navi"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Рассылки</div>
+    <div class="acct"><span class="av">М</span><div>Учебный центр Мелис<br><span style="color:#8089a3">medmelis.ru</span></div></div>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <h1>Виджет отзывов</h1>
+      <span class="free">Бесплатный тариф</span>
+      <span class="pill">Рейтинг <b>5.0</b> · <b>324</b> отзыва</span>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="set">Настройки виджета</button>
+      <button class="tab" data-tab="comp">Анализ конкурентов</button>
+      <button class="tab" data-tab="prev">Превью</button>
+    </div>
+
+    <div class="wrap">
+      <!-- ============ НАСТРОЙКИ ============ -->
+      <div class="page on" id="p-set">
+        <div class="grid2">
+          <div>
+            <div class="card">
+              <h3>Источники отзывов</h3>
+              <div class="desc">Откуда виджет собирает отзывы. На бесплатном тарифе — до 2 площадок.</div>
+              <div class="src"><span class="ic" style="background:#e5484d">Я</span><div class="m"><b>Яндекс Карты</b><span>292 отзыва · рейтинг 5.0</span></div><span class="badge ok">Подключено</span></div>
+              <div class="src"><span class="ic" style="background:#4285f4">G</span><div class="m"><b>Google</b><span>32 отзыва · рейтинг 5.0</span></div><span class="badge ok">Подключено</span></div>
+              <div class="src"><span class="ic" style="background:#39b54a">2</span><div class="m"><b>2ГИС</b><span>не подключено</span></div><span class="badge off">+ Добавить</span></div>
+              <button class="btn" style="margin-top:6px">+ Добавить площадку</button>
+            </div>
+
+            <div class="card">
+              <h3>Какие отзывы показывать</h3>
+              <div class="desc">Фильтры применяются ко всем форматам виджета.</div>
+              <div class="frow"><div class="lbl"><b>Минимальный рейтинг</b><span>Отзывы ниже порога не показываются на сайте</span></div>
+                <select><option>5 звёзд</option><option selected>4 и выше</option><option>3 и выше</option><option>Все</option></select></div>
+              <div class="frow"><div class="lbl"><b>Сколько отзывов показывать</b><span>В карусели и списке</span></div>
+                <select><option>10</option><option selected>20</option><option>50</option><option>Все</option></select></div>
+              <div class="frow"><div class="lbl"><b>Сортировка</b></div>
+                <select><option selected>Сначала новые</option><option>Сначала с высоким рейтингом</option><option>Сначала с фото</option></select></div>
+              <div class="frow"><div class="lbl"><b>Только отзывы с фото</b></div><div class="sw"></div></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <h3>Оформление</h3>
+              <div class="frow"><div class="lbl"><b>Формат по умолчанию</b></div>
+                <div class="seg"><button class="on">Карусель</button><button>Список</button><button>Сетка</button><button>Кнопка</button></div></div>
+              <div class="frow"><div class="lbl"><b>Тема</b></div>
+                <div class="seg"><button class="on">Светлая</button><button>Тёмная</button></div></div>
+              <div class="frow"><div class="lbl"><b>Акцентный цвет</b></div><input type="text" value="#3b6ef5" style="min-width:110px"></div>
+              <div class="frow"><div class="lbl"><b>Бейдж «Хорошее место»</b><span>Награда площадки на виджете</span></div><div class="sw on"></div></div>
+              <div class="frow"><div class="lbl"><b>Показывать фото клиентов</b></div><div class="sw on"></div></div>
+              <div class="frow"><div class="lbl"><b>Логотип DailyGrow + ссылка</b><span>Бэклинк с UTM — источник входящих регистраций</span></div>
+                <div class="sw on lock"></div><span class="lockhint">🔒 отключается на платном</span></div>
+            </div>
+
+            <div class="card">
+              <h3>Сбор отзывов и перехват негатива</h3>
+              <div class="frow"><div class="lbl"><b>Форма сбора отзывов</b><span>Кнопка «Оставить отзыв» и QR-код</span></div><div class="sw on"></div></div>
+              <div class="frow"><div class="lbl"><b>Перехват негатива</b><span>Оценки ниже порога идут не на карты, а в чат</span></div><div class="sw on"></div></div>
+              <div class="frow"><div class="lbl"><b>Порог негатива</b></div><select><option>меньше 3</option><option selected>меньше 4</option><option>меньше 5</option></select></div>
+              <div class="frow"><div class="lbl"><b>Уведомления о негативе</b></div><input type="text" value="Telegram: @melis_admin"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>UTM / referral и код для вставки</h3>
+          <div class="desc">Бэклинк и форма отзыва несут метку источника — это даёт SEO-ссылку и атрибуцию входящих регистраций.</div>
+          <div class="grid2" style="align-items:start">
+            <div>
+              <div class="frow"><div class="lbl"><b>ID виджета</b></div><input id="s-wid" type="text" value="w-melis" readonly></div>
+              <div class="frow"><div class="lbl"><b>Домен сайта</b><span>Куда встроен виджет</span></div><input id="s-host" type="text" value="medmelis.ru"></div>
+              <div style="margin-top:12px;font-size:12px;color:var(--ink3);margin-bottom:6px">Бэклинк, который получит сайт клиента:</div>
+              <div class="urlprev" id="s-url"></div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--ink3);margin-bottom:6px">Вставьте одну строку в HTML сайта:</div>
+              <div class="code" id="s-code"></div>
+              <button class="btn" style="margin-top:10px" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('s-code').textContent)">Скопировать код</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="savebar"><button class="btn">Отменить</button><button class="btn pri">Сохранить</button></div>
+      </div>
+
+      <!-- ============ АНАЛИЗ КОНКУРЕНТОВ ============ -->
+      <div class="page" id="p-comp">
+        <div class="card">
+          <h3>Ваша позиция по рынку</h3>
+          <div class="desc">Сравнение с ближайшими конкурентами в нише по открытым данным площадок.</div>
+          <div class="kpis">
+            <div class="kpi"><div class="v">#1</div><div class="l">Место по рейтингу</div><div class="d up">из 4 в сравнении</div></div>
+            <div class="kpi"><div class="v">5.0</div><div class="l">Ваш рейтинг</div><div class="d up">▲ +0.1 за квартал</div></div>
+            <div class="kpi"><div class="v">324</div><div class="l">Всего отзывов</div><div class="d up">▲ 18 за месяц</div></div>
+            <div class="kpi"><div class="v">#3</div><div class="l">По новым отзывам/мес</div><div class="d down">▼ отстаём в сборе</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Сравнение конкурентов</h3>
+          <table class="ctable">
+            <thead><tr><th>Компания</th><th>Рейтинг</th><th></th><th>Отзывов</th><th>Новых/мес</th><th>Доля ответов</th><th>Ср. ответ</th></tr></thead>
+            <tbody>
+              <tr class="me"><td><div class="co"><span class="dot" style="background:#3b6ef5"></span>Учебный центр Мелис <span style="font-weight:600;color:#3b6ef5">(вы)</span></div></td><td>5.0</td><td><div class="bar"><i style="width:100%;background:#3b6ef5"></i></div></td><td>324</td><td>18</td><td>96%</td><td>2 ч</td></tr>
+              <tr><td><div class="co"><span class="dot" style="background:#9aa3b8"></span>Конкурент А</div></td><td>4.8</td><td><div class="bar"><i style="width:96%;background:#9aa3b8"></i></div></td><td>512</td><td>41</td><td>78%</td><td>6 ч</td></tr>
+              <tr><td><div class="co"><span class="dot" style="background:#9aa3b8"></span>Конкурент Б</div></td><td>4.6</td><td><div class="bar"><i style="width:92%;background:#9aa3b8"></i></div></td><td>205</td><td>12</td><td>54%</td><td>1 дн</td></tr>
+              <tr><td><div class="co"><span class="dot" style="background:#9aa3b8"></span>Конкурент В</div></td><td>4.3</td><td><div class="bar"><i style="width:86%;background:#9aa3b8"></i></div></td><td>389</td><td>27</td><td>40%</td><td>2 дн</td></tr>
+            </tbody>
+          </table>
+          <div class="demo">Демо-данные. На проде подтягиваются из подключённых площадок (Яндекс/2ГИС/Google) по выбранным конкурентам.</div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <h3>Что хвалят у вас</h3>
+            <div class="chips" style="margin-bottom:16px">
+              <span class="chip good">преподаватели ×64</span><span class="chip good">профессионализм ×48</span>
+              <span class="chip good">доступно объясняют ×37</span><span class="chip good">отзывчивость ×22</span><span class="chip good">практика ×15</span>
+            </div>
+            <h3>Где вы слабее конкурентов</h3>
+            <div class="chips">
+              <span class="chip weak">скорость сбора отзывов</span><span class="chip weak">расписание ×9</span><span class="chip weak">цена ×6</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Темы конкурентов</h3>
+            <div class="desc">Чем чаще всего недовольны у конкурентов — ваши точки роста в маркетинге.</div>
+            <div class="chips">
+              <span class="chip weak">долго отвечают ×54</span><span class="chip weak">нет ответа на негатив ×31</span>
+              <span class="chip weak">навязывают доп. курсы ×18</span><span class="chip good">большой выбор программ ×22</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight">
+          <div class="ai">AI</div>
+          <div><b>Вывод.</b> Вы лидируете по рейтингу (5.0) и скорости ответа (2 ч против 6 ч–2 дн у конкурентов), но по числу новых отзывов в месяц вы третьи. У «Конкурента А» в 2,3× больше новых отзывов — за счёт потока. <b>Рекомендация:</b> включите автосбор через QR и SMS после занятия, чтобы догнать по объёму; сильная сторона «преподаватели» — выносите в заголовок виджета и на карточки.
+          <div class="demo">Демо-инсайт. На проде формируется по вашим данным и сравнению тем.</div></div>
+        </div>
+      </div>
+
+      <!-- ============ ПРЕВЬЮ ============ -->
+      <div class="page" id="p-prev">
+        <div class="pvbar">
+          <span style="font-weight:700">Формат:</span>
+          <div class="seg" id="pvseg">
+            <button class="on" data-v="carousel">Карусель</button>
+            <button data-v="list">Список</button>
+            <button data-v="grid">Сетка</button>
+          </div>
+          <span style="color:var(--ink3);font-size:12.5px;margin-left:auto">Так виджет выглядит на сайте клиента</span>
+        </div>
+        <div class="pvstage">
+          <div class="w-eyebrow">Мнение клиентов</div>
+          <h2 class="w-h2">Отзывы клиентов</h2>
+          <div class="w-card" id="wstage"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+var CDN='https://cdn.jsdelivr.net/gh/webdailygrow/reviews@main/';
+var PH=[1,2,3,4,5,6,7,8].map(function(n){return CDN+n+'.webp'});
+
+/* данные демо (Учебный центр Мелис, с вашего скрина + демо-добор для пагинации) */
+var BIZ={name:'Учебный центр Мелис',total:324,avg:5.0,
+  plats:[{src:'ya',name:'Яндекс',col:'#e5484d',rating:5.0,cnt:292},{src:'g',name:'Google',col:'#4285f4',rating:5.0,cnt:32}]};
+var REVIEWS=[
+ {nm:'Галина Б',ini:'Г',st:5,src:'ya',dt:'22 октября 2026',tx:'Учебный центр Мелис посещаю давно, очень нравится.'},
+ {nm:'Мария Малышева',ini:'М',st:5,src:'ya',dt:'21 октября 2026',tx:'Неоднократно была на семинарах у Лисконог Ю. В. по ботулотоксину! Влюблена в этого лектора: она доступно преподносит информацию, даёт полезные практические советы, отвечает на все вопросы. Рекомендую всем коллегам.'},
+ {nm:'Инна С.',ini:'И',st:5,src:'ya',dt:'2 октября 2026',tx:'Работаю с компанией Мелис более 10 лет. Хочу отметить профессионализм сотрудников. Компетентность, отзывчивость и внимание к деталям. Александра всегда подскажет и поможет с подбором курса.'},
+ {nm:'Диана Гасратова',ini:'Д',st:5,src:'g',dt:'1 октября 2026',tx:'Прохожу регулярно обучение в учебном центре. Могу сказать — Мелис самые лучшие специалисты и преподаватели 🙌'},
+ {nm:'Ольга Крылова',ini:'О',st:5,src:'ya',dt:'27 сентября 2026',tx:'Отличная организация, удобное расписание и сильные лекторы. Всё по делу, без воды.'},
+ {nm:'Екатерина Н.',ini:'Е',st:5,src:'g',dt:'19 сентября 2026',tx:'Проходила курс повышения квалификации. Понравилась подача материала и много практики на моделях.'},
+ {nm:'Светлана Р.',ini:'С',st:5,src:'ya',dt:'11 сентября 2026',tx:'Спасибо большое за обучение! Всё понятно, доброжелательная атмосфера, помогли с документами.'},
+ {nm:'Наталья В.',ini:'Н',st:4,src:'ya',dt:'3 сентября 2026',tx:'В целом хорошо, но хотелось бы больше дат на выбор по популярным курсам.'},
+ {nm:'Алина Т.',ini:'А',st:5,src:'g',dt:'28 августа 2026',tx:'Лучший учебный центр в городе по косметологии. Преподаватели — практикующие врачи, это чувствуется.'},
+ {nm:'Виктория П.',ini:'В',st:5,src:'ya',dt:'20 августа 2026',tx:'Очень довольна! Записалась ещё на два курса. Администраторы вежливые, всё организовано чётко.'}
+];
+var SRC={ya:{col:'#e5484d',l:'Я'},g:{col:'#4285f4',l:'G'}};
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function stars(n){var s='';for(var i=0;i<5;i++)s+=i<Math.round(n)?'★':'☆';return s}
+function plural(n){n=Math.abs(n)%100;var d=n%10;if(n>10&&n<20)return'отзывов';if(d==1)return'отзыв';if(d>=2&&d<=4)return'отзыва';return'отзывов'}
+
+/* ---- tabs ---- */
+[].forEach.call(document.querySelectorAll('.tab'),function(t){
+  t.addEventListener('click',function(){
+    [].forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.remove('on')});
+    [].forEach.call(document.querySelectorAll('.page'),function(x){x.classList.remove('on')});
+    t.classList.add('on');
+    document.getElementById('p-'+({set:'set',comp:'comp',prev:'prev'})[t.dataset.tab]).classList.add('on');
+    if(t.dataset.tab==='prev') renderWidget(curView);
+  });
+});
+
+/* ---- UTM/код в настройках ---- */
+function backlink(){
+  var wid=document.getElementById('s-wid').value, host=document.getElementById('s-host').value||'site-klienta.ru';
+  var p={utm_source:host,utm_medium:'referral',utm_campaign:'reviews_widget',utm_content:wid,ref:wid};
+  var qs=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k])}).join('&');
+  return 'https://dailygrow.ru/reviews_widget/?'+qs;
+}
+function syncCode(){
+  var wid=document.getElementById('s-wid').value;
+  document.getElementById('s-url').textContent=backlink();
+  document.getElementById('s-code').textContent='<script src="https://cdn.daily-grow.com/widget.js" data-widget="'+wid+'" async><\/script>';
+}
+document.getElementById('s-host').addEventListener('input',syncCode);
+syncCode();
+
+/* ---- preview ---- */
+var curView='carousel';
+document.querySelectorAll('#pvseg button').forEach(function(b){
+  b.addEventListener('click',function(){
+    document.querySelectorAll('#pvseg button').forEach(function(x){x.classList.remove('on')});
+    b.classList.add('on'); curView=b.dataset.v; renderWidget(curView);
+  });
+});
+
+function platHTML(){
+  return '<div class="w-award"><span class="pin">📍</span>Хорошее<br>место 2025</div>'+BIZ.plats.map(function(p){
+    return '<div class="w-plat"><div class="r"><span class="ic" style="background:'+p.col+'">'+(p.src==='ya'?'Я':'G')+'</span>'+p.rating.toFixed(1)+' <span class="st">★</span></div><div class="n">'+p.cnt+' '+plural(p.cnt)+'</div></div>';
+  }).join('');
+}
+function topHTML(){
+  return '<div class="w-top"><div class="w-score"><div class="big"><span class="num">'+BIZ.avg.toFixed(1)+'</span><span class="w-stars">'+stars(BIZ.avg)+'</span></div><div class="based">На основе '+BIZ.total+' '+plural(BIZ.total)+'</div></div><div class="w-plats">'+platHTML()+'</div></div>';
+}
+function photosHTML(){
+  var h='<div class="w-photos">';
+  for(var i=0;i<5;i++) h+='<div class="ph" style="background-image:url('+PH[i]+')"></div>';
+  h+='<div class="ph more" data-more="+11" style="background-image:url('+PH[5]+')"></div></div>';
+  return h;
+}
+function revCard(r){
+  var s=SRC[r.src], long=r.tx.length>120, tx=long?r.tx.slice(0,120)+'…':r.tx;
+  return '<div class="w-rev"><div class="h"><div class="av">'+r.ini+'</div><div><div class="nm">'+esc(r.nm)+'</div><div class="rs">'+stars(r.st)+'</div><div class="dt"><span class="ic" style="background:'+s.col+'">'+s.l+'</span><a>'+r.dt+'</a></div></div></div><div class="txt">'+esc(tx)+'</div>'+(long?'<div class="more">Показать полностью</div>':'')+'</div>';
+}
+
+function renderWidget(v){
+  var el=document.getElementById('wstage'); if(!el) return;
+  if(v==='carousel'){
+    el.innerHTML=topHTML()+photosHTML()
+      +'<div class="w-rail"><div class="w-cards">'+REVIEWS.map(revCard).join('')+'</div></div>'
+      +'<div class="w-scroll"><i></i></div>'
+      +'<div class="w-foot"><button class="w-leave">Оставить отзыв</button></div>'
+      +brandHTML();
+    wireScroll(el);
+  } else if(v==='grid'){
+    el.innerHTML=topHTML()+'<div class="w-gridv">'+REVIEWS.slice(0,6).map(revCard).join('')+'</div>'
+      +'<div class="w-foot" style="margin-top:18px"><button class="w-leave">Оставить отзыв</button></div>'+brandHTML();
+  } else {
+    renderList(el);
+  }
+  wireMore(el);
+}
+function brandHTML(){
+  return '<div class="w-brand">Виджет отзывов · <a href="'+backlink()+'" target="_blank" rel="noopener">Сделано в DailyGrow</a></div>';
+}
+
+/* список с постраничной навигацией — по 3 на страницу */
+var PER=3, page=1;
+function renderList(el){
+  var pages=Math.ceil(REVIEWS.length/PER);
+  if(page>pages)page=pages;
+  var slice=REVIEWS.slice((page-1)*PER,page*PER);
+  var rows=slice.map(function(r){var s=SRC[r.src];
+    return '<div class="w-li"><div class="h"><div class="av">'+r.ini+'</div><div><div class="nm">'+esc(r.nm)+'</div><div class="rs">'+stars(r.st)+'</div></div><div class="dt"><span class="ic" style="background:'+s.col+'">'+s.l+'</span>'+r.dt+'</div></div><div class="txt">'+esc(r.tx)+'</div></div>';
+  }).join('');
+  var pg='<div class="pager"><button '+(page===1?'disabled':'')+' data-go="prev">‹</button>';
+  for(var i=1;i<=pages;i++) pg+='<button class="'+(i===page?'on':'')+'" data-go="'+i+'">'+i+'</button>';
+  pg+='<button '+(page===pages?'disabled':'')+' data-go="next">›</button></div>';
+  el.innerHTML=topHTML()+'<div class="w-list">'+rows+'</div>'+pg
+    +'<div class="w-foot"><button class="w-leave">Оставить отзыв</button></div>'+brandHTML();
+  el.querySelectorAll('.pager button[data-go]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var g=b.dataset.go; var pages=Math.ceil(REVIEWS.length/PER);
+      if(g==='prev')page=Math.max(1,page-1); else if(g==='next')page=Math.min(pages,page+1); else page=+g;
+      renderList(el); wireMore(el);
+    });
+  });
+}
+function wireMore(el){
+  el.querySelectorAll('.more').forEach(function(m){
+    m.addEventListener('click',function(){var t=m.previousElementSibling;t.style.maxHeight='none';m.style.display='none';});
+  });
+}
+function wireScroll(el){
+  var cards=el.querySelector('.w-cards'), bar=el.querySelector('.w-scroll i');
+  if(!cards||!bar)return;
+  function upd(){var max=cards.scrollWidth-cards.clientWidth;var w=cards.clientWidth/cards.scrollWidth*100;bar.style.width=Math.max(10,w)+'%';bar.style.left=(max?cards.scrollLeft/max*(100-w):0)+'%';}
+  cards.addEventListener('scroll',upd); upd();
+}
+renderWidget('carousel');
+</script>
+</body>
+</html>
