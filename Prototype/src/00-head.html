@@ -61,14 +61,17 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:1
 .ava{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;cursor:pointer}
 
 .app{display:grid;grid-template-columns:224px 1fr;min-height:calc(100vh - 52px)}
-.side{background:var(--card);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:3px;position:sticky;top:52px;height:calc(100vh - 52px)}
-.snav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:var(--ink-2);cursor:pointer;font-weight:600;font-size:14px;border:0;background:transparent;font-family:inherit;width:100%;text-align:left}
-.snav:hover{background:var(--card-2)}.snav.on{background:var(--brand-050);color:var(--brand-600)}
-.snav svg{width:18px;height:18px}
-.snav .cnt{margin-left:auto;background:var(--card-2);color:var(--ink-3);font-size:11px;font-weight:700;padding:1px 8px;border-radius:20px}
-.snav.on .cnt{background:#fff;color:var(--brand-600)}
+.side{background:var(--card);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:52px;height:calc(100vh - 52px)}
+.snav{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:11px;color:#4b5565;cursor:pointer;font-weight:600;font-size:14px;border:0;background:transparent;font-family:inherit;width:100%;text-align:left;white-space:nowrap;transition:background .13s,color .13s}
+.snav svg{flex:0 0 auto}
+.snav:hover{background:#f4f6fa;color:#1a1a2e}
+.snav.on{background:#eff4ff;color:#1d5bd4}
+.snav svg{width:18px;height:18px;opacity:.9}
+.snav.on svg{opacity:1}
+.snav .cnt{margin-left:auto;background:#eef0f5;color:#8089a3;font-size:11px;font-weight:700;padding:1px 8px;border-radius:20px}
+.snav.on .cnt{background:#fff;color:#1d5bd4}
 .side-sp{flex:1}
-.side-help{background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:11.5px;color:var(--ink-2);line-height:1.5}
+.side-help{background:#f8f9fc;border:1px solid var(--line);border-radius:13px;padding:13px;font-size:11.5px;color:var(--ink-2);line-height:1.55}
 .side-help b{color:var(--ink)}
 
 .main{padding:24px 28px 60px;max-width:1300px}

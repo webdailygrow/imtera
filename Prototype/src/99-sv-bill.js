@@ -46,7 +46,7 @@
 
   /* дизайн-система V4 — локальные токены в пределах раздела, чтобы не задеть остальной монолит */
   var billCss=''
-    +'#p-bill{--b:#1d5bd4;--b6:#1749ab;--bw:#eff4ff;--bbd:#c7d2fe;--r:14px;--ln:#e8e9ef;--ik:#1a1a2e;--ik2:#374151;--ik3:#6b7280;--ik4:#9ca3af;--sh:0 1px 3px rgba(20,30,60,.06)}'
+    +'#p-bill{--b:#1d5bd4;--b6:#1749ab;--bw:#eff4ff;--bbd:#c7d2fe;--r:14px;--ln:#e8e9ef;--ln2:#eef0f5;--ik:#1a1a2e;--ik2:#374151;--ik3:#6b7280;--ik4:#9ca3af;--sh:0 1px 2px rgba(20,30,60,.04)}'
     +'#p-bill .h1{color:var(--ik)}#p-bill .page-head .sub{color:var(--ik3)}'
     +'#p-bill .subtabs{display:flex;gap:24px;border-bottom:1px solid var(--ln);margin-bottom:22px}'
     +'#p-bill .subtab{border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--ik3);padding:0 2px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}'
@@ -56,7 +56,7 @@
     +'#p-bill .bill-periods{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}'
     +'#p-bill .per{border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px;cursor:pointer;background:#fff;position:relative;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}'
     +'#p-bill .per:hover{border-color:var(--bbd)}'
-    +'#p-bill .per.on{border-color:var(--b);box-shadow:0 0 0 2px var(--b) inset}'
+    +'#p-bill .per.on{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}'
     +'#p-bill .per .pt{font-size:12.5px;color:var(--ik3);margin-bottom:5px}'
     +'#p-bill .per .pv{font-size:18px;font-weight:800;color:var(--ik);letter-spacing:-.01em}'
     +'#p-bill .per .pu{font-size:12px;color:var(--ik4);font-weight:500}'
@@ -76,7 +76,7 @@
     +'#p-bill .bill-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'
     +'#p-bill .tplan{border:1px solid var(--ln);border-radius:var(--r);padding:18px;background:#fff;cursor:pointer;position:relative;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s;display:flex;flex-direction:column}'
     +'#p-bill .tplan:hover{border-color:var(--bbd)}'
-    +'#p-bill .tplan.on{border-color:var(--b);box-shadow:0 0 0 2px var(--b) inset}'
+    +'#p-bill .tplan.on{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}'
     +'#p-bill .tplan .tn{font-size:15.5px;font-weight:800;color:var(--ik);margin-bottom:10px;padding-right:22px;letter-spacing:-.01em}'
     +'#p-bill .tplan .cur{display:inline-block;font-size:11px;font-weight:700;color:var(--b);background:var(--bw);border:1px solid var(--bbd);border-radius:20px;padding:2px 9px;margin-bottom:6px}'
     +'#p-bill .tplan .curd{font-size:12px;color:var(--ik3);margin-bottom:12px}'
@@ -108,6 +108,9 @@
     +'@media(max-width:1100px){#p-bill .bill-wrap{grid-template-columns:1fr}#p-bill .bill-side{position:static}}'
     +'@media(max-width:720px){#p-bill .bill-cards,#p-bill .bill-periods{grid-template-columns:1fr}}';
   var bst=document.createElement('style');bst.textContent=billCss;document.head.appendChild(bst);
+
+  /* порядок вкладок: Отзывы → Виджеты → Аналитика */
+  BILL.products.sort(function(a,b){ var o={rev:0,wa:1,an:2}; return (o[a.key]||0)-(o[b.key]||0); });
 
   /* состояние: активный продукт + выбранный период/тариф по каждому продукту + опция «Данные» */
   var billState={ pi:0, dataOn:false };
