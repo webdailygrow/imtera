@@ -37,3 +37,4 @@ _local/
 # после git pull: cd Prototype && python build.py
 Prototype/prototype.html
 Prototype/prototype_cabinet.html
+Prototype/prototype_reviews.html
