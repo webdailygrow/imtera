@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DailyGrow — конфигуратор оплаты (эксперимент)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --b:#1d5bd4;--b6:#1749ab;--bw:#eff4ff;--bbd:#c7d2fe;
+  --bg:#f4f5f8;--panel:#fff;
+  --ink:#1a1a2e;--ink2:#374151;--ink3:#6b7280;--ink4:#9ca3af;
+  --ln:#e8e9ef;--ln2:#eef0f5;
+  --ok:#16a34a;--okbg:#e9f7ef;--okbd:#bfe6cd;
+  --warn:#e8833a;--warnbg:#fdf2e7;--warnbd:#f6d9bd;
+  --bad:#e5484d;
+  --r:16px;--r2:12px;--sh:0 1px 2px rgba(20,30,60,.04);--shp:0 8px 30px rgba(20,30,60,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;padding:28px 20px 60px}
+.wrap{max-width:1180px;margin:0 auto}
+.exp-note{max-width:1180px;margin:0 auto 18px;font-size:12px;color:var(--ink4);display:flex;align-items:center;gap:8px}
+.exp-note b{color:var(--b);background:var(--bw);border:1px solid var(--bbd);border-radius:20px;padding:2px 10px;font-size:11px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.head .logo{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;color:var(--b)}
+.head .logo svg{width:22px;height:22px}
+.head .pagetitle{font-size:15px;color:var(--ink3);font-weight:600;margin-left:6px;padding-left:14px;border-left:1px solid var(--ln)}
+
+.grid{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+.col-main{display:flex;flex-direction:column;gap:16px}
+
+.step{background:var(--panel);border:1px solid var(--ln);border-radius:var(--r);padding:22px;box-shadow:var(--sh)}
+.step-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.step-num{width:28px;height:28px;flex:0 0 auto;border-radius:50%;background:var(--bw);color:var(--b);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bbd)}
+.step-t{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.step-hint{margin-left:auto;font-size:12.5px;color:var(--ink4)}
+
+/* шаг: локации (степпер-пилюли) */
+.locs{display:flex;flex-wrap:wrap;gap:10px}
+.loc{min-width:52px;height:46px;border:1px solid var(--ln);background:#fff;border-radius:var(--r2);font:inherit;font-weight:700;font-size:15px;color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;transition:.13s;padding:0 12px}
+.loc small{font-size:10px;font-weight:600;color:var(--ink4);margin-top:3px}
+.loc:hover{border-color:var(--bbd)}
+.loc.on{border-color:var(--b);background:var(--bw);color:var(--b);box-shadow:0 0 0 1px var(--b)}
+.loc.on small{color:var(--b)}
+.tier-line{margin-top:14px;font-size:13px;color:var(--ink3)}
+.tier-line b{color:var(--ink)}
+
+/* шаг: возможности (матрица карточек MyReviews) */
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.feat{border:1px solid var(--ln);border-radius:var(--r2);padding:14px;background:#fafbfc;position:relative;transition:.13s}
+.feat.on{background:var(--okbg);border-color:var(--okbd)}
+.feat.soon{background:var(--warnbg);border-color:var(--warnbd)}
+.feat .fi{font-size:20px;margin-bottom:8px;display:block}
+.feat .ft{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.feat .fd{font-size:12px;color:var(--ink3);line-height:1.45}
+.feat.locked .ft,.feat.locked .fd{color:var(--ink4)}
+.feat.locked .fi{filter:grayscale(1);opacity:.5}
+.chip{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px}
+.chip.ok{background:var(--ok);color:#fff}
+.chip.lock{background:#e9ebf0;color:var(--ink3)}
+.chip.soon{background:var(--warn);color:#fff}
+
+/* опция Данные — тумблер-карточка */
+.optrow{display:flex;align-items:center;gap:14px;border:1px solid var(--bbd);background:var(--bw);border-radius:var(--r2);padding:14px 16px;margin-top:14px}
+.optrow .oi{width:36px;height:36px;border-radius:10px;background:#fff;border:1px solid var(--bbd);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.optrow .oi svg{width:19px;height:19px;stroke:var(--b);fill:none;stroke-width:2}
+.optrow .om{flex:1}
+.optrow .ot{font-size:14px;font-weight:700}
+.optrow .os{font-size:12px;color:var(--ink3);margin-top:2px}
+.optrow .op{font-size:14px;font-weight:800;color:var(--b);margin-right:4px;white-space:nowrap}
+.sw{flex:0 0 auto;width:44px;height:26px;border-radius:20px;background:#cbd2df;position:relative;cursor:pointer;border:0;transition:.15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}
+.sw.on{background:var(--b)}.sw.on::after{left:21px}
+
+/* шаг: период */
+.pers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.per{border:1px solid var(--ln);background:#fff;border-radius:var(--r2);padding:15px 16px;cursor:pointer;position:relative;transition:.13s}
+.per:hover{border-color:var(--bbd)}
+.per.on{border-color:var(--b);background:var(--bw);box-shadow:0 0 0 1px var(--b)}
+.per .pt{font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.per .pdisc{font-size:11px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 8px}
+.per .pv{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.per .pu{font-size:12px;color:var(--ink3);font-weight:600}
+.per .pold{font-size:12px;color:var(--ink4);text-decoration:line-through;margin-top:3px}
+
+/* сводка справа */
+.side{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px}
+.cur{border-radius:var(--r);padding:18px 20px;color:#fff;background:linear-gradient(120deg,#1d5bd4,#3f7ae6);box-shadow:var(--shp)}
+.cur .cr{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.9}
+.cur .cn{font-size:22px;font-weight:800;margin:4px 0;letter-spacing:-.01em}
+.cur .cb{display:flex;justify-content:space-between;font-size:12px;opacity:.9}
+
+.order{background:var(--panel);border:1px solid var(--ln);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
+.order h3{font-size:13px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px}
+.orow{display:flex;justify-content:space-between;font-size:13.5px;padding:7px 0;color:var(--ink2)}
+.orow b{color:var(--ink);font-weight:700}
+.orow+.orow{border-top:1px solid var(--ln2)}
+.promo{display:flex;gap:8px;margin:14px 0}
+.promo input{flex:1;border:1px solid var(--ln);background:#fafbfc;border-radius:10px;padding:11px 13px;font:inherit;font-size:13.5px}
+.promo input:focus{outline:none;border-color:var(--b);background:#fff}
+.promo button{width:42px;flex:0 0 auto;border:0;background:var(--bw);color:var(--b);border:1px solid var(--bbd);border-radius:10px;font-size:16px;cursor:pointer}
+.calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:12px}
+.cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-bottom:6px}
+.cl .g{color:var(--ok);font-weight:700}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ln);margin-top:8px;padding-top:12px}
+.total .tl{font-size:16px;font-weight:800}
+.total .tv{font-size:24px;font-weight:800;color:var(--b);letter-spacing:-.02em}
+.pay-h{font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 8px}
+.pm{display:flex;gap:8px}
+.pm button{flex:1;border:1px solid var(--ln);background:#fff;border-radius:10px;padding:10px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
+.pm button.on{border-color:var(--b);color:var(--b);background:var(--bw);font-weight:700}
+.paybtn{width:100%;border:0;background:var(--b);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:14px;border-radius:12px;cursor:pointer;margin-top:16px;transition:.15s}
+.paybtn:hover{background:var(--b6)}
+.reassure{font-size:11.5px;color:var(--ink4);text-align:center;margin-top:11px;line-height:1.5}
+.reassure svg{width:12px;height:12px;vertical-align:-1px;stroke:var(--ok);fill:none;stroke-width:2.5}
+.trust{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--ln2);font-size:11px;color:var(--ink4)}
+.trust span{display:flex;align-items:center;gap:5px}
+
+@media(max-width:980px){.grid{grid-template-columns:1fr}.side{position:static}.feats,.pers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="exp-note"><b>ЭКСПЕРИМЕНТ</b> конфигуратор оплаты в стиле MyReviews · не заменяет текущую страницу · данные демо (цены с 01.11.2026)</div>
+<div class="wrap">
+  <div class="head">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18 L9 11 L13 14 L20 5"/></svg>Daily Grow</div>
+    <div class="pagetitle">Тариф и оплата · Работа с отзывами</div>
+  </div>
+
+  <div class="grid">
+    <div class="col-main">
+      <!-- 1. Локации -->
+      <div class="step">
+        <div class="step-head"><div class="step-num">1</div><div class="step-t">Количество локаций</div><div class="step-hint">Филиалы, точки, компании</div></div>
+        <div class="locs" id="locs"></div>
+        <div class="tier-line" id="tierline"></div>
+      </div>
+
+      <!-- 2. Возможности -->
+      <div class="step">
+        <div class="step-head"><div class="step-num">2</div><div class="step-t">Возможности тарифа</div><div class="step-hint">Что входит в ваш тариф</div></div>
+        <div class="feats" id="feats"></div>
+        <div class="optrow">
+          <div class="oi"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+          <div class="om"><div class="ot">+ Данные на картах</div><div class="os">Карточки на Яндекс/2ГИС/Google: редактирование, фото, сбор данных. Отдельная подписка.</div></div>
+          <span class="op" id="optprice"></span>
+          <button class="sw" id="optsw" type="button" aria-label="Данные на картах"></button>
+        </div>
+      </div>
+
+      <!-- 3. Период -->
+      <div class="step">
+        <div class="step-head"><div class="step-num">3</div><div class="step-t">Период оплаты</div><div class="step-hint">Чем дольше — тем выгоднее</div></div>
+        <div class="pers" id="pers"></div>
+      </div>
+    </div>
+
+    <!-- Сводка -->
+    <aside class="side">
+      <div class="cur">
+        <div class="cr"><span>Текущий тариф</span><span id="cur-exp">до 29.05.2027</span></div>
+        <div class="cn" id="cur-name">Стандартный</div>
+        <div class="cb"><span id="cur-sub">Активен</span><span id="cur-loc">10 локаций</span></div>
+      </div>
+      <div class="order">
+        <h3>Выбранный тариф</h3>
+        <div class="orow"><span>Тариф</span><b id="o-tier">—</b></div>
+        <div class="orow"><span>Пакет локаций</span><b id="o-loc">—</b></div>
+        <div class="orow"><span>Период</span><b id="o-per">—</b></div>
+        <div class="promo">
+          <input type="text" placeholder="Введите промокод" id="promo">
+          <button type="button" title="Применить">→</button>
+        </div>
+        <div class="calc" id="calc"></div>
+        <div class="total"><span class="tl">Итого</span><span class="tv" id="o-total">—</span></div>
+        <div class="pay-h">Способ оплаты</div>
+        <div class="pm"><button class="on" data-pm="card">Карта или СБП</button><button data-pm="inv">По счёту</button></div>
+        <button class="paybtn" id="paybtn">Оплатить</button>
+        <div class="reassure"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Пробный период 14 дней · отмена в 1 клик · без автосписания без напоминания</div>
+        <div class="trust">
+          <span>🔒 Безопасная оплата</span><span>Яндекс · 2ГИС · Google</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+var rub = function(n){ return n.toLocaleString('ru-RU')+' ₽'; };
+/* тарифы по числу локаций (помесячно, план с 01.11.2026) + цена опции «Данные» */
+var TIERS = [
+  {loc:1,  name:'Стартовый',   m:600,   d:350,   auto:'нет',   del:'нет'},
+  {loc:3,  name:'Базовый',     m:1300,  d:750,   auto:'50',    del:'10'},
+  {loc:10, name:'Стандартный', m:3600,  d:1900,  auto:'200',   del:'30'},
+  {loc:20, name:'Бизнес',      m:7200,  d:3900,  auto:'500',   del:'100'},
+  {loc:30, name:'Профи',       m:11900, d:5900,  auto:'1 000', del:'200'},
+  {loc:50, name:'Энтерпрайз',  m:29900, d:14900, auto:'5 000', del:'400'}
+];
+/* возможности: req — минимальный индекс тарифа, где включается; soon — «скоро» */
+var FEATS = [
+  {ic:'📝', t:'Сбор отзывов',        d:'Все площадки в единой ленте',               req:0},
+  {ic:'🛡️', t:'Перехват негатива',   d:'Негатив ловится до публикации',             req:0},
+  {ic:'🧩', t:'Виджет на сайт',       d:'Отзывы с фото, конструктор дизайна',        req:0},
+  {ic:'🔔', t:'Уведомления',          d:'Новые отзывы в Telegram / Email',           req:0},
+  {ic:'💬', t:'Ответы на отзывы',     d:'Отвечайте из ЛК на всех площадках',         req:1},
+  {ic:'🤖', t:'Автоответы ИИ',        d:'Генерация ответов с ChatGPT',               req:1},
+  {ic:'🗑️', t:'Удаление негатива',    d:'Заявки на снятие некорректных отзывов',     req:1},
+  {ic:'🏷️', t:'Скрытие логотипа',     d:'Виджет без брендинга DailyGrow',            req:4},
+  {ic:'📊', t:'Анализ отзывов ИИ',    d:'Темы, тренды и точки роста',                req:5},
+  {ic:'⚖️', t:'Автозащита от фейков', d:'Автоматические жалобы на фейковые отзывы',  req:4, soon:true}
+];
+var PERS = [
+  {t:'1 месяц',   months:1,  rate:0,    disc:''},
+  {t:'3 месяца',  months:3,  rate:0.10, disc:'−10%'},
+  {t:'1 год',     months:12, rate:0.20, disc:'−20%'}
+];
+
+var S = { li:2, per:2, dataOn:false, pm:'card', promo:0 };  // стартуем: 10 локаций, 1 год
+
+function tier(){ return TIERS[S.li]; }
+function baseMonthly(){ return tier().m + (S.dataOn ? tier().d : 0); }
+
+function renderLocs(){
+  document.getElementById('locs').innerHTML = TIERS.map(function(t,i){
+    return '<button class="loc'+(i===S.li?' on':'')+'" data-li="'+i+'">'+t.loc+'<small>'+(t.loc===1?'локация':'локаций')+'</small></button>';
+  }).join('');
+  var t=tier();
+  document.getElementById('tierline').innerHTML = 'Тариф <b>'+t.name+'</b> · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
+}
+function renderFeats(){
+  document.getElementById('feats').innerHTML = FEATS.map(function(f){
+    var inc = S.li >= f.req;
+    var cls = f.soon ? 'feat soon' : (inc ? 'feat on' : 'feat locked');
+    var chip = f.soon ? '<span class="chip soon">Скоро</span>'
+             : inc ? '<span class="chip ok">Включён</span>'
+             : '<span class="chip lock">от '+TIERS[f.req].loc+' лок.</span>';
+    return '<div class="'+cls+'">'+chip+'<span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
+  }).join('');
+  document.getElementById('optprice').textContent = '+ '+rub(tier().d)+'/мес';
+  document.getElementById('optsw').classList.toggle('on', S.dataOn);
+}
+function renderPers(){
+  var base = baseMonthly();
+  document.getElementById('pers').innerHTML = PERS.map(function(p,i){
+    var eff = Math.round(base*(1-p.rate));
+    return '<div class="per'+(i===S.per?' on':'')+'" data-per="'+i+'">'
+      + '<div class="pt">'+p.t+(p.disc?'<span class="pdisc">'+p.disc+'</span>':'')+'</div>'
+      + '<div><span class="pv">'+rub(eff)+'</span> <span class="pu">в месяц</span></div>'
+      + (p.rate?'<div class="pold">'+rub(base)+' / мес</div>':'')
+      + '</div>';
+  }).join('');
+}
+function renderOrder(){
+  var t=tier(), p=PERS[S.per], base=baseMonthly();
+  var sumReviews = t.m * p.months;
+  var sumData = S.dataOn ? t.d * p.months : 0;
+  var gross = sumReviews + sumData;
+  var discPct = p.rate + S.promo;
+  var discVal = Math.round(gross * discPct);
+  var total = gross - discVal;
+
+  document.getElementById('o-tier').textContent = t.name;
+  document.getElementById('o-loc').textContent  = t.loc + (t.loc===1?' локация':' локаций');
+  document.getElementById('o-per').textContent  = p.t;
+
+  var calc = '<div class="cl"><span>'+t.name+', '+t.loc+' лок. × '+p.t+'</span><span>'+rub(sumReviews)+'</span></div>';
+  if(S.dataOn) calc += '<div class="cl"><span>+ Данные на картах × '+p.t+'</span><span>'+rub(sumData)+'</span></div>';
+  if(discVal>0) calc += '<div class="cl"><span>Скидка '+Math.round(discPct*100)+'%'+(S.promo?' (промокод)':'')+'</span><span class="g">− '+rub(discVal)+'</span></div>';
+  document.getElementById('calc').innerHTML = calc;
+
+  document.getElementById('o-total').textContent = rub(total);
+  document.getElementById('paybtn').textContent = 'Оплатить ' + rub(total);
+}
+function renderAll(){ renderLocs(); renderFeats(); renderPers(); renderOrder(); }
+
+document.addEventListener('click', function(e){
+  var l=e.target.closest('[data-li]');
+  if(l){ S.li=+l.getAttribute('data-li'); renderAll(); return; }
+  var pr=e.target.closest('[data-per]');
+  if(pr){ S.per=+pr.getAttribute('data-per'); renderPers(); renderOrder(); return; }
+  if(e.target.id==='optsw'){ S.dataOn=!S.dataOn; renderFeats(); renderPers(); renderOrder(); return; }
+  var pm=e.target.closest('[data-pm]');
+  if(pm){ S.pm=pm.getAttribute('data-pm'); document.querySelectorAll('.pm button').forEach(function(b){b.classList.toggle('on', b===pm);}); return; }
+  if(e.target.id==='paybtn'){ alert('Переход к оплате (демо): '+document.getElementById('o-total').textContent); }
+});
+document.querySelector('.promo button').addEventListener('click', function(){
+  var v=(document.getElementById('promo').value||'').trim().toUpperCase();
+  S.promo = (v==='DG10'?0.10:(v==='DG20'?0.20:0));
+  renderOrder();
+  if(v && !S.promo) alert('Промокод не найден. Попробуйте DG10 или DG20 (демо).');
+});
+
+renderAll();
+</script>
+</body>
+</html>
