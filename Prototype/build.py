@@ -77,7 +77,12 @@ def _read(path):
     with open(path, encoding="utf-8") as f:
         return f.read()
 
+def sec_file(sid):
+    return "prototype_%s.html" % sid
+
 def build_reviews():
+    """Каждый РАЗДЕЛ собирается в свой файл. Вверху — выпадающий список разделов (в иерархии по group),
+    выбор раздела = переход в другой файл; страницы раздела — в левом меню. Возвращает файл раздела по умолчанию."""
     man = json.loads(_read("manifest.json"))
     design = _read(os.path.join(REV_DIR, "design.css"))
     core = _read(os.path.join(REV_DIR, "core.js"))
@@ -88,54 +93,66 @@ def build_reviews():
     for p in man["pages"]:
         pages_by_section.setdefault(p["section"], []).append(p)
 
-    # навигация из манифеста (раскрывающиеся группы-разделы)
-    nav = []
-    for sec in man["sections"]:
-        items = "".join(
-            '<a class="nav-item" data-go="%s">%s</a>' % (p["id"], p["title"])
-            for p in pages_by_section.get(sec["id"], [])
-        )
-        nav.append(
-            '<div class="nav-group"><div class="nav-head" data-group="%s">%s<span>%s</span>'
-            '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg>'
-            '</div><div class="nav-sub">%s</div></div>'
-            % (sec["id"], ICONS.get(sec.get("icon"), ""), sec["title"], items)
-        )
+    # выпадающий список разделов с группами (иерархия), текущий раздел — selected
+    group_order, groups = [], {}
+    for s in man["sections"]:
+        g = s.get("group", "Разделы")
+        groups.setdefault(g, []).append(s)
+        if g not in group_order:
+            group_order.append(g)
+    def select_html(current):
+        out = ['<select id="sec-select">']
+        for g in group_order:
+            out.append('<optgroup label="%s">' % g)
+            for s in groups[g]:
+                sel = " selected" if s["id"] == current else ""
+                out.append('<option value="%s"%s>%s</option>' % (sec_file(s["id"]), sel, s["title"]))
+            out.append('</optgroup>')
+        out.append('</select>')
+        return "".join(out)
 
-    # секции-страницы: html из файла или заглушка; js собираем в отдельные IIFE
-    sections_html, page_js = [], []
-    for p in man["pages"]:
+    def page_inner(p):
         hp = os.path.join(REV_DIR, "pages", p["id"] + ".html")
-        jp = os.path.join(REV_DIR, "pages", p["id"] + ".js")
         if os.path.exists(hp):
-            inner = _read(hp)
-        else:
-            inner = ('<div class="page-head"><div><div class="page-title">%s</div>'
-                     '<div class="page-sub">Раздел в разработке</div></div></div>'
-                     '<div class="card stub"><div class="big">%s</div>'
-                     '<div>Страница появится в следующем билде прототипа.</div></div>'
-                     % (p["title"], p["title"]))
-        sections_html.append('<section class="page" data-page="%s" hidden>%s</section>' % (p["id"], inner))
-        if os.path.exists(jp):
-            page_js.append(";(function(){\n%s\n})();" % _read(jp))
+            return _read(hp)
+        return ('<div class="page-head"><div><div class="page-title">%s</div>'
+                '<div class="page-sub">Раздел в разработке</div></div></div>'
+                '<div class="card stub"><div class="big">%s</div>'
+                '<div>Страница появится в следующем билде прототипа.</div></div>'
+                % (p["title"], p["title"]))
 
-    body = shell.replace("<!--NAV-->", "\n".join(nav)).replace("<!--PAGES-->", "\n".join(sections_html))
-    scripts = "\n".join([core, data] + page_js + ["DG.boot('%s');" % man.get("default", man["pages"][0]["id"])])
+    default_file = sec_file(man["sections"][0]["id"])
+    for s in man["sections"]:
+        sid = s["id"]
+        pages = pages_by_section.get(sid, [])
+        nav = "".join('<a class="nav-item" data-go="%s">%s</a>' % (p["id"], p["title"]) for p in pages)
+        sections_html, page_js = [], []
+        for p in pages:
+            sections_html.append('<section class="page" data-page="%s" hidden>%s</section>' % (p["id"], page_inner(p)))
+            jp = os.path.join(REV_DIR, "pages", p["id"] + ".js")
+            if os.path.exists(jp):
+                page_js.append(";(function(){\n%s\n})();" % _read(jp))
+        body = (shell
+                .replace("<!--SECTION_SELECT-->", select_html(sid))
+                .replace("<!--SECTION_TITLE-->", s["title"])
+                .replace("<!--NAV-->", nav)
+                .replace("<!--PAGES-->", "\n".join(sections_html)))
+        default_page = pages[0]["id"] if pages else ""
+        scripts = "\n".join([core, data] + page_js + ["DG.boot('%s');" % default_page])
+        html = (
+            '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>%s · %s</title>'
+            '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">'
+            '<style>\n%s\n</style></head><body>\n%s\n<script>\n%s\n</script></body></html>'
+            % (man.get("title", "DailyGrow"), s["title"], design, body, scripts)
+        )
+        with open(sec_file(sid), "w", encoding="utf-8") as f:
+            f.write(html)
+        print(f"собрано: {sec_file(sid)}  ({len(html)} символов, страниц: {len(pages)})")
+    return default_file
 
-    html = (
-        '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>%s</title>'
-        '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">'
-        '<style>\n%s\n</style></head><body>\n%s\n<script>\n%s\n</script></body></html>'
-        % (man.get("title", "DailyGrow"), design, body, scripts)
-    )
-    with open(REV_OUT, "w", encoding="utf-8") as f:
-        f.write(html)
-    print(f"собрано: {REV_OUT}  ({len(html)} символов, страниц: {len(man['pages'])})")
-    return html
-
-reviews_html = build_reviews()
+reviews_default_file = build_reviews()
 
 # ---- объединённый прототип: сайт-виджет + кабинет в одном файле ----
 with open(SITE, encoding="utf-8") as f:
@@ -169,7 +186,7 @@ wrapper = (
     '<div class="svview">'
     '<iframe id="v-site" class="hidden" srcdoc="' + srcdoc(site_html) + '"></iframe>'
     '<iframe id="v-lk" srcdoc="' + srcdoc(cabinet_html) + '"></iframe>'
-    '<iframe id="v-rev" class="hidden" srcdoc="' + srcdoc(reviews_html) + '"></iframe>'
+    '<iframe id="v-rev" class="hidden" src="' + reviews_default_file + '"></iframe>'
     '</div><script>'
     'function svSwitch(w){var v={site:"v-site",lk:"v-lk",rev:"v-rev"},b={site:"b-site",lk:"b-lk",rev:"b-rev"};'
     'for(var k in v){document.getElementById(v[k]).classList.toggle("hidden",k!==w);'

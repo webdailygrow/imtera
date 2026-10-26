@@ -21,6 +21,9 @@ button{font-family:inherit}
 .topbar-divider{width:1px;height:24px;background:var(--line)}
 .company-select{display:flex;align-items:center;gap:8px;padding:0 12px;height:32px;border:1px solid #d1d5db;border-radius:var(--r-xs);font-size:13px;font-weight:600;cursor:pointer;color:var(--ink2);background:#fff;min-width:170px}
 .company-select svg{margin-left:auto;color:var(--ink4)}
+.sec-pick{display:flex;align-items:center;gap:8px}
+.sec-pick-lbl{font-size:11px;color:var(--ink4);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.sec-pick select{height:32px;border:1px solid var(--brand-bd);border-radius:var(--r-xs);padding:0 10px;font:inherit;font-weight:700;color:var(--brand);background:var(--brand-weak);cursor:pointer;min-width:190px}
 .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
 .user-info{text-align:right}
 .user-name{font-size:12px;font-weight:700;color:var(--ink2)}
@@ -43,7 +46,8 @@ button{font-family:inherit}
 .nav-item{display:block;padding:8px 10px 8px 37px;border-radius:var(--r-sm);color:#aeb5cc;cursor:pointer;font-size:13px}
 .nav-item:hover{background:#1e2744;color:#fff}
 .nav-item.on{background:var(--brand);color:#fff;font-weight:600}
-.nav-flat .nav-head.on{background:var(--brand);color:#fff}
+/* плоское левое меню страниц раздела */
+.nav-list .nav-item{padding:9px 12px;margin-bottom:2px;font-size:13.5px}
 
 .main{flex:1;min-width:0}
 .content{padding:24px;max-width:1500px;margin:0 auto}

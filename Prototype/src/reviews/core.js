@@ -12,12 +12,10 @@ window.DG = (function(){
       s.hidden = !on; if(on) found = true;
     });
     if(!found){ return; }
-    // подсветка пунктов меню + раскрытие группы
+    // подсветка пунктов левого меню
     document.querySelectorAll('[data-go]').forEach(function(a){
       a.classList.toggle('on', a.getAttribute('data-go') === id);
     });
-    var active = document.querySelector('[data-go].on');
-    if(active){ var g = active.closest('.nav-group'); if(g) g.classList.add('open'); }
     if(!inited[id] && pages[id]){
       inited[id] = true;
       pages[id](document.querySelector('[data-page="'+id+'"]'));
@@ -46,14 +44,17 @@ window.DG = (function(){
     clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2200);
   }
 
-  // делегирование: клики по пунктам меню и по кнопкам с data-go
+  // делегирование: клики по пунктам левого меню (страницы внутри раздела)
   document.addEventListener('click', function(e){
     var a = e.target.closest('[data-go]');
     if(a){ e.preventDefault(); go(a.getAttribute('data-go')); return; }
-    var h = e.target.closest('.nav-head[data-group]');
-    if(h){ h.closest('.nav-group').classList.toggle('open'); }
     var sw = e.target.closest('.sw[data-toggle]');
     if(sw){ sw.classList.toggle('on'); }
+  });
+
+  // выбор РАЗДЕЛА из выпадающего списка вверху = переход в отдельный файл раздела
+  document.addEventListener('change', function(e){
+    if(e.target && e.target.id === 'sec-select'){ location.href = e.target.value; }
   });
 
   function boot(def){

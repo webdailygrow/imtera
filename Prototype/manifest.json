@@ -2,9 +2,9 @@
   "title": "DailyGrow — Отзывы",
   "default": "reviews/overview",
   "sections": [
-    { "id": "reviews", "title": "Отзывы", "icon": "star" },
-    { "id": "mapdata", "title": "Данные на картах", "icon": "map" },
-    { "id": "billing", "title": "Тариф и оплата", "icon": "card" }
+    { "id": "reviews", "title": "Отзывы", "icon": "star", "group": "Отзывы и карты" },
+    { "id": "mapdata", "title": "Данные на картах", "icon": "map", "group": "Отзывы и карты" },
+    { "id": "billing", "title": "Тариф и оплата", "icon": "card", "group": "Аккаунт" }
   ],
   "pages": [
     { "id": "reviews/overview",      "section": "reviews", "title": "Обзор" },
