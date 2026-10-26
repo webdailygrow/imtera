@@ -1,213 +1,284 @@
 
   /* ===== Раздел «Тариф и оплата» =====
-     Три продукта-вкладки, у каждого свои периоды и тарифы.
-     Данные взяты со скриншотов боевого ЛК (текущие цены). */
+     Вкладка «Работа с отзывами» — конфигуратор-wizard (локации → возможности → период),
+     «Виджет WA и TG» и «Аналитика» — карточки тарифов + период. Данные демо (цены с 01.11.2026).
+     Внедрено: конфигуратор, рекомендованный тариф, годовой период по умолчанию, прозрачное итого,
+     пробный 14 дней, оплата в один тап, доверие, адаптив. */
   var BILL = {
     email:'otchetimtera@gmail.com',
-    method:'card', /* card | invoice */
-    /* активные подписки (строки правой панели); cur-продукт выделяется жирным */
+    method:'card',
     products:[
-      { key:'wa', tab:'Виджет WA и TG',
-        periods:[['1 месяц','300 ₽','/ мес',''],['3 месяца','270 ₽','/ мес','-10%'],['1 год','240 ₽','/ мес','-20%']],
-        unit:'за 1 месяц', active:1, sub:'Базовый (до 06.05.2027)',
+      { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
+        unit:'за 1 месяц', cur:{name:'Базовый', info:'3 локации', exp:'до 29.05.2027'}, active:1,
+        optName:'Данные на картах', optHint:'Карточки на Яндекс/2ГИС/Google: редактирование, фото, сбор данных. Отдельная подписка.',
+        tiers:[
+          {loc:1,  name:'Стартовый',   m:600,   d:350,   auto:'нет',   del:'нет'},
+          {loc:3,  name:'Базовый',     m:1300,  d:750,   auto:'50',    del:'10'},
+          {loc:10, name:'Стандартный', m:3600,  d:1900,  auto:'200',   del:'30'},
+          {loc:20, name:'Бизнес',      m:7200,  d:3900,  auto:'500',   del:'100'},
+          {loc:30, name:'Профи',       m:11900, d:5900,  auto:'1 000', del:'200'},
+          {loc:50, name:'Энтерпрайз',  m:29900, d:14900, auto:'5 000', del:'400'}
+        ],
+        feats:[
+          {ic:'📝', t:'Сбор отзывов',        d:'Все площадки в единой ленте',               req:0},
+          {ic:'🛡️', t:'Перехват негатива',   d:'Негатив ловится до публикации',             req:0},
+          {ic:'🧩', t:'Виджет на сайт',       d:'Отзывы с фото, конструктор дизайна',        req:0},
+          {ic:'🔔', t:'Уведомления',          d:'Новые отзывы в Telegram / Email',           req:0},
+          {ic:'💬', t:'Ответы на отзывы',     d:'Отвечайте из ЛК на всех площадках',         req:1},
+          {ic:'🤖', t:'Автоответы ИИ',        d:'Генерация ответов с ChatGPT',               req:1},
+          {ic:'🗑️', t:'Удаление негатива',    d:'Заявки на снятие некорректных отзывов',     req:1},
+          {ic:'🏷️', t:'Скрытие логотипа',     d:'Виджет без брендинга DailyGrow',            req:4},
+          {ic:'📊', t:'Анализ отзывов ИИ',    d:'Темы, тренды и точки роста',                req:5},
+          {ic:'⚖️', t:'Автозащита от фейков', d:'Автожалобы на фейковые отзывы',             req:4, soon:true}
+        ]},
+      { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
+        unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
         plans:[
           {name:'Бесплатный', feats:['1 виджет','Каналы (Max, Telegram, WhatsApp)']},
-          {name:'Базовый', cur:'До 06.05.2027', feats:['3 виджета','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Скрытие логотипа DailyGrow']},
+          {name:'Базовый', feats:['3 виджета','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Скрытие логотипа DailyGrow']},
           {name:'Стандартный', feats:['5 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow']},
           {name:'Битрикс24 — Сквозная аналитика', feats:['10 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow','Передача лидов в CRM','Сквозная аналитика']}
         ]},
-      { key:'rev', tab:'Работа с отзывами', dyn:true, opt:true, /* цена периода считается от выбранного тарифа; есть опция «Данные» */
-        optName:'Данные на картах', optHint:'Карточки на Яндекс/2ГИС/Google: редактирование, фото, сбор данных. Отдельная подписка, цена фиксирована по тарифу.',
-        unit:'за 1 месяц', active:1, sub:'Базовый (до 29.05.2027)',
+      { key:'an', tab:'Аналитика и аудит', mode:'plan', rec:1, baseM:600,
+        unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 11.03.2027'}, active:0,
         plans:[
-          {name:'Стартовый', m:600, d:350, meta:['Количество филиалов: 1','Автоответы на отзывы с ИИ: нет','Удаление негативных отзывов: нет'], feats:['Перехват негативных отзывов','Сбор отзывов в единую ленту','Виджет отзывов на сайт с фото','Уведомления об отзывах в Telegram/Email']},
-          {name:'Базовый', m:1300, d:750, cur:'До 29.05.2027', meta:['Количество филиалов: 3','Автоответы на отзывы с ИИ: 50','Удаление негативных отзывов: 10'], feats:['Перехват негативных отзывов','Сбор отзывов в единую ленту','Виджет отзывов на сайт с фото','Уведомления об отзывах в Telegram/Email','Ответы на отзывы для всех площадок','Выгрузка отчётов в Excel/CSV','Автоответы на отзывы с ChatGPT','Удаление негативных отзывов']},
-          {name:'Стандартный', m:3600, d:1900, meta:['Количество филиалов: 10','Автоответы на отзывы с ИИ: 200','Удаление негативных отзывов: 30'], feats:['Перехват негативных отзывов','Сбор отзывов в единую ленту','Виджет отзывов на сайт с фото','Уведомления об отзывах в Telegram/Email','Ответы на отзывы для всех площадок','Выгрузка отчётов в Excel/CSV','Автоответы на отзывы с ChatGPT','Удаление негативных отзывов']},
-          {name:'Бизнес', m:7200, d:3900, meta:['Количество филиалов: 20','Автоответы на отзывы с ИИ: 500','Удаление негативных отзывов: 100'], feats:['Перехват негативных отзывов','Сбор отзывов в единую ленту','Виджет отзывов на сайт с фото','Уведомления об отзывах в Telegram/Email','Ответы на отзывы для всех площадок','Выгрузка отчётов в Excel/CSV','Автоответы на отзывы с ChatGPT','Удаление негативных отзывов']},
-          {name:'Профи', m:11900, d:5900, meta:['Количество филиалов: 30','Автоответы на отзывы с ИИ: 1 000','Удаление негативных отзывов: 200'], feats:['Сбор отзывов в единую ленту','Перехват негативных отзывов','Виджет отзывов на сайт с фото','Скрытие логотипа DailyGrow в виджете','Уведомления об отзывах в Telegram/Email','Ответы на отзывы для всех площадок','Выгрузка отчётов в Excel/CSV','Автоответы на отзывы с ChatGPT','Удаление негативных отзывов','Автоматическая защита от негативных отзывов']},
-          {name:'Энтерпрайз', m:29900, d:14900, meta:['Количество филиалов: 50','Автоответы на отзывы с ИИ: 5 000','Удаление негативных отзывов: 400'], feats:['Перехват негативных отзывов','Сбор отзывов в единую ленту','Виджет отзывов на сайт с фото','Уведомления об отзывах в Telegram/Email','Ответы на отзывы для всех площадок','Выгрузка отчётов в Excel/CSV','Автоответы на отзывы с ChatGPT','Удаление негативных отзывов','Анализ отзывов с помощью ИИ','Автоматическая защита от негативных отзывов']}
-        ]},
-      { key:'an', tab:'Аналитика и аудит',
-        periods:[['1 месяц','600 ₽','/ мес',''],['3 месяца','540 ₽','/ мес','-10%'],['1 год','480 ₽','/ мес','-20%']],
-        unit:'за 1 месяц', active:0, sub:'Базовый (до 11.03.2027)',
-        plans:[
-          {name:'Базовый', cur:'До 11.03.2027', meta:['Визитов на сайт в месяц: 10 000'], feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
-          {name:'Стандартный', meta:['Визитов на сайт в месяц: 50 000'], feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
-          {name:'Сквозная аналитика', meta:['Визитов на сайт в месяц: 100 000'], feats:['Сквозная аналитика до продаж','Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']}
+          {name:'Базовый', meta:'Визитов в месяц: 10 000', feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
+          {name:'Стандартный', meta:'Визитов в месяц: 50 000', feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
+          {name:'Сквозная аналитика', meta:'Визитов в месяц: 100 000', feats:['Сквозная аналитика до продаж','Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']}
         ]}
     ]
   };
-  /* строки «Ваша подписка» (порядок как в боевом ЛК) */
-  var BILL_SUBS = [
-    {key:'an',  text:'Аналитика и аудит - Базовый (до 11.03.2027)'},
-    {key:'wa',  text:'Виджет WA и TG - Базовый (до 06.05.2027)'},
-    {key:'rev', text:'Работа с отзывами - Базовый (до 29.05.2027)'}
-  ];
+  /* периоды: годовой по умолчанию (idx 2) */
+  var PERS = [ ['1 месяц',1,0,''], ['3 месяца',3,0.10,'−10%'], ['1 год',12,0.20,'−20%'] ];
+  var REC_LABEL = { rev:'Выбор сетей', wa:'Оптимально', an:'Оптимально' };
 
-  /* дизайн-система V4 — локальные токены в пределах раздела, чтобы не задеть остальной монолит */
   var billCss=''
-    +'#p-bill{--b:#1d5bd4;--b6:#1749ab;--bw:#eff4ff;--bbd:#c7d2fe;--r:14px;--ln:#e8e9ef;--ln2:#eef0f5;--ik:#1a1a2e;--ik2:#374151;--ik3:#6b7280;--ik4:#9ca3af;--sh:0 1px 2px rgba(20,30,60,.04)}'
+    +'#p-bill{--b:#1d5bd4;--b6:#1749ab;--bw:#eff4ff;--bbd:#c7d2fe;--r:16px;--r2:12px;--ln:#e8e9ef;--ln2:#eef0f5;--ik:#1a1a2e;--ik2:#374151;--ik3:#6b7280;--ik4:#9ca3af;--ok:#16a34a;--okbg:#e9f7ef;--okbd:#bfe6cd;--warn:#e8833a;--warnbg:#fdf2e7;--warnbd:#f6d9bd;--sh:0 1px 2px rgba(20,30,60,.04)}'
     +'#p-bill .h1{color:var(--ik)}#p-bill .page-head .sub{color:var(--ik3)}'
-    +'#p-bill .subtabs{display:flex;gap:24px;border-bottom:1px solid var(--ln);margin-bottom:22px}'
+    +'#p-bill .subtabs{display:flex;gap:24px;border-bottom:1px solid var(--ln);margin-bottom:20px;flex-wrap:wrap}'
     +'#p-bill .subtab{border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--ik3);padding:0 2px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}'
-    +'#p-bill .subtab:hover{color:var(--ik2)}'
-    +'#p-bill .subtab.on{color:var(--b);border-bottom-color:var(--b)}'
-    +'#p-bill .bill-wrap{display:grid;grid-template-columns:1fr 310px;gap:22px;align-items:start}'
-    +'#p-bill .bill-periods{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}'
-    +'#p-bill .per{border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px;cursor:pointer;background:#fff;position:relative;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}'
-    +'#p-bill .per:hover{border-color:var(--bbd)}'
-    +'#p-bill .per.on{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}'
-    +'#p-bill .per .pt{font-size:12.5px;color:var(--ik3);margin-bottom:5px}'
-    +'#p-bill .per .pv{font-size:18px;font-weight:800;color:var(--ik);letter-spacing:-.01em}'
-    +'#p-bill .per .pu{font-size:12px;color:var(--ik4);font-weight:500}'
-    +'#p-bill .per .pd{position:absolute;top:12px;right:13px;font-size:11px;font-weight:700;color:var(--b);background:var(--bw);border:1px solid var(--bbd);border-radius:20px;padding:1px 8px}'
-    +'#p-bill .per .dot{position:absolute;top:14px;right:14px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
-    +'#p-bill .per.on .dot{border-color:var(--b);background:var(--b);box-shadow:inset 0 0 0 3px #fff}'
-    /* тумблер опции «Данные на картах» */
-    +'#p-bill .dataopt{display:flex;align-items:center;gap:14px;border:1px solid var(--bbd);background:var(--bw);border-radius:var(--r);padding:14px 16px;margin-bottom:16px}'
-    +'#p-bill .dataopt .do-ic{width:34px;height:34px;border-radius:9px;background:#fff;border:1px solid var(--bbd);display:flex;align-items:center;justify-content:center;flex:0 0 auto}'
-    +'#p-bill .dataopt .do-ic svg{width:18px;height:18px;stroke:var(--b);fill:none;stroke-width:2}'
-    +'#p-bill .dataopt .do-m{flex:1}'
-    +'#p-bill .dataopt .do-t{font-size:14px;font-weight:700;color:var(--ik)}'
-    +'#p-bill .dataopt .do-s{font-size:12px;color:var(--ik3);margin-top:2px}'
-    +'#p-bill .sw{flex:0 0 auto;width:42px;height:24px;border-radius:20px;background:#cbd2df;position:relative;cursor:pointer;transition:background .15s;border:0}'
-    +'#p-bill .sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}'
-    +'#p-bill .sw.on{background:var(--b)}#p-bill .sw.on::after{left:20px}'
-    +'#p-bill .bill-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}'
-    +'#p-bill .tplan{border:1px solid var(--ln);border-radius:var(--r);padding:18px;background:#fff;cursor:pointer;position:relative;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s;display:flex;flex-direction:column}'
-    +'#p-bill .tplan:hover{border-color:var(--bbd)}'
-    +'#p-bill .tplan.on{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}'
-    +'#p-bill .tplan .tn{font-size:15.5px;font-weight:800;color:var(--ik);margin-bottom:10px;padding-right:22px;letter-spacing:-.01em}'
-    +'#p-bill .tplan .cur{display:inline-block;font-size:11px;font-weight:700;color:var(--b);background:var(--bw);border:1px solid var(--bbd);border-radius:20px;padding:2px 9px;margin-bottom:6px}'
-    +'#p-bill .tplan .curd{font-size:12px;color:var(--ik3);margin-bottom:12px}'
-    +'#p-bill .tplan .meta{font-size:12.5px;color:var(--ik2);font-weight:600;line-height:1.75;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--ln)}'
-    +'#p-bill .tplan .pdot{position:absolute;top:18px;right:17px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
+    +'#p-bill .subtab:hover{color:var(--ik2)}#p-bill .subtab.on{color:var(--b);border-bottom-color:var(--b)}'
+    +'#p-bill .bill-wrap{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}'
+    +'#p-bill .bill-main{display:flex;flex-direction:column;gap:14px}'
+    /* шаги */
+    +'#p-bill .bstep{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}'
+    +'#p-bill .bsh{display:flex;align-items:center;gap:12px;margin-bottom:15px}'
+    +'#p-bill .bsn{width:27px;height:27px;flex:0 0 auto;border-radius:50%;background:var(--bw);color:var(--b);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bbd)}'
+    +'#p-bill .bst{font-size:16px;font-weight:800;letter-spacing:-.01em}'
+    +'#p-bill .bshint{margin-left:auto;font-size:12px;color:var(--ik4)}'
+    /* локации */
+    +'#p-bill .locs{display:flex;flex-wrap:wrap;gap:10px}'
+    +'#p-bill .loc{min-width:54px;height:48px;border:1px solid var(--ln);background:#fff;border-radius:var(--r2);font:inherit;font-weight:700;font-size:15px;color:var(--ik2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;padding:0 12px;position:relative;transition:.13s}'
+    +'#p-bill .loc small{font-size:10px;font-weight:600;color:var(--ik4);margin-top:3px}'
+    +'#p-bill .loc:hover{border-color:var(--bbd)}'
+    +'#p-bill .loc.on{border-color:var(--b);background:var(--bw);color:var(--b);box-shadow:0 0 0 1px var(--b)}#p-bill .loc.on small{color:var(--b)}'
+    +'#p-bill .loc .recb{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
+    +'#p-bill .tierline{margin-top:13px;font-size:13px;color:var(--ik3)}#p-bill .tierline b{color:var(--ik)}'
+    /* матрица возможностей */
+    +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
+    +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:14px;background:#fafbfc;position:relative;transition:.13s}'
+    +'#p-bill .feat.on{background:var(--okbg);border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
+    +'#p-bill .feat .fi{font-size:19px;margin-bottom:8px;display:block}'
+    +'#p-bill .feat .ft{font-size:13.5px;font-weight:700;color:var(--ik);margin-bottom:3px}'
+    +'#p-bill .feat .fd{font-size:11.5px;color:var(--ik3);line-height:1.4}'
+    +'#p-bill .feat.locked .ft,#p-bill .feat.locked .fd{color:var(--ik4)}#p-bill .feat.locked .fi{filter:grayscale(1);opacity:.5}'
+    +'#p-bill .fchip{position:absolute;top:12px;right:12px;font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 9px}'
+    +'#p-bill .fchip.ok{background:var(--ok);color:#fff}#p-bill .fchip.lock{background:#e9ebf0;color:var(--ik3)}#p-bill .fchip.soon{background:var(--warn);color:#fff}'
+    /* опция «Данные» */
+    +'#p-bill .optrow{display:flex;align-items:center;gap:14px;border:1px solid var(--bbd);background:var(--bw);border-radius:var(--r2);padding:14px 16px;margin-top:14px}'
+    +'#p-bill .optrow .oi{width:36px;height:36px;border-radius:10px;background:#fff;border:1px solid var(--bbd);display:flex;align-items:center;justify-content:center;flex:0 0 auto}'
+    +'#p-bill .optrow .oi svg{width:19px;height:19px;stroke:var(--b);fill:none;stroke-width:2}'
+    +'#p-bill .optrow .om{flex:1}#p-bill .optrow .ot{font-size:14px;font-weight:700}#p-bill .optrow .os{font-size:12px;color:var(--ik3);margin-top:2px}'
+    +'#p-bill .optrow .op{font-size:14px;font-weight:800;color:var(--b);margin-right:4px;white-space:nowrap}'
+    +'#p-bill .sw{flex:0 0 auto;width:44px;height:26px;border-radius:20px;background:#cbd2df;position:relative;cursor:pointer;border:0;transition:.15s}'
+    +'#p-bill .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.15s}'
+    +'#p-bill .sw.on{background:var(--b)}#p-bill .sw.on::after{left:21px}'
+    /* период */
+    +'#p-bill .pers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
+    +'#p-bill .per{border:1px solid var(--ln);background:#fff;border-radius:var(--r2);padding:15px 16px;cursor:pointer;position:relative;transition:.13s}'
+    +'#p-bill .per:hover{border-color:var(--bbd)}#p-bill .per.on{border-color:var(--b);background:var(--bw);box-shadow:0 0 0 1px var(--b)}'
+    +'#p-bill .per .pt{font-size:13px;font-weight:700;color:var(--ik2);margin-bottom:8px;display:flex;align-items:center;gap:8px}'
+    +'#p-bill .per .pdisc{font-size:11px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 8px}'
+    +'#p-bill .per .pv{font-size:19px;font-weight:800;letter-spacing:-.02em}#p-bill .per .pu{font-size:12px;color:var(--ik3);font-weight:600}'
+    +'#p-bill .per .pold{font-size:12px;color:var(--ik4);text-decoration:line-through;margin-top:3px}'
+    /* карточки тарифов (plan-режим) */
+    +'#p-bill .tplans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
+    +'#p-bill .tplan{border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;cursor:pointer;position:relative;box-shadow:var(--sh);transition:.13s;display:flex;flex-direction:column}'
+    +'#p-bill .tplan:hover{border-color:var(--bbd)}#p-bill .tplan.on{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}'
+    +'#p-bill .tplan .recb{position:absolute;top:-9px;left:16px;font-size:10px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:2px 9px}'
+    +'#p-bill .tplan .tn{font-size:15px;font-weight:800;color:var(--ik);margin-bottom:8px;padding-right:20px;letter-spacing:-.01em}'
+    +'#p-bill .tplan .pdot{position:absolute;top:16px;right:15px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
     +'#p-bill .tplan.on .pdot{border-color:var(--b);background:var(--b);box-shadow:inset 0 0 0 3px #fff}'
+    +'#p-bill .tplan .meta{font-size:12.5px;color:var(--ik2);font-weight:600;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--ln)}'
     +'#p-bill .tplan ul{list-style:none;margin:0;padding:0;flex:1}'
-    +'#p-bill .tplan li{font-size:12.5px;color:var(--ik2);line-height:1.5;padding-left:20px;position:relative;margin-bottom:5px}'
-    +'#p-bill .tplan li::before{content:"";position:absolute;left:0;top:5px;width:13px;height:13px;background:var(--bw);border-radius:50%}'
-    +'#p-bill .tplan li::after{content:"";position:absolute;left:4px;top:8px;width:4px;height:7px;border:solid var(--b);border-width:0 2px 2px 0;transform:rotate(45deg)}'
-    +'#p-bill .tplan .total{margin-top:14px;padding-top:12px;border-top:1px dashed var(--bbd)}'
-    +'#p-bill .tplan .total .dl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ik2);margin-bottom:3px}'
-    +'#p-bill .tplan .total .tt{display:flex;justify-content:space-between;font-size:14px;font-weight:800;color:var(--ik);margin-top:4px}'
-    +'#p-bill .bill-side{border:1px solid var(--ln);border-radius:16px;background:#fff;padding:20px;position:sticky;top:68px;box-shadow:var(--sh)}'
-    +'#p-bill .bs-mail{font-size:13.5px;color:var(--ik);font-weight:700;padding-bottom:15px;border-bottom:1px solid var(--ln)}'
-    +'#p-bill .bs-h{font-size:12px;color:var(--ik4);text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin:16px 0 5px}'
-    +'#p-bill .bs-price{font-size:22px;font-weight:800;color:var(--ik);letter-spacing:-.02em}'
-    +'#p-bill .bs-price small{font-size:13px;font-weight:600;color:var(--ik3)}'
-    +'#p-bill .bs-break{font-size:12.5px;color:var(--ik3);margin-top:6px;line-height:1.7}'
-    +'#p-bill .bs-break .r{display:flex;justify-content:space-between}'
-    +'#p-bill .bs-pay label{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ik);margin-top:8px;cursor:pointer}'
-    +'#p-bill .bs-pay input{accent-color:var(--b);width:16px;height:16px}'
-    +'#p-bill .bs-sub{font-size:12.5px;color:var(--ik3);line-height:1.85}'
-    +'#p-bill .bs-sub .cur{color:var(--ik);font-weight:700}'
-    +'#p-bill .bs-btn{width:100%;border:0;background:var(--b);color:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px;border-radius:12px;cursor:pointer;margin-top:18px;transition:background .15s}'
-    +'#p-bill .bs-btn:hover{background:var(--b6)}'
-    +'#p-bill .bs-note{font-size:11.5px;color:var(--ik4);margin-top:11px;line-height:1.5;text-align:center}'
-    +'#p-bill .bs-note a{color:var(--b)}'
-    +'@media(max-width:1100px){#p-bill .bill-wrap{grid-template-columns:1fr}#p-bill .bill-side{position:static}}'
-    +'@media(max-width:720px){#p-bill .bill-cards,#p-bill .bill-periods{grid-template-columns:1fr}}';
+    +'#p-bill .tplan li{font-size:12px;color:var(--ik2);line-height:1.45;padding-left:19px;position:relative;margin-bottom:5px}'
+    +'#p-bill .tplan li::before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;background:var(--bw);border-radius:50%}'
+    +'#p-bill .tplan li::after{content:"";position:absolute;left:4px;top:7px;width:4px;height:7px;border:solid var(--b);border-width:0 2px 2px 0;transform:rotate(45deg)}'
+    /* ---- правая панель ---- */
+    +'#p-bill .side{position:sticky;top:64px;display:flex;flex-direction:column;gap:13px}'
+    +'#p-bill .bs-cur{border-radius:var(--r);padding:17px 19px;color:#fff;background:linear-gradient(120deg,#1d5bd4,#3f7ae6);box-shadow:0 8px 24px rgba(29,91,212,.25)}'
+    +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.9}'
+    +'#p-bill .bs-cur .cn{font-size:21px;font-weight:800;margin:4px 0;letter-spacing:-.01em}'
+    +'#p-bill .bs-cur .cb{display:flex;justify-content:space-between;font-size:12px;opacity:.9}'
+    +'#p-bill .order{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:19px;box-shadow:var(--sh)}'
+    +'#p-bill .order h3{font-size:12px;font-weight:700;color:var(--ik3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:11px}'
+    +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13.5px;padding:7px 0;color:var(--ik2)}#p-bill .orow b{color:var(--ik);font-weight:700}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
+    +'#p-bill .promo{display:flex;gap:8px;margin:13px 0}'
+    +'#p-bill .promo input{flex:1;border:1px solid var(--ln);background:#fafbfc;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;color:var(--ik)}#p-bill .promo input:focus{outline:none;border-color:var(--b);background:#fff}'
+    +'#p-bill .promo button{width:40px;flex:0 0 auto;background:var(--bw);color:var(--b);border:1px solid var(--bbd);border-radius:10px;font-size:16px;cursor:pointer}'
+    +'#p-bill .calc{border-top:1px solid var(--ln);padding-top:12px}'
+    +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ik2);margin-bottom:6px}#p-bill .cl .g{color:var(--ok);font-weight:700}'
+    +'#p-bill .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ln);margin-top:6px;padding-top:12px}'
+    +'#p-bill .total .tl{font-size:16px;font-weight:800}#p-bill .total .tv{font-size:23px;font-weight:800;color:var(--b);letter-spacing:-.02em}'
+    +'#p-bill .allin{font-size:11px;color:var(--ik4);margin-top:7px;line-height:1.45}'
+    +'#p-bill .bs-trial{display:flex;gap:9px;align-items:flex-start;background:var(--okbg);border:1px solid var(--okbd);border-radius:11px;padding:11px 13px;margin-top:14px;font-size:12px;color:#146c3a;line-height:1.4}'
+    +'#p-bill .bs-trial b{color:#0f5a30}'
+    +'#p-bill .pay-h{font-size:12px;font-weight:700;color:var(--ik3);text-transform:uppercase;letter-spacing:.04em;margin:15px 0 8px}'
+    +'#p-bill .pm{display:flex;gap:8px}'
+    +'#p-bill .pm button{flex:1;border:1px solid var(--ln);background:#fff;border-radius:10px;padding:10px;font:inherit;font-size:13px;font-weight:600;color:var(--ik2);cursor:pointer}'
+    +'#p-bill .pm button.on{border-color:var(--b);color:var(--b);background:var(--bw);font-weight:700}'
+    +'#p-bill .bs-exp{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}'
+    +'#p-bill .bs-exp span{font-size:10.5px;font-weight:600;color:var(--ik3);background:#f4f6fa;border:1px solid var(--ln2);border-radius:7px;padding:3px 8px}'
+    +'#p-bill .paybtn{width:100%;border:0;background:var(--b);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:12px;cursor:pointer;margin-top:15px;transition:.15s}#p-bill .paybtn:hover{background:var(--b6)}'
+    +'#p-bill .trybtn{display:block;width:100%;text-align:center;background:none;border:0;color:var(--b);font:inherit;font-weight:700;font-size:13px;cursor:pointer;margin-top:9px}'
+    +'#p-bill .reassure{font-size:11px;color:var(--ik4);text-align:center;margin-top:9px;line-height:1.5}'
+    +'#p-bill .bs-trust{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--ln2);font-size:10.5px;color:var(--ik4);flex-wrap:wrap}'
+    +'@media(max-width:1060px){#p-bill .bill-wrap{grid-template-columns:1fr}#p-bill .side{position:static}}'
+    +'@media(max-width:680px){#p-bill .feats,#p-bill .pers,#p-bill .tplans{grid-template-columns:1fr}}';
   var bst=document.createElement('style');bst.textContent=billCss;document.head.appendChild(bst);
 
-  /* порядок вкладок: Отзывы → Виджеты → Аналитика */
-  BILL.products.sort(function(a,b){ var o={rev:0,wa:1,an:2}; return (o[a.key]||0)-(o[b.key]||0); });
+  function rub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
+  /* состояние */
+  var billState={ pi:0, pm:'card', promo:0, promoName:'' };
+  BILL.products.forEach(function(p){ p._per=2; p._tier=(p.active||0); p._plan=(p.active||0); p._dataOn=false; });
 
-  /* состояние: активный продукт + выбранный период/тариф по каждому продукту + опция «Данные» */
-  var billState={ pi:0, dataOn:false };
-  BILL.products.forEach(function(p){ p._per=0; p._plan=p.active; });
-  /* помесячная база выбранного тарифа с учётом опции «Данные» (если включена) */
-  function billBase(p){ var pl=p.plans[p._plan]; return (pl.m||0) + (p.opt&&billState.dataOn?(pl.d||0):0); }
+  function P(){ return BILL.products[billState.pi]; }
+  function sel(p){ return p.mode==='loc' ? p.tiers[p._tier] : null; }
+  function monthly(p){ /* помесячная база с учётом опции */
+    if(p.mode==='loc'){ var t=p.tiers[p._tier]; return t.m + (p._dataOn?t.d:0); }
+    return p.baseM||0;
+  }
 
-  function billRenderTabs(){
+  function renderTabs(){
     document.getElementById('bill-tabs').innerHTML = BILL.products.map(function(p,i){
       return '<button class="subtab'+(i===billState.pi?' on':'')+'" data-bp="'+i+'">'+p.tab+'</button>';
     }).join('');
   }
-  function billRub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
-  /* периоды продукта: у динамических — от помесячной цены выбранного тарифа (1мес / 3мес −10% / 1год −20%) */
-  function billPeriods(p){
-    if(!p.dyn) return p.periods;
-    var m=billBase(p);
-    return [
-      ['1 месяц', billRub(m), '/ мес', ''],
-      ['3 месяца', billRub(Math.round(m*0.9)), '/ мес', '-10%'],
-      ['1 год', billRub(Math.round(m*0.8)), '/ мес', '-20%']
-    ];
-  }
-  function billRenderPeriods(){
-    var p=BILL.products[billState.pi];
-    document.getElementById('bill-periods').innerHTML = billPeriods(p).map(function(pr,i){
-      return '<div class="per'+(i===p._per?' on':'')+'" data-per="'+i+'">'
-        + (pr[3]?'<span class="pd">'+pr[3]+'</span>':'<span class="dot"></span>')
-        + '<div class="pt">'+pr[0]+'</div>'
-        + '<div><span class="pv">'+pr[1]+'</span> <span class="pu">'+pr[2]+'</span></div></div>';
+
+  /* ---------- левая часть ---------- */
+  function stepHead(n,t,hint){ return '<div class="bsh"><div class="bsn">'+n+'</div><div class="bst">'+t+'</div><div class="bshint">'+hint+'</div></div>'; }
+
+  function bodyLoc(p){
+    var locs = p.tiers.map(function(t,i){
+      return '<button class="loc'+(i===p._tier?' on':'')+'" data-tier="'+i+'">'
+        + (i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')
+        + t.loc+'<small>'+(t.loc===1?'локация':'локаций')+'</small></button>';
     }).join('');
+    var t=p.tiers[p._tier];
+    var tierline='Тариф <b>'+t.name+'</b> · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
+    var feats = p.feats.map(function(f){
+      var inc=p._tier>=f.req, cls=f.soon?'feat soon':(inc?'feat on':'feat locked');
+      var chip=f.soon?'<span class="fchip soon">Скоро</span>':inc?'<span class="fchip ok">Включён</span>':'<span class="fchip lock">от '+p.tiers[f.req].loc+' лок.</span>';
+      return '<div class="'+cls+'">'+chip+'<span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
+    }).join('');
+    var opt = p.opt ? '<div class="optrow"><div class="oi"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>'
+      +'<div class="om"><div class="ot">+ '+p.optName+'</div><div class="os">'+p.optHint+'</div></div>'
+      +'<span class="op">+ '+rub(t.d)+'/мес</span><button class="sw'+(p._dataOn?' on':'')+'" id="bill-opt" type="button"></button></div>' : '';
+    return '<div class="bstep">'+stepHead(1,'Количество локаций','Филиалы, точки, компании')+'<div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
+      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','Что входит в ваш тариф')+'<div class="feats">'+feats+'</div>'+opt+'</div>'
+      + '<div class="bstep">'+stepHead(3,'Период оплаты','Чем дольше — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
   }
-  /* тумблер опции «Данные на картах» — только для продуктов с опцией */
-  function billRenderDataOpt(){
-    var p=BILL.products[billState.pi], box=document.getElementById('bill-dataopt');
-    if(!p.opt){ box.innerHTML=''; return; }
-    box.innerHTML =
-      '<div class="dataopt"><div class="do-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>'
-      +'<div class="do-m"><div class="do-t">+ '+p.optName+'</div><div class="do-s">'+p.optHint+'</div></div>'
-      +'<button class="sw'+(billState.dataOn?' on':'')+'" id="bill-opt" type="button" aria-label="Данные на картах"></button></div>';
-  }
-  function billRenderCards(){
-    var p=BILL.products[billState.pi], on=p.opt&&billState.dataOn;
-    document.getElementById('bill-cards').innerHTML = p.plans.map(function(pl,i){
-      var h='<div class="tplan'+(i===p._plan?' on':'')+'" data-plan="'+i+'"><span class="pdot"></span>';
+
+  function bodyPlan(p){
+    var cards = p.plans.map(function(pl,i){
+      var h='<div class="tplan'+(i===p._plan?' on':'')+'" data-plan="'+i+'">'+(i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')+'<span class="pdot"></span>';
       h+='<div class="tn">'+pl.name+'</div>';
-      if(i===p._plan&&pl.cur){ h+='<div class="cur">Подключён</div><div class="curd">'+pl.cur+'</div>'; }
-      if(pl.meta){ h+='<div class="meta">'+pl.meta.join('<br>')+'</div>'; }
-      h+='<ul>'+pl.feats.map(function(f){ return '<li>'+f+'</li>'; }).join('')+'</ul>';
-      if(on){
-        h+='<div class="total"><div class="dl"><span>Работа с отзывами</span><span>'+billRub(pl.m||0)+'</span></div>'
-          +'<div class="dl"><span>+ '+p.optName+'</span><span>'+billRub(pl.d||0)+'</span></div>'
-          +'<div class="tt"><span>Итого / мес</span><span>'+billRub((pl.m||0)+(pl.d||0))+'</span></div></div>';
-      }
+      if(pl.meta) h+='<div class="meta">'+pl.meta+'</div>';
+      h+='<ul>'+pl.feats.map(function(f){return '<li>'+f+'</li>';}).join('')+'</ul>';
       return h+'</div>';
     }).join('');
+    return '<div class="bstep">'+stepHead(1,'Выберите тариф','Что входит в ваш тариф')+'<div class="tplans">'+cards+'</div></div>'
+      + '<div class="bstep">'+stepHead(2,'Период оплаты','Чем дольше — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
   }
-  function billRenderSide(){
-    var p=BILL.products[billState.pi];
-    var pr=billPeriods(p)[p._per];
-    var pl=p.plans[p._plan], on=p.opt&&billState.dataOn;
-    var breakHtml = on
-      ? '<div class="bs-break"><div class="r"><span>Работа с отзывами</span><span>'+billRub(pl.m||0)+'</span></div>'
-        + '<div class="r"><span>+ '+p.optName+'</span><span>'+billRub(pl.d||0)+'</span></div></div>'
-      : '';
-    document.getElementById('bill-side').innerHTML =
-      '<div class="bs-mail">'+BILL.email+'</div>'
-      +'<div class="bs-h">Стоимость тарифа</div><div class="bs-price">'+pr[1]+' <small>'+p.unit+'</small></div>'
-      + breakHtml
-      +'<div class="bs-h">Способ оплаты</div><div class="bs-pay">'
-        +'<label><input type="radio" name="bill-pm" value="card"'+(BILL.method==='card'?' checked':'')+'> Банковской картой</label>'
-        +'<label><input type="radio" name="bill-pm" value="invoice"'+(BILL.method==='invoice'?' checked':'')+'> По расчётному счету</label></div>'
-      +'<div class="bs-h">Ваша подписка</div><div class="bs-sub">'
-        + BILL_SUBS.map(function(s){ return '<div'+(s.key===p.key?' class="cur"':'')+'>'+s.text+'</div>'; }).join('')
-        + (on?'<div class="cur">+ '+p.optName+' (по тарифу «'+pl.name+'»)</div>':'')
-      +'</div>'
-      +'<button class="bs-btn" id="bill-pay">Оплатить</button>'
-      +'<div class="bs-note">Нажимая кнопку «Оплатить» вы соглашаетесь с <a href="#">условиями использования</a></div>';
+
+  function renderBody(){
+    var p=P();
+    document.getElementById('bill-main').innerHTML = p.mode==='loc' ? bodyLoc(p) : bodyPlan(p);
+    renderPers();
   }
-  function billRender(){ billRenderPeriods(); billRenderDataOpt(); billRenderCards(); billRenderSide(); }
+  function renderPers(){
+    var p=P(), base=monthly(p), el=document.getElementById('bill-pers'); if(!el)return;
+    el.innerHTML = PERS.map(function(pr,i){
+      var eff=Math.round(base*(1-pr[2]));
+      return '<div class="per'+(i===p._per?' on':'')+'" data-per="'+i+'">'
+        +'<div class="pt">'+pr[0]+(pr[3]?'<span class="pdisc">'+pr[3]+'</span>':'')+'</div>'
+        +'<div><span class="pv">'+rub(eff)+'</span> <span class="pu">в месяц</span></div>'
+        +(pr[2]?'<div class="pold">'+rub(base)+' / мес</div>':'')+'</div>';
+    }).join('');
+  }
+
+  /* ---------- правая панель ---------- */
+  function renderSide(){
+    var p=P(), per=PERS[p._per], months=per[1];
+    var name = p.mode==='loc' ? p.tiers[p._tier].name : p.plans[p._plan].name;
+    var baseUnit = p.mode==='loc' ? p.tiers[p._tier].m : (p.baseM||0);
+    var dataUnit = (p.mode==='loc'&&p._dataOn) ? p.tiers[p._tier].d : 0;
+    var gross = (baseUnit+dataUnit)*months;
+    var discPct = per[2] + billState.promo;
+    var discVal = Math.round(gross*discPct);
+    var total = gross - discVal;
+
+    var cur = '<div class="bs-cur"><div class="cr"><span>Текущий тариф</span><span>'+p.cur.exp+'</span></div>'
+      +'<div class="cn">'+p.cur.name+'</div><div class="cb"><span>Активен</span><span>'+(p.cur.info||'')+'</span></div></div>';
+
+    var calc = '<div class="cl"><span>'+name+(p.mode==='loc'?', '+p.tiers[p._tier].loc+' лок.':'')+' × '+per[0]+'</span><span>'+rub(baseUnit*months)+'</span></div>';
+    if(dataUnit) calc += '<div class="cl"><span>+ '+p.optName+' × '+per[0]+'</span><span>'+rub(dataUnit*months)+'</span></div>';
+    if(discVal>0) calc += '<div class="cl"><span>Скидка '+Math.round(discPct*100)+'%'+(billState.promo?' (промокод)':'')+'</span><span class="g">− '+rub(discVal)+'</span></div>';
+
+    var allin = p.mode==='loc' && p._dataOn
+      ? 'Все суммы итоговые. В чеке две позиции: «Работа с отзывами» и «'+p.optName+'».'
+      : 'Все суммы итоговые, без скрытых платежей.';
+
+    document.getElementById('bill-side').innerHTML = cur
+      + '<div class="order"><h3>Выбранный тариф</h3>'
+        + '<div class="orow"><span>Тариф</span><b>'+name+'</b></div>'
+        + (p.mode==='loc'?'<div class="orow"><span>Пакет локаций</span><b>'+p.tiers[p._tier].loc+' лок.</b></div>':'')
+        + '<div class="orow"><span>Период</span><b>'+per[0]+'</b></div>'
+        + '<div class="promo"><input type="text" id="bill-promo" placeholder="Введите промокод"'+(billState.promoName?' value="'+billState.promoName+'"':'')+'><button type="button" id="bill-promo-btn">→</button></div>'
+        + '<div class="calc">'+calc+'</div>'
+        + '<div class="total"><span class="tl">Итого</span><span class="tv">'+rub(total)+'</span></div>'
+        + '<div class="allin">'+allin+'</div>'
+        + '<div class="bs-trial">🎁 <div><b>14 дней бесплатно</b> для действующих и новых клиентов. Списание — после пробного, с напоминанием.</div></div>'
+        + '<div class="pay-h">Способ оплаты</div>'
+        + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">По счёту</button></div>'
+        + (billState.pm==='card'?'<div class="bs-exp"><span>СБП</span><span>SberPay</span><span>T-Pay</span><span>ЮMoney</span><span>Карта</span></div>':'')
+        + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
+        + '<button class="trybtn" id="bill-try">Сначала попробовать 14 дней бесплатно</button>'
+        + '<div class="reassure">Отмена в 1 клик · без автосписания без напоминания</div>'
+        + '<div class="bs-trust"><span>🔒 Безопасная оплата</span><span>2 500+ компаний</span><span>Яндекс · 2ГИС · Google</span></div>'
+      + '</div>';
+  }
+
+  function renderAll(){ renderTabs(); renderBody(); renderSide(); }
 
   var billWired=false;
   function billInit(){
     var pane=document.getElementById('p-bill'); if(!pane||billWired)return; billWired=true;
-    billRenderTabs(); billRender();
+    renderAll();
     pane.addEventListener('click', function(e){
-      var t=e.target.closest('[data-bp]');
-      if(t){ billState.pi=+t.getAttribute('data-bp'); billRenderTabs(); billRender(); return; }
-      var pr=e.target.closest('[data-per]');
-      if(pr){ BILL.products[billState.pi]._per=+pr.getAttribute('data-per'); billRenderPeriods(); billRenderSide(); return; }
-      var pl=e.target.closest('[data-plan]');
-      if(pl){ var pp=BILL.products[billState.pi]; pp._plan=+pl.getAttribute('data-plan'); billRenderCards(); if(pp.dyn){ billRenderPeriods(); billRenderSide(); } return; }
-      if(e.target.id==='bill-opt'){ billState.dataOn=!billState.dataOn; billRenderDataOpt(); billRenderCards(); billRenderPeriods(); billRenderSide(); return; }
-      if(e.target.id==='bill-pay'){ alert('Переход к оплате (демо)'); }
-    });
-    pane.addEventListener('change', function(e){
-      if(e.target.name==='bill-pm'){ BILL.method=e.target.value; }
+      var tb=e.target.closest('[data-bp]'); if(tb){ billState.pi=+tb.getAttribute('data-bp'); billState.promo=0; billState.promoName=''; renderAll(); return; }
+      var lc=e.target.closest('[data-tier]'); if(lc){ P()._tier=+lc.getAttribute('data-tier'); renderBody(); renderSide(); return; }
+      var pc=e.target.closest('[data-plan]'); if(pc){ P()._plan=+pc.getAttribute('data-plan'); renderBody(); renderSide(); return; }
+      var pr=e.target.closest('[data-per]'); if(pr){ P()._per=+pr.getAttribute('data-per'); renderPers(); renderSide(); return; }
+      if(e.target.id==='bill-opt'){ P()._dataOn=!P()._dataOn; renderBody(); renderSide(); return; }
+      var pm=e.target.closest('[data-pm]'); if(pm){ billState.pm=pm.getAttribute('data-pm'); renderSide(); return; }
+      if(e.target.id==='bill-promo-btn'){
+        var v=(document.getElementById('bill-promo').value||'').trim().toUpperCase();
+        billState.promoName=v; billState.promo=(v==='DG10'?0.10:(v==='DG20'?0.20:0));
+        renderSide(); if(v&&!billState.promo) alert('Промокод не найден. Демо: DG10 или DG20.'); return;
+      }
+      if(e.target.id==='bill-pay'){ alert('Переход к оплате (демо)'); return; }
+      if(e.target.id==='bill-try'){ alert('Активирован пробный период 14 дней (демо)'); return; }
     });
   }
   billInit();
