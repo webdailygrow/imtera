@@ -1,0 +1,21 @@
+{
+  "title": "DailyGrow — Отзывы",
+  "default": "reviews/overview",
+  "sections": [
+    { "id": "reviews", "title": "Отзывы", "icon": "star" },
+    { "id": "mapdata", "title": "Данные на картах", "icon": "map" },
+    { "id": "billing", "title": "Тариф и оплата", "icon": "card" }
+  ],
+  "pages": [
+    { "id": "reviews/overview",      "section": "reviews", "title": "Обзор" },
+    { "id": "reviews/list",          "section": "reviews", "title": "Отзывы" },
+    { "id": "reviews/form",          "section": "reviews", "title": "Настройка формы" },
+    { "id": "reviews/widgets",       "section": "reviews", "title": "Виджеты" },
+    { "id": "reviews/notifications", "section": "reviews", "title": "Уведомления" },
+    { "id": "mapdata/analytics",     "section": "mapdata", "title": "Аналитика" },
+    { "id": "mapdata/card",          "section": "mapdata", "title": "Данные карточки" },
+    { "id": "mapdata/photos",        "section": "mapdata", "title": "Фото и видео" },
+    { "id": "mapdata/branches",      "section": "mapdata", "title": "Настройка филиалов" },
+    { "id": "billing/tariffs",       "section": "billing", "title": "Тариф и оплата" }
+  ]
+}

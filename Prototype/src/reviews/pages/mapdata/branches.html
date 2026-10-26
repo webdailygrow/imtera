@@ -1,0 +1,28 @@
+<div class="page-head">
+  <div><div class="page-title">Настройка филиалов</div>
+  <div class="page-sub">Филиалы и права доступа, экспорт данных сети</div></div>
+</div>
+<div class="grid cols2" style="align-items:start;grid-template-columns:1fr 1.2fr">
+  <div class="grid" style="gap:16px">
+    <div class="card">
+      <div class="card-title">Добавить филиал</div>
+      <div class="field"><label>Название организации</label><input type="text" placeholder="Кофейня «Утро»"></div>
+      <div class="field"><label>Подключение площадок</label>
+        <div class="frow" style="padding:10px 0"><div class="lbl"><b>Яндекс Карты</b></div><a class="pill" style="cursor:pointer">Настроить</a></div>
+        <div class="frow" style="padding:10px 0"><div class="lbl"><b>2ГИС</b></div><a class="pill" style="cursor:pointer">Настроить</a></div>
+        <div class="frow" style="padding:10px 0"><div class="lbl"><b>Google Business</b></div><span class="muted" style="color:var(--ink4);font-size:12px">после подключения филиала</span></div>
+      </div>
+      <button class="btn btn-pri">Подключить филиал</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Экспорт данных сети</div>
+      <div class="page-sub" style="margin-bottom:12px">Выгрузите все данные по филиалам (баллы, трафик за 30 дней, верификация, проблемы) в JSON — для анализа, отчётов или передачи в BI-систему.</div>
+      <div class="row" style="gap:8px"><button class="btn btn-pri" id="exp-json">Скачать JSON по 11 филиалам</button><button class="btn">Показать</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title-row"><div class="card-title">Филиалы и права</div><span class="badge off" id="br-count"></span></div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Адрес</th><th>Площадки</th><th>Верификация</th></tr></thead><tbody id="br-rows"></tbody></table></div>
+    <div class="page-sub" style="margin-top:12px">Роли клиентов (Менеджер / Наблюдатель) пока не включены — любой участник проекта может править карточки и публиковать изменения.</div>
+  </div>
+</div>

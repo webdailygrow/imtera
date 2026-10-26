@@ -1,0 +1,644 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DailyGrow — Отзывы</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"><style>
+/* ===== DailyGrow · дизайн-система раздела Отзывов (на базе dailygrow_v4) ===== */
+:root{
+  --brand:#1d5bd4; --brand-weak:#eff4ff; --brand-bd:#c7d2fe;
+  --bg:#f5f6fa; --panel:#fff; --panel2:#f8f9fc;
+  --ink:#1a1a2e; --ink2:#374151; --ink3:#6b7280; --ink4:#9ca3af;
+  --line:#e8e9ef; --line2:#eef0f5;
+  --ok:#16a34a; --warn:#e8833a; --bad:#e5484d; --gold:#f6b01e;
+  --r:14px; --r-sm:8px; --r-xs:6px;
+  --sh:0 1px 3px rgba(20,30,60,.06); --sh-pop:0 10px 30px rgba(20,30,60,.14);
+  --nav:#141a2e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+
+/* topbar */
+.topbar{position:fixed;top:0;left:0;right:0;height:48px;z-index:100;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:12px}
+.topbar-logo{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:800;color:var(--brand);min-width:150px}
+.topbar-logo svg{width:20px;height:20px}
+.topbar-divider{width:1px;height:24px;background:var(--line)}
+.company-select{display:flex;align-items:center;gap:8px;padding:0 12px;height:32px;border:1px solid #d1d5db;border-radius:var(--r-xs);font-size:13px;font-weight:600;cursor:pointer;color:var(--ink2);background:#fff;min-width:170px}
+.company-select svg{margin-left:auto;color:var(--ink4)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.user-info{text-align:right}
+.user-name{font-size:12px;font-weight:700;color:var(--ink2)}
+.user-balance{font-size:11px;color:var(--ink3)}
+.topbar-act{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-xs);cursor:pointer;color:var(--ink3)}
+.topbar-act:hover{background:#f3f4f6}
+
+/* layout: sidebar + main */
+.layout{display:flex;margin-top:48px;min-height:calc(100vh - 48px)}
+.sidebar{width:230px;flex:0 0 230px;background:var(--nav);color:#c7cde0;padding:14px 10px;position:sticky;top:48px;height:calc(100vh - 48px);overflow-y:auto}
+.side-co{font-size:12px;color:#8089a3;padding:4px 10px 12px;font-weight:600}
+.nav-group{margin-bottom:4px}
+.nav-head{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);color:#c7cde0;cursor:pointer;font-weight:600;font-size:13.5px}
+.nav-head svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;opacity:.85}
+.nav-head .chev{margin-left:auto;transition:transform .15s}
+.nav-group.open .nav-head .chev{transform:rotate(90deg)}
+.nav-head:hover{background:#1e2744;color:#fff}
+.nav-sub{display:none;padding:2px 0 6px 0}
+.nav-group.open .nav-sub{display:block}
+.nav-item{display:block;padding:8px 10px 8px 37px;border-radius:var(--r-sm);color:#aeb5cc;cursor:pointer;font-size:13px}
+.nav-item:hover{background:#1e2744;color:#fff}
+.nav-item.on{background:var(--brand);color:#fff;font-weight:600}
+.nav-flat .nav-head.on{background:var(--brand);color:#fff}
+
+.main{flex:1;min-width:0}
+.content{padding:24px;max-width:1500px;margin:0 auto}
+.page[hidden]{display:none}
+
+/* page head */
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.page-title{font-size:24px;font-weight:700}
+.page-sub{font-size:13px;color:var(--ink3);margin-top:4px}
+.update-note{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink4);margin-top:6px}
+
+/* filter bar */
+.filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.date-btn{padding:6px 14px;border-radius:var(--r-sm);border:1px solid transparent;background:transparent;font-size:13px;cursor:pointer;color:var(--ink2);transition:all .15s}
+.date-btn:hover{color:var(--brand)}
+.date-btn.active{border-color:var(--brand-bd);color:var(--brand);font-weight:600;background:var(--brand-weak)}
+.pill{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #d1d5db;border-radius:var(--r-sm);background:#fff;font-size:13px;cursor:pointer;color:var(--ink2);font-weight:500}
+.pill svg{color:var(--ink4)}
+.spacer{flex:1}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--brand-bd);color:var(--brand)}
+.btn-pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-pri:hover{background:#1744a8;color:#fff}
+.btn-out{border-color:var(--brand-bd);color:var(--brand);background:#fff}
+.btn-out:hover{background:var(--brand-weak)}
+.btn-lg{padding:11px 22px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:default}
+
+/* cards + grids */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card-title{font-size:15px;font-weight:700;margin-bottom:14px}
+.card-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title-row .card-title{margin-bottom:0}
+.grid{display:grid;gap:16px}
+.cols2{grid-template-columns:1fr 1fr}
+.cols3{grid-template-columns:repeat(3,1fr)}
+.cols4{grid-template-columns:repeat(4,1fr)}
+.cols5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1100px){.cols4,.cols5{grid-template-columns:repeat(2,1fr)}.cols3{grid-template-columns:1fr}}
+@media(max-width:820px){.sidebar{display:none}.cols2{grid-template-columns:1fr}}
+
+/* stat cards */
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;position:relative}
+.stat-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;color:var(--ink3)}
+.stat-ico{width:22px;height:22px;color:var(--brand)}
+.stat-name{font-size:12px;color:var(--ink3);font-weight:500}
+.stat-val{font-size:28px;font-weight:700;display:flex;align-items:center;gap:8px;line-height:1}
+.stat-delta{font-size:12px;font-weight:600}
+.stat-delta.pos{color:var(--ok)}.stat-delta.neg{color:var(--bad)}
+.stat-sub{font-size:12px;color:var(--ink4);margin-top:8px}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{padding:11px 12px;border-bottom:1px solid var(--line2);text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{color:var(--ink3);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.tbl tr:hover td{background:var(--panel2)}
+.tbl .muted{color:var(--ink4)}
+
+/* tabs (sub-tabs inside a page) */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tab{padding:12px 16px;border:0;background:none;cursor:pointer;font-weight:700;color:var(--ink4);border-bottom:2.5px solid transparent;font-size:13.5px}
+.tab:hover{color:var(--ink2)}
+.tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+
+/* badges / chips */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px}
+.badge.ok{background:#e6f6ef;color:var(--ok)}
+.badge.bad{background:#fdeceb;color:var(--bad)}
+.badge.warn{background:#fff3e6;color:var(--warn)}
+.badge.off{background:var(--panel2);color:var(--ink3);border:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600}
+
+/* toggle switch */
+.sw{width:42px;height:24px;border-radius:999px;background:#d3d9e6;position:relative;cursor:pointer;flex:0 0 auto;transition:.15s;border:0;display:inline-block}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.15s}
+.sw.on{background:var(--brand)}.sw.on::after{left:20px}
+
+/* stars */
+.stars{color:var(--gold);letter-spacing:1px}
+.stars .e{color:#dfe3ec}
+
+/* forms */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;color:var(--ink3);margin-bottom:6px;font-weight:600}
+input[type=text],input[type=number],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;color:var(--ink);font:inherit}
+.row{display:flex;align-items:center;gap:12px}
+.frow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line2)}
+.frow:last-child{border-bottom:0}
+.frow .lbl{flex:1}
+.frow .lbl b{display:block;font-size:13.5px}
+.frow .lbl span{color:var(--ink4);font-size:12px}
+
+/* banner / notice */
+.notice{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r);padding:14px 16px;font-size:13px}
+.notice.info{background:var(--brand-weak);border:1px solid var(--brand-bd);color:#1744a8}
+.notice.warn{background:#fff7e9;border:1px solid #f3dca6;color:#9a6a12}
+.notice.view{background:#f1f3f8;border:1px solid var(--line);color:var(--ink2)}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#141a2e;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:200}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* stub page */
+.stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:360px;color:var(--ink4);text-align:center}
+.stub .big{font-size:17px;font-weight:700;color:var(--ink2)}
+
+</style></head><body>
+<div class="topbar">
+  <div class="topbar-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    Daily Grow
+  </div>
+  <div class="topbar-divider"></div>
+  <div class="company-select"><span id="co-name">Сочно точно</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="topbar-right">
+    <div class="user-info"><div class="user-name" id="u-name">Денис Турушев</div><div class="user-balance" id="u-bal">Баланс: 32697.83 ₽</div></div>
+  </div>
+</div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-co" id="side-co">Сочно точно</div>
+    <div class="nav-group"><div class="nav-head" data-group="reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9.3 17 14 18.5 21 12 17.3 5.5 21 7 14 2 9.3 9 9"/></svg><span>Отзывы</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></div><div class="nav-sub"><a class="nav-item" data-go="reviews/overview">Обзор</a><a class="nav-item" data-go="reviews/list">Отзывы</a><a class="nav-item" data-go="reviews/form">Настройка формы</a><a class="nav-item" data-go="reviews/widgets">Виджеты</a><a class="nav-item" data-go="reviews/notifications">Уведомления</a></div></div>
+<div class="nav-group"><div class="nav-head" data-group="mapdata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Данные на картах</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></div><div class="nav-sub"><a class="nav-item" data-go="mapdata/analytics">Аналитика</a><a class="nav-item" data-go="mapdata/card">Данные карточки</a><a class="nav-item" data-go="mapdata/photos">Фото и видео</a><a class="nav-item" data-go="mapdata/branches">Настройка филиалов</a></div></div>
+<div class="nav-group"><div class="nav-head" data-group="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Тариф и оплата</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></div><div class="nav-sub"><a class="nav-item" data-go="billing/tariffs">Тариф и оплата</a></div></div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <section class="page" data-page="reviews/overview" hidden><div class="page-head">
+  <div><div class="page-title">Обзор</div></div>
+  <div class="update-note">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg>
+    Последнее обновление: сегодня, 16:28
+  </div>
+</div>
+<div class="filter-bar">
+  <button class="date-btn">7 дней</button>
+  <button class="date-btn active">30 дней</button>
+  <button class="date-btn">90 дней</button>
+  <button class="date-btn">1 год</button>
+  <span class="spacer"></span>
+  <div class="pill">Все филиалы <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+  <div class="pill">Все площадки <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+</div>
+<div id="ov"></div>
+</section>
+<section class="page" data-page="reviews/list" hidden><div class="page-head">
+  <div><div class="page-title">Отзывы</div></div>
+</div>
+<div class="filter-bar">
+  <div class="pill">За всё время <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+  <div class="pill">По новизне <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+  <div class="pill">Все оценки <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+  <div class="pill">Все филиалы <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+  <span class="spacer"></span>
+  <button class="btn">Настроить шаблоны</button>
+  <button class="btn btn-out">Скачать отчёт</button>
+</div>
+<div class="grid cols2" style="grid-template-columns:1fr 320px;align-items:start">
+  <div id="rv-feed"></div>
+  <div id="rv-aside" class="grid" style="gap:16px"></div>
+</div>
+</section>
+<section class="page" data-page="reviews/form" hidden><div class="page-head"><div><div class="page-title">Настройка формы</div><div class="page-sub">Раздел в разработке</div></div></div><div class="card stub"><div class="big">Настройка формы</div><div>Страница появится в следующем билде прототипа.</div></div></section>
+<section class="page" data-page="reviews/widgets" hidden><div class="page-head"><div><div class="page-title">Виджеты</div><div class="page-sub">Раздел в разработке</div></div></div><div class="card stub"><div class="big">Виджеты</div><div>Страница появится в следующем билде прототипа.</div></div></section>
+<section class="page" data-page="reviews/notifications" hidden><div class="page-head"><div><div class="page-title">Уведомления</div><div class="page-sub">Раздел в разработке</div></div></div><div class="card stub"><div class="big">Уведомления</div><div>Страница появится в следующем билде прототипа.</div></div></section>
+<section class="page" data-page="mapdata/analytics" hidden><div class="page-head"><div><div class="page-title">Аналитика</div><div class="page-sub">Раздел в разработке</div></div></div><div class="card stub"><div class="big">Аналитика</div><div>Страница появится в следующем билде прототипа.</div></div></section>
+<section class="page" data-page="mapdata/card" hidden><div class="page-head"><div><div class="page-title">Данные карточки</div><div class="page-sub">Раздел в разработке</div></div></div><div class="card stub"><div class="big">Данные карточки</div><div>Страница появится в следующем билде прототипа.</div></div></section>
+<section class="page" data-page="mapdata/photos" hidden><div class="page-head"><div><div class="page-title">Фото и видео</div><div class="page-sub">Раздел в разработке</div></div></div><div class="card stub"><div class="big">Фото и видео</div><div>Страница появится в следующем билде прототипа.</div></div></section>
+<section class="page" data-page="mapdata/branches" hidden><div class="page-head">
+  <div><div class="page-title">Настройка филиалов</div>
+  <div class="page-sub">Филиалы и права доступа, экспорт данных сети</div></div>
+</div>
+<div class="grid cols2" style="align-items:start;grid-template-columns:1fr 1.2fr">
+  <div class="grid" style="gap:16px">
+    <div class="card">
+      <div class="card-title">Добавить филиал</div>
+      <div class="field"><label>Название организации</label><input type="text" placeholder="Кофейня «Утро»"></div>
+      <div class="field"><label>Подключение площадок</label>
+        <div class="frow" style="padding:10px 0"><div class="lbl"><b>Яндекс Карты</b></div><a class="pill" style="cursor:pointer">Настроить</a></div>
+        <div class="frow" style="padding:10px 0"><div class="lbl"><b>2ГИС</b></div><a class="pill" style="cursor:pointer">Настроить</a></div>
+        <div class="frow" style="padding:10px 0"><div class="lbl"><b>Google Business</b></div><span class="muted" style="color:var(--ink4);font-size:12px">после подключения филиала</span></div>
+      </div>
+      <button class="btn btn-pri">Подключить филиал</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Экспорт данных сети</div>
+      <div class="page-sub" style="margin-bottom:12px">Выгрузите все данные по филиалам (баллы, трафик за 30 дней, верификация, проблемы) в JSON — для анализа, отчётов или передачи в BI-систему.</div>
+      <div class="row" style="gap:8px"><button class="btn btn-pri" id="exp-json">Скачать JSON по 11 филиалам</button><button class="btn">Показать</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title-row"><div class="card-title">Филиалы и права</div><span class="badge off" id="br-count"></span></div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Адрес</th><th>Площадки</th><th>Верификация</th></tr></thead><tbody id="br-rows"></tbody></table></div>
+    <div class="page-sub" style="margin-top:12px">Роли клиентов (Менеджер / Наблюдатель) пока не включены — любой участник проекта может править карточки и публиковать изменения.</div>
+  </div>
+</div>
+</section>
+<section class="page" data-page="billing/tariffs" hidden><div class="page-head">
+  <div>
+    <div class="page-title">Тариф и оплата</div>
+    <div class="page-sub">«Работа с отзывами» и опция «Данные на картах». Цены помесячно, новые с 01.11.2026.</div>
+  </div>
+</div>
+
+<div class="notice info" id="trial-note" style="margin-bottom:16px">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg>
+  <div><b>Пробный период «Данные на картах» — 14 дней.</b> Доступен всем действующим проектам с подпиской «Работа с отзывами». На пробном — 1 филиал на выбор; при оплате данные включатся по всем филиалам вашего тарифа.</div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="frow" style="padding-top:0">
+    <div class="lbl">
+      <b>+ Данные на картах</b>
+      <span>Единое редактирование карточки (часы, телефон, адрес, фото) на Яндекс/2ГИС/Google и сбор данных. В чеке — отдельной строкой.</span>
+    </div>
+    <button class="sw" id="opt-data" type="button"></button>
+  </div>
+</div>
+
+<div class="card">
+  <div id="tar-table"></div>
+  <div class="page-sub" id="tar-note" style="margin-top:14px"></div>
+</div>
+
+<div class="notice view" id="view-note" style="margin-top:16px">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+  <div><b>После пробного или окончания оплаты — режим «только просмотр».</b> Данные остаются видны, но правки, фото и сбор с площадок выключены. Накопленные данные не удаляются — при возврате всё поднимется. На отключённой опции будет кнопка «Включить данные» и пометка, что данные заморожены на дате последнего сбора.</div>
+</div>
+</section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Ядро раздела Отзывов: namespace DG, роутер, общие хелперы ===== */
+window.DG = (function(){
+  var pages = {}, inited = {};
+
+  // регистрация страницы: init(root) вызывается один раз при первом открытии (ленивый рендер)
+  function page(id, init){ pages[id] = init; }
+
+  function go(id){
+    var found = false;
+    document.querySelectorAll('[data-page]').forEach(function(s){
+      var on = s.getAttribute('data-page') === id;
+      s.hidden = !on; if(on) found = true;
+    });
+    if(!found){ return; }
+    // подсветка пунктов меню + раскрытие группы
+    document.querySelectorAll('[data-go]').forEach(function(a){
+      a.classList.toggle('on', a.getAttribute('data-go') === id);
+    });
+    var active = document.querySelector('[data-go].on');
+    if(active){ var g = active.closest('.nav-group'); if(g) g.classList.add('open'); }
+    if(!inited[id] && pages[id]){
+      inited[id] = true;
+      pages[id](document.querySelector('[data-page="'+id+'"]'));
+    }
+    try{ history.replaceState(null,'', '#'+id); }catch(e){}
+    document.querySelector('.main').scrollTop = 0;
+  }
+
+  // ----- хелперы -----
+  function stars(n, size){
+    var full = Math.round(n), s = '<span class="stars"'+(size?' style="font-size:'+size+'"':'')+'>';
+    for(var i=0;i<5;i++) s += i<full ? '★' : '<span class="e">★</span>';
+    return s + '</span>';
+  }
+  function fmt(n){ return Number(n).toLocaleString('ru-RU'); }
+  function money(n){ return fmt(n)+' ₽'; }
+  function plural(n, one, few, many){
+    var a = Math.abs(n)%100, d = a%10;
+    if(a>10&&a<20) return many; if(d==1) return one; if(d>=2&&d<=4) return few; return many;
+  }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function toast(msg){
+    var t = document.getElementById('toast');
+    if(!t){ t = document.createElement('div'); t.id='toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  // делегирование: клики по пунктам меню и по кнопкам с data-go
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('[data-go]');
+    if(a){ e.preventDefault(); go(a.getAttribute('data-go')); return; }
+    var h = e.target.closest('.nav-head[data-group]');
+    if(h){ h.closest('.nav-group').classList.toggle('open'); }
+    var sw = e.target.closest('.sw[data-toggle]');
+    if(sw){ sw.classList.toggle('on'); }
+  });
+
+  function boot(def){
+    var id = (location.hash||'').replace('#','') || def;
+    if(!document.querySelector('[data-page="'+id+'"]')) id = def;
+    go(id);
+  }
+
+  return { page:page, go:go, boot:boot, stars:stars, fmt:fmt, money:money, plural:plural, esc:esc, toast:toast };
+})();
+
+/* ===== Демо-данные раздела Отзывов (обезличенная сеть «Сочно точно», по скринам прода) ===== */
+window.DGDATA = {
+  company: { name:'Сочно точно', user:'Денис Турушев', balance:32697.83, branches:11 },
+
+  overview: {
+    total:1074, totalDelta:2, avg:3.88, avgDelta:-0.02,
+    newReviews:27, newDelta:-10, answers:9, answersPct:38,
+    dist:[{s:5,p:64},{s:4,p:5},{s:3,p:5},{s:2,p:6},{s:1,p:19}],
+    platforms:[
+      {name:'Яндекс', col:'#e5484d', rating:3.99, cnt:520},
+      {name:'2ГИС',   col:'#39b54a', rating:3.77, cnt:554}
+    ],
+    sentiment:{pos:27, neu:0, neg:73},
+    aiTags:[
+      {name:'качество блюд', pct:38, tone:'bad'},{name:'персонал', pct:50, tone:'warn'},
+      {name:'цены', pct:0, tone:'off'},{name:'обслуживание', pct:33, tone:'bad'},
+      {name:'расчёты и возвраты', pct:0, tone:'off'},{name:'время ожидания', pct:0, tone:'off'},
+      {name:'чистота', pct:100, tone:'ok'},{name:'оборудование', pct:0, tone:'off'}
+    ],
+    removal:{ total:8, review:2, done:2, rejected:0, expired:4, error:0, conv:100, avgDays:1.7 }
+  },
+
+  // филиалы: имя, рейтинг, дельта, всего, новые, доля ответов, рейтинги площадок
+  branches:[
+    {name:'Дацюк Арена', addr:'ул. Куйбышева, 32А, стр. 2', rating:4.20, d:-0.30, total:15, nw:2, ans:50, ya:4.6, gis:3.8, views:815, routes:37, calls:4, site:0, verif:false, data:null},
+    {name:'Дивс', addr:'Олимпийская наб., 3', rating:4.55, d:0, total:65, nw:0, ans:0, ya:4.5, gis:4.6, views:1346, routes:174, calls:4, site:0, verif:false, data:null},
+    {name:'Навертели 8 марта', addr:'улица 8 Марта', rating:4.70, d:-0.05, total:162, nw:9, ans:57, ya:4.8, gis:4.6, views:5624, routes:109, calls:31, site:60, verif:false, data:null},
+    {name:'Навертели Высоцкого', addr:'улица Владимира Высоцкого', rating:4.55, d:0.05, total:90, nw:2, ans:100, ya:4.5, gis:4.6, views:5624, routes:109, calls:31, site:60, verif:false, data:null},
+    {name:'Навертели Ясная', addr:'Ясная ул., 2', rating:4.30, d:0.05, total:65, nw:1, ans:0, ya:4.0, gis:4.6, views:5624, routes:109, calls:31, site:60, verif:false, data:null},
+    {name:'Навертели, Сулимова,46', addr:'ул. Сулимова, 46', rating:null, d:0, total:0, nw:0, ans:0, ya:null, gis:null, views:0, routes:0, calls:0, site:0, verif:false, data:null},
+    {name:'Столовая Ремарк', addr:'ул. Большакова, 105', rating:4.05, d:-0.60, total:7, nw:2, ans:0, ya:4.1, gis:4.0, views:778, routes:15, calls:8, site:0, verif:false, data:null},
+    {name:'Точно Сочно ТК Докер', addr:'ул.Бахчиванджи,2, ТК Докер, Д9', rating:4.55, d:0, total:66, nw:4, ans:33, ya:4.6, gis:4.5, views:4731, routes:104, calls:26, site:58, verif:false, data:null},
+    {name:'Точно-сочно 8 марта', addr:'ул. 8 Марта, 145/3', rating:3.90, d:0, total:225, nw:2, ans:0, ya:4.2, gis:3.6, views:4731, routes:104, calls:26, site:58, verif:false, data:null},
+    {name:'Точно-сочно Высоцкого', addr:'улица Владимира Высоцкого', rating:4.35, d:0.05, total:139, nw:2, ans:50, ya:4.5, gis:4.2, views:4731, routes:104, calls:26, site:58, verif:true, data:88},
+    {name:'Точно-сочно Ясная', addr:'Ясная ул., 2', rating:4.10, d:0.05, total:240, nw:3, ans:0, ya:4.0, gis:4.2, views:4731, routes:104, calls:26, site:58, verif:false, data:null}
+  ],
+
+  // лента отзывов
+  reviews:[
+    {date:'25.10.2026, 03:28', branch:'Навертели 8 марта', src:'ya', name:'Дима Кудрин', st:1, tone:'neg', tags:['качество блюд'],
+     text:'Редко пишу отзывы, но щас не мог не написать. Номинант на самую хреновую шаурму в мире (в моей жизни - точно). Не шаурма, а лаваш с соусом, который брызжет во все стороны.'},
+    {date:'24.10.2026, 09:27', branch:'Точно-сочно Высоцкого', src:'ya', name:'Аделина Зулькарнеева', st:3, tone:'neg', tags:['качество блюд'],
+     text:'Сухая шаурма. Соуса мало, начинка как каша. Ставлю 3 за свежие продукты.'},
+    {date:'22.10.2026, 14:08', branch:'Точно-сочно Ясная', src:'ya', name:'Belulrol P.', st:1, tone:'neg', tags:['персонал · честность сотрудника','цены'],
+     text:'Сегодня зашел купить шавы за 250. Мне пробили Донер за 350.'},
+    {date:'22.10.2026, 00:19', branch:'Навертели Высоцкого', src:'gis', name:'Джексон', st:5, tone:'pos', tags:[],
+     text:'Всё вкусно', answer:'Приветствуем, Джексон! Огромное спасибо за ваш отзыв — мы очень рады, что всё было вкусно! Заходите к нам снова, будем ждать! С заботой, команда Навертели Высоцкого.', answerDate:'21.10.2026, 18:00'},
+    {date:'20.10.2026, 17:52', branch:'Точно-сочно Высоцкого', src:'ya', name:'Игорь Кожедуб', st:5, tone:'pos', tags:['качество блюд'],
+     text:'Спасибо большое за вкусную еду. Я как работник общественного питания оцениваю вас на 10 баллов. Шашлык из свинины очень сочный. Донер хрустящий и сочный.',
+     answer:'Приветствуем, Игорь! Огромное спасибо за такой крутой отзыв и высокую оценку! Ждём вас снова. С заботой, команда Точно-сочно Высоцкого.', answerDate:'23.10.2026, 12:37'},
+    {date:'20.10.2026, 08:06', branch:'Точно Сочно ТК Докер', src:'ya', name:'Игорь Вайц', st:1, tone:'neg', tags:['обслуживание','время ожидания'],
+     text:'Не рекомендую. Пришёл за шаурмой, простоял у кассы около 5 минут — никто не подошёл. Спросил «здесь есть кто-то?» — вышел сотрудник и недовольно ответил.'}
+  ],
+
+  // тарифы «Работа с отзывами» + опция «Данные на картах» (план с 01.11.2026, ₽/мес)
+  tariffs:[
+    {name:'Стартовый',  branches:1,  reviews:600,   data:350},
+    {name:'Базовый',    branches:3,  reviews:1300,  data:750},
+    {name:'Стандартный',branches:10, reviews:3600,  data:1900},
+    {name:'Бизнес',     branches:20, reviews:7200,  data:3900},
+    {name:'Профи',      branches:30, reviews:11900, data:5900},
+    {name:'Энтерпрайз', branches:50, reviews:29900, data:14900}
+  ],
+  currentPlan:{ name:'Стандартный', dataOption:false, trial:true },
+
+  // ссылка на перехват негатива (просила Ирина) — форма обратной связи
+  interceptUrl:'https://app.daily-grow.com/r/9e2895b'
+};
+
+;(function(){
+DG.page('reviews/overview', function(root){
+  var D = window.DGDATA, o = D.overview;
+
+  function delta(v, suffix){
+    if(v === 0) return '';
+    var pos = v > 0;
+    return '<span class="stat-delta '+(pos?'pos':'neg')+'">'+(pos?'↑':'↓')+' '+Math.abs(v)+(suffix||'')+'</span>';
+  }
+
+  // верхние метрики
+  var cards = [
+    ['Всего отзывов', DG.fmt(o.total), delta(o.totalDelta,'%'), o.total+' отзывов в DailyGrow'],
+    ['Средний рейтинг', o.avg.toFixed(2), delta(o.avgDelta), 'по площадкам'],
+    ['Новые отзывы', o.newReviews, delta(o.newDelta,'%'), 'за период'],
+    ['Ответы на отзывы', o.answers, '<span class="stat-delta">'+o.answersPct+'%</span>', 'доля отвеченных']
+  ].map(function(c){
+    return '<div class="stat"><div class="stat-head"><span class="stat-name">'+c[0]+'</span></div>'
+      + '<div class="stat-val">'+c[1]+' '+c[2]+'</div><div class="stat-sub">'+c[3]+'</div></div>';
+  }).join('');
+
+  // распределение оценок
+  var dist = o.dist.map(function(d){
+    var col = d.s>=4?'#16a34a':d.s==3?'#f6b01e':'#e5484d';
+    return '<div style="display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12px">'
+      + '<span style="width:34px;color:var(--ink3)">'+d.s+' ★</span>'
+      + '<span style="flex:1;height:8px;background:var(--line2);border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+d.p+'%;background:'+col+';border-radius:5px"></i></span>'
+      + '<span style="width:34px;text-align:right;color:var(--ink3)">'+d.p+'%</span></div>';
+  }).join('');
+  var distCard = '<div class="card"><div class="card-title">Распределение оценок</div>'
+    + '<div style="font-size:26px;font-weight:700;text-align:center;margin-bottom:6px">'+o.avg.toFixed(2)+'</div>'
+    + '<div style="text-align:center;color:var(--ink4);font-size:12px;margin-bottom:12px">по всем площадкам</div>'+dist+'</div>';
+
+  // площадки
+  var plats = o.platforms.map(function(p){
+    return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line2)">'
+      + '<span style="width:26px;height:26px;border-radius:7px;background:'+p.col+';color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px">'+p.name[0]+'</span>'
+      + '<div style="flex:1"><b>'+p.name+'</b><div style="color:var(--ink4);font-size:12px">'+p.cnt+' отзывов</div></div>'
+      + '<b style="font-size:17px">'+p.rating.toFixed(2)+'</b> '+DG.stars(p.rating)+'</div>';
+  }).join('');
+  var platCard = '<div class="card"><div class="card-title">Площадки</div>'+plats+'</div>';
+
+  // тональность + AI-теги
+  var s = o.sentiment;
+  var tags = o.aiTags.map(function(t){
+    var col = t.tone==='ok'?'#16a34a':t.tone==='warn'?'#f6b01e':t.tone==='bad'?'#e5484d':'#d1d5db';
+    return '<div style="display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12.5px">'
+      + '<span style="flex:1">'+t.name+'</span>'
+      + '<span style="width:90px;height:6px;background:var(--line2);border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+t.pct+'%;background:'+col+'"></i></span>'
+      + '<span style="width:36px;text-align:right;color:var(--ink3)">'+t.pct+'%</span></div>';
+  }).join('');
+  var sentCard = '<div class="card"><div class="card-title">Тональность <span class="badge off">AI</span></div>'
+    + '<div class="grid cols3" style="gap:8px;margin-bottom:14px;text-align:center">'
+    + '<div style="background:#e6f6ef;border-radius:10px;padding:10px"><div style="font-size:20px;font-weight:800;color:var(--ok)">'+s.pos+'%</div><div style="font-size:11px;color:var(--ink3)">позитив</div></div>'
+    + '<div style="background:#fff7e9;border-radius:10px;padding:10px"><div style="font-size:20px;font-weight:800;color:var(--warn)">'+s.neu+'%</div><div style="font-size:11px;color:var(--ink3)">нейтраль</div></div>'
+    + '<div style="background:#fdeceb;border-radius:10px;padding:10px"><div style="font-size:20px;font-weight:800;color:var(--bad)">'+s.neg+'%</div><div style="font-size:11px;color:var(--ink3)">негатив</div></div></div>'
+    + '<div style="font-size:11px;color:var(--ink4);text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin-bottom:6px">AI теги</div>'+tags+'</div>';
+
+  // филиалы
+  var br = D.branches.map(function(b){
+    return '<tr><td><b>'+b.name+'</b></td>'
+      + '<td>'+(b.rating!=null?b.rating.toFixed(2)+(b.d?' <span class="stat-delta '+(b.d>0?'pos':'neg')+'">'+(b.d>0?'↑':'↓')+' '+Math.abs(b.d)+'</span>':''):'<span class="muted">—</span>')+'</td>'
+      + '<td>'+b.total+'</td>'
+      + '<td>'+(b.nw?'↑ '+b.nw:'0')+'</td>'
+      + '<td>'+(b.ans?b.ans+'%':'<span class="muted">—</span>')+'</td>'
+      + '<td>'+(b.ya!=null?b.ya.toFixed(1):'<span class="muted">—</span>')+'</td>'
+      + '<td>'+(b.gis!=null?b.gis.toFixed(1):'<span class="muted">—</span>')+'</td></tr>';
+  }).join('');
+  var brCard = '<div class="card"><div class="card-title-row"><div class="card-title">Филиалы</div><span class="badge off">'+D.branches.length+'</span></div>'
+    + '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Филиал</th><th>Рейтинг</th><th>Всего</th><th>Новые</th><th>Ответы</th><th>Яндекс</th><th>2ГИС</th></tr></thead><tbody>'+br+'</tbody></table></div></div>';
+
+  // удаление негатива + ссылка на перехват (просила Ирина)
+  var r = o.removal;
+  var remCard = '<div class="card"><div class="card-title">Удаление негатива <span class="badge off">AI</span></div>'
+    + '<div class="grid cols3" style="gap:10px;text-align:center">'
+    + '<div><div style="font-size:22px;font-weight:800">'+r.total+'</div><div style="font-size:11px;color:var(--ink3)">всего жалоб</div></div>'
+    + '<div><div style="font-size:22px;font-weight:800;color:var(--warn)">'+r.review+'</div><div style="font-size:11px;color:var(--ink3)">на рассмотрении</div></div>'
+    + '<div><div style="font-size:22px;font-weight:800;color:var(--ok)">'+r.done+'</div><div style="font-size:11px;color:var(--ink3)">удалено</div></div></div>'
+    + '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)">'
+    + '<span>Конверсия в удаление</span><b style="color:var(--ok)">'+r.conv+'%</b></div>'
+    + '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-top:6px"><span>Ср. время удаления</span><b>'+r.avgDays+' дней</b></div></div>';
+
+  var interceptCard = '<div class="card"><div class="card-title">Перехват негатива</div>'
+    + '<div class="page-sub" style="margin-bottom:12px">Ссылка на форму обратной связи: клиент с низкой оценкой пишет вам в чат, а не на карты.</div>'
+    + '<div class="row" style="gap:8px"><input type="text" readonly value="'+D.interceptUrl+'" id="icp-url">'
+    + '<button class="btn" id="icp-copy">Копировать</button>'
+    + '<a class="btn btn-out" href="'+D.interceptUrl+'" target="_blank" rel="noopener">Открыть</a></div></div>';
+
+  root.querySelector('#ov').innerHTML =
+      '<div class="grid cols4" style="margin-bottom:16px">'+cards+'</div>'
+    + '<div class="grid cols3" style="margin-bottom:16px">'+distCard+platCard+sentCard+'</div>'
+    + '<div class="grid cols2" style="margin-bottom:16px;grid-template-columns:1.6fr 1fr">'+brCard+'<div class="grid" style="gap:16px">'+remCard+interceptCard+'</div></div>';
+
+  var copy = root.querySelector('#icp-copy');
+  if(copy) copy.addEventListener('click', function(){
+    var i = root.querySelector('#icp-url'); i.select();
+    try{ navigator.clipboard.writeText(i.value); }catch(e){}
+    DG.toast('Ссылка скопирована');
+  });
+});
+
+})();
+;(function(){
+DG.page('reviews/list', function(root){
+  var D = window.DGDATA, o = D.overview;
+  var SRC = { ya:{l:'Я',c:'#e5484d',n:'Яндекс.Карты'}, gis:{l:'2',c:'#39b54a',n:'2ГИС'}, g:{l:'G',c:'#4285f4',n:'Google'} };
+
+  // лента отзывов
+  var feed = D.reviews.map(function(r){
+    var s = SRC[r.src];
+    var tags = r.tags.map(function(t){ return '<span class="chip" style="font-size:11.5px">'+DG.esc(t)+'</span>'; }).join(' ');
+    var tone = r.tone==='pos' ? '<span class="badge ok">позитивный</span>' : r.tone==='neg' ? '<span class="badge bad">негативный</span>' : '<span class="badge off">нейтральный</span>';
+    var answer = r.answer ? ('<div style="background:#eef7f0;border:1px solid #cfe8d6;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13px">'
+        + '<div style="font-weight:700;color:var(--ok);margin-bottom:4px">⚙ Ответ от имени компании <span style="color:var(--ink4);font-weight:400">· опубликован '+r.answerDate+'</span></div>'
+        + DG.esc(r.answer)+'</div>')
+      : ('<div class="row" style="margin-top:12px;gap:8px"><input type="text" placeholder="Напишите ответ…"><button class="btn btn-pri" data-answer>Ответить</button></div>');
+    return '<div class="card" style="margin-bottom:14px">'
+      + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'
+        + '<b style="color:var(--brand)">'+DG.esc(r.branch)+'</b>'
+        + '<span style="width:18px;height:18px;border-radius:5px;background:'+s.c+';color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">'+s.l+'</span>'
+        + '<span class="spacer"></span><span style="color:var(--ink4);font-size:12px">'+r.date+'</span>'
+        + '<span style="margin-left:8px">'+DG.stars(r.st)+'</span></div>'
+      + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b>'+DG.esc(r.name)+'</b></div>'
+      + '<div style="font-size:14px;color:var(--ink2)">'+DG.esc(r.text)+'</div>'
+      + '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">'+tone+' '+tags+'</div>'
+      + answer + '</div>';
+  }).join('');
+  root.querySelector('#rv-feed').innerHTML = feed;
+
+  // правая сводка
+  var dist = o.dist.map(function(d){
+    var col = d.s>=4?'#16a34a':d.s==3?'#f6b01e':'#e5484d';
+    return '<div style="display:flex;align-items:center;gap:6px;margin:5px 0;font-size:12px"><span style="width:28px">'+d.s+' ★</span>'
+      + '<span style="flex:1;height:7px;background:var(--line2);border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+d.p+'%;background:'+col+'"></i></span>'
+      + '<span style="width:30px;text-align:right;color:var(--ink3)">'+d.p+'%</span></div>';
+  }).join('');
+  var plats = o.platforms.map(function(p){
+    return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line2)">'
+      + '<span style="width:20px;height:20px;border-radius:5px;background:'+p.col+';color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">'+p.name[0]+'</span>'
+      + '<span style="flex:1">'+p.name+'</span><b>'+p.rating.toFixed(2)+'</b> <span class="stars">★</span></div>';
+  }).join('');
+  var summary = '<div class="card"><div style="font-size:30px;font-weight:800">'+o.avg.toFixed(2)+' '+DG.stars(o.avg,'18px')+'</div>'
+    + '<div style="color:var(--ink4);font-size:12px;margin:4px 0 12px">Отзывов: '+DG.fmt(o.total)+'</div>'+dist
+    + '<div style="margin-top:12px">'+plats+'</div></div>';
+  var s = o.sentiment;
+  var sent = '<div class="card"><div class="card-title">Тональность <span class="badge off">AI</span></div>'
+    + '<div class="grid cols3" style="gap:8px;text-align:center">'
+    + '<div style="background:#e6f6ef;border-radius:10px;padding:10px"><div style="font-size:18px;font-weight:800;color:var(--ok)">'+s.pos+'%</div><div style="font-size:11px;color:var(--ink3)">позитив</div></div>'
+    + '<div style="background:#fff7e9;border-radius:10px;padding:10px"><div style="font-size:18px;font-weight:800;color:var(--warn)">'+s.neu+'%</div><div style="font-size:11px;color:var(--ink3)">нейтраль</div></div>'
+    + '<div style="background:#fdeceb;border-radius:10px;padding:10px"><div style="font-size:18px;font-weight:800;color:var(--bad)">'+s.neg+'%</div><div style="font-size:11px;color:var(--ink3)">негатив</div></div></div></div>';
+  root.querySelector('#rv-aside').innerHTML = summary + sent;
+
+  root.querySelector('#rv-feed').addEventListener('click', function(e){
+    if(e.target.closest('[data-answer]')) DG.toast('Ответ отправлен на публикацию');
+  });
+});
+
+})();
+;(function(){
+DG.page('mapdata/branches', function(root){
+  var D = window.DGDATA;
+  root.querySelector('#br-count').textContent = D.branches.length + ' филиалов';
+  root.querySelector('#br-rows').innerHTML = D.branches.map(function(b){
+    var ya = '<span title="Яндекс" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e5484d"></span>';
+    var gis = b.gis!=null
+      ? '<span title="2ГИС" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#39b54a;margin-left:5px"></span>'
+      : '<span title="2ГИС не подключён" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#dfe3ec;margin-left:5px"></span>';
+    var verif = b.verif ? '<span class="badge ok">подтверждена</span>' : '<span class="muted">—</span>';
+    return '<tr><td>'+DG.esc(b.addr)+'<div style="color:var(--ink4);font-size:12px">'+DG.esc(b.name)+'</div></td>'
+      + '<td style="text-align:left">'+ya+gis+'</td><td>'+verif+'</td></tr>';
+  }).join('');
+  var exp = root.querySelector('#exp-json');
+  if(exp) exp.addEventListener('click', function(){ DG.toast('Готовим JSON по '+D.branches.length+' филиалам…'); });
+});
+
+})();
+;(function(){
+DG.page('billing/tariffs', function(root){
+  var D = window.DGDATA, cur = D.currentPlan;
+  var dataOn = !!cur.dataOption;            // состояние опции «Данные на картах»
+  var sw = root.querySelector('#opt-data');
+  var box = root.querySelector('#tar-table');
+  var note = root.querySelector('#tar-note');
+
+  function render(){
+    sw.classList.toggle('on', dataOn);
+    var rows = D.tariffs.map(function(t){
+      var isCur = t.name === cur.name;
+      var total = t.reviews + (dataOn ? t.data : 0);
+      var btn = isCur
+        ? '<button class="btn btn-out" data-pay="'+t.name+'">Продлить</button>'
+        : '<button class="btn" data-pay="'+t.name+'">Перейти</button>';
+      return '<tr'+(isCur?' style="background:var(--brand-weak)"':'')+'>'
+        + '<td><b>'+t.name+'</b>'+(isCur?' <span class="badge ok">ваш тариф</span>':'')+'</td>'
+        + '<td>'+t.branches+'</td>'
+        + '<td>'+DG.money(t.reviews)+'</td>'
+        + '<td class="'+(dataOn?'':'muted')+'">'+(dataOn?'+ '+DG.money(t.data):'—')+'</td>'
+        + '<td><b>'+DG.money(total)+'</b></td>'
+        + '<td>'+btn+'</td></tr>';
+    }).join('');
+    box.innerHTML = '<table class="tbl"><thead><tr>'
+      + '<th>Тариф</th><th>Филиалов</th><th>Работа с отзывами</th><th>+ Данные</th><th>Итого / мес</th><th></th>'
+      + '</tr></thead><tbody>'+rows+'</tbody></table>';
+    note.innerHTML = dataOn
+      ? 'Опция «Данные на картах» включена. Итого = «Работа с отзывами» + «Данные» (две отдельные строки в чеке). Подключение и смена тарифа — с зачётом остатка текущего периода.'
+      : 'Включите тумблер «+ Данные на картах», чтобы увидеть цену с опцией. Цена опции фиксированная для тарифа и не зависит от цены отзывов.';
+  }
+
+  sw.addEventListener('click', function(){ dataOn = !dataOn; render(); });
+  box.addEventListener('click', function(e){
+    var b = e.target.closest('[data-pay]');
+    if(!b) return;
+    var t = b.getAttribute('data-pay');
+    DG.toast(dataOn ? ('Оплата: '+t+' + Данные на картах') : ('Оплата: '+t));
+  });
+
+  render();
+});
+
+})();
+DG.boot('reviews/overview');
+</script></body></html>

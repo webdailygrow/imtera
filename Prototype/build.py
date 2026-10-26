@@ -6,7 +6,7 @@
 #                            сверху тумблер Сайт/Личный кабинет, две изолированные iframe (srcdoc).
 # Входной файл сайта-виджета: prototype_client_pc.html
 # Запуск: cd Prototype && python build.py
-import os
+import os, json
 
 OUT = "prototype_cabinet.html"
 SITE = "prototype_client_pc.html"
@@ -64,6 +64,79 @@ with open(OUT, "wb") as f:
     f.write(doc)
 print(f"собрано: {OUT}  ({len(doc)} байт)")
 
+# ---- раздел «Отзывы»: отдельное приложение из манифеста (страница = свой файл) ----
+REV_DIR = "src/reviews"
+REV_OUT = "prototype_reviews.html"
+ICONS = {
+    "star": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9.3 17 14 18.5 21 12 17.3 5.5 21 7 14 2 9.3 9 9"/></svg>',
+    "map":  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    "card": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+}
+
+def _read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+def build_reviews():
+    man = json.loads(_read("manifest.json"))
+    design = _read(os.path.join(REV_DIR, "design.css"))
+    core = _read(os.path.join(REV_DIR, "core.js"))
+    data = _read(os.path.join(REV_DIR, "data.js"))
+    shell = _read(os.path.join(REV_DIR, "shell.html"))
+
+    pages_by_section = {}
+    for p in man["pages"]:
+        pages_by_section.setdefault(p["section"], []).append(p)
+
+    # навигация из манифеста (раскрывающиеся группы-разделы)
+    nav = []
+    for sec in man["sections"]:
+        items = "".join(
+            '<a class="nav-item" data-go="%s">%s</a>' % (p["id"], p["title"])
+            for p in pages_by_section.get(sec["id"], [])
+        )
+        nav.append(
+            '<div class="nav-group"><div class="nav-head" data-group="%s">%s<span>%s</span>'
+            '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg>'
+            '</div><div class="nav-sub">%s</div></div>'
+            % (sec["id"], ICONS.get(sec.get("icon"), ""), sec["title"], items)
+        )
+
+    # секции-страницы: html из файла или заглушка; js собираем в отдельные IIFE
+    sections_html, page_js = [], []
+    for p in man["pages"]:
+        hp = os.path.join(REV_DIR, "pages", p["id"] + ".html")
+        jp = os.path.join(REV_DIR, "pages", p["id"] + ".js")
+        if os.path.exists(hp):
+            inner = _read(hp)
+        else:
+            inner = ('<div class="page-head"><div><div class="page-title">%s</div>'
+                     '<div class="page-sub">Раздел в разработке</div></div></div>'
+                     '<div class="card stub"><div class="big">%s</div>'
+                     '<div>Страница появится в следующем билде прототипа.</div></div>'
+                     % (p["title"], p["title"]))
+        sections_html.append('<section class="page" data-page="%s" hidden>%s</section>' % (p["id"], inner))
+        if os.path.exists(jp):
+            page_js.append(";(function(){\n%s\n})();" % _read(jp))
+
+    body = shell.replace("<!--NAV-->", "\n".join(nav)).replace("<!--PAGES-->", "\n".join(sections_html))
+    scripts = "\n".join([core, data] + page_js + ["DG.boot('%s');" % man.get("default", man["pages"][0]["id"])])
+
+    html = (
+        '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>%s</title>'
+        '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">'
+        '<style>\n%s\n</style></head><body>\n%s\n<script>\n%s\n</script></body></html>'
+        % (man.get("title", "DailyGrow"), design, body, scripts)
+    )
+    with open(REV_OUT, "w", encoding="utf-8") as f:
+        f.write(html)
+    print(f"собрано: {REV_OUT}  ({len(html)} символов, страниц: {len(man['pages'])})")
+    return html
+
+reviews_html = build_reviews()
+
 # ---- объединённый прототип: сайт-виджет + кабинет в одном файле ----
 with open(SITE, encoding="utf-8") as f:
     site_html = f.read()
@@ -91,16 +164,16 @@ wrapper = (
     '</style></head><body>'
     '<div class="svbar"><span class="t">DailyGrow · прототип</span>'
     '<button id="b-site" onclick="svSwitch(\'site\')">Сайт</button>'
-    '<button id="b-lk" class="on" onclick="svSwitch(\'lk\')">Личный кабинет</button></div>'
+    '<button id="b-lk" class="on" onclick="svSwitch(\'lk\')">Личный кабинет</button>'
+    '<button id="b-rev" onclick="svSwitch(\'rev\')">Отзывы (демо)</button></div>'
     '<div class="svview">'
     '<iframe id="v-site" class="hidden" srcdoc="' + srcdoc(site_html) + '"></iframe>'
     '<iframe id="v-lk" srcdoc="' + srcdoc(cabinet_html) + '"></iframe>'
+    '<iframe id="v-rev" class="hidden" srcdoc="' + srcdoc(reviews_html) + '"></iframe>'
     '</div><script>'
-    'function svSwitch(w){'
-    'document.getElementById("v-site").classList.toggle("hidden",w!=="site");'
-    'document.getElementById("v-lk").classList.toggle("hidden",w!=="lk");'
-    'document.getElementById("b-site").classList.toggle("on",w==="site");'
-    'document.getElementById("b-lk").classList.toggle("on",w==="lk");}'
+    'function svSwitch(w){var v={site:"v-site",lk:"v-lk",rev:"v-rev"},b={site:"b-site",lk:"b-lk",rev:"b-rev"};'
+    'for(var k in v){document.getElementById(v[k]).classList.toggle("hidden",k!==w);'
+    'document.getElementById(b[k]).classList.toggle("on",k===w);}}'
     'window.svSwitch=svSwitch;'
     '</script></body></html>'
 )
