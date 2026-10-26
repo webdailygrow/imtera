@@ -27,7 +27,7 @@ MODULES = [
 # boot: вынесен в отдельные модули src/99-sv-*.js (правим их, а не этот сборщик).
 #   99-sv-boot.js — вход в кабинет, скрытие навигации, Настройки, restructure(), левое подменю, виджет;
 #   99-sv-mail.js — раздел «Рассылки»: список, предпросмотр, редактор, подтверждение отправки.
-BOOT_SRC = ["99-sv-boot.js", "99-sv-mail.js"]
+BOOT_SRC = ["99-sv-boot.js", "99-sv-mail.js", "99-sv-bill.js"]
 
 with open(HEAD, "rb") as f:
     head = f.read()

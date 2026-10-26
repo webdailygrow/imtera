@@ -38,9 +38,9 @@
 
   /* левое меню: Клиенты, Интеграции и Оплаты переезжают внутрь разделов — убираем их отдельные пункты */
   ['cli','int','pay','emp'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b)b.style.display='none';});
-  /* порядок оставшихся: Записи, Рассылки, Настройки */
+  /* порядок оставшихся: Записи, Рассылки, Настройки, Тариф и оплата */
   var sp=document.querySelector('.side-sp');
-  ['rec','scen','set'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
+  ['rec','scen','set','bill'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
 
   /* универсальная настройка профиля и доступа (для любого бизнеса, без привязки к SunVolley) */
   function accRow(mail,role,note,del){
