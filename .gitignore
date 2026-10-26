@@ -32,3 +32,8 @@ dialogs_*.txt
 
 # локальные дашборды с боевыми данными (не коммитим)
 _local/
+
+# собранные артефакты прототипа — пересобираются из src/ (экономия диффов/токенов)
+# после git pull: cd Prototype && python build.py
+Prototype/prototype.html
+Prototype/prototype_cabinet.html
