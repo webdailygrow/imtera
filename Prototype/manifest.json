@@ -4,9 +4,14 @@
   "sections": [
     { "id": "reviews", "title": "Отзывы", "icon": "star", "group": "Отзывы и карты" },
     { "id": "mapdata", "title": "Данные на картах", "icon": "map", "group": "Отзывы и карты" },
+    { "id": "mailings", "title": "Рассылки", "icon": "mail", "group": "Коммуникации" },
     { "id": "billing", "title": "Тариф и оплата", "icon": "card", "group": "Аккаунт" }
   ],
   "pages": [
+    { "id": "mailings/feed",         "section": "mailings", "title": "Рассылки" },
+    { "id": "mailings/scenarios",    "section": "mailings", "title": "Сценарии" },
+    { "id": "mailings/clients",      "section": "mailings", "title": "Клиенты" },
+    { "id": "mailings/integrations", "section": "mailings", "title": "Интеграции" },
     { "id": "reviews/overview",      "section": "reviews", "title": "Обзор" },
     { "id": "reviews/list",          "section": "reviews", "title": "Отзывы" },
     { "id": "reviews/form",          "section": "reviews", "title": "Настройка формы" },

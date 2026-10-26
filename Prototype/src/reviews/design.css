@@ -153,6 +153,12 @@ input[type=text],input[type=number],select,textarea{width:100%;padding:9px 11px;
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#141a2e;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:200}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* модалка-оверлей */
+.dg-overlay{position:fixed;inset:0;background:rgba(20,26,46,.45);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;z-index:150;overflow-y:auto}
+.dg-overlay[hidden]{display:none}
+.dg-modal{background:var(--panel);border-radius:16px;padding:22px;width:100%;max-width:520px;box-shadow:var(--sh-pop)}
+textarea{resize:vertical;min-height:80px}
+
 /* stub page */
 .stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:360px;color:var(--ink4);text-align:center}
 .stub .big{font-size:17px;font-weight:700;color:var(--ink2)}

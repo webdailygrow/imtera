@@ -1,0 +1,32 @@
+<div class="page-head">
+  <div><div class="page-title">Рассылки</div>
+  <div class="page-sub">Единая лента: ручные рассылки и автосценарии</div></div>
+  <button class="btn btn-pri" id="ml-new">+ Создать рассылку</button>
+</div>
+<div class="filter-bar">
+  <div class="seg" id="ml-type"><button class="on" data-f="all">Все</button><button data-f="Ручная">Ручные</button><button data-f="Авто">Авто</button></div>
+  <select id="ml-status" style="width:auto"><option value="all">Все статусы</option><option value="run">Идёт</option><option value="sched">Запланирована</option><option value="done">Завершена</option><option value="draft">Черновик</option><option value="err">С ошибками</option></select>
+  <span class="spacer"></span>
+  <button class="btn btn-out">Скачать отчёт</button>
+</div>
+<div class="grid cols4" id="ml-metrics" style="margin-bottom:16px"></div>
+<div class="card"><div style="overflow-x:auto"><table class="tbl">
+  <thead><tr><th>Рассылка</th><th>Тип</th><th>Каналы</th><th>Дата</th><th>Отправлено</th><th>Доставлено</th><th>Конверсия</th><th>Статус</th><th></th></tr></thead>
+  <tbody id="ml-rows"></tbody>
+</table></div></div>
+
+<div id="ml-modal" class="dg-overlay" hidden>
+  <div class="dg-modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><b id="ml-m-title" style="font-size:16px">Новая рассылка</b><button class="btn" id="ml-close" style="padding:5px 12px">✕</button></div>
+    <div class="field"><label>Название</label><input type="text" id="ml-f-name" placeholder="Напр. Акции ноября"></div>
+    <div class="row" style="gap:12px">
+      <div class="field" style="flex:1"><label>Канал</label><select id="ml-f-chan"></select></div>
+      <div class="field" style="flex:1"><label>Аудитория</label><select id="ml-f-aud"></select></div>
+    </div>
+    <div class="field"><label>Текст сообщения</label><textarea id="ml-f-text" rows="4" placeholder="Здравствуйте, {имя}! …"></textarea>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap" id="ml-f-vars"></div></div>
+    <div class="frow"><div class="lbl"><b>Прикрепить фото</b></div><button class="sw" data-toggle type="button"></button></div>
+    <div class="frow"><div class="lbl"><b>Отправить по расписанию</b><span>Иначе — сразу после подтверждения</span></div><button class="sw" data-toggle type="button"></button></div>
+    <div class="row" style="justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn" id="ml-cancel">Отмена</button><button class="btn btn-pri" id="ml-send">Отправить</button></div>
+  </div>
+</div>
