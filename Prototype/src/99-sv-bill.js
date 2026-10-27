@@ -11,27 +11,26 @@
       { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
         unit:'за 1 месяц', cur:{name:'Базовый', info:'3 филиала', exp:'до 29.05.2027'}, active:1,
         optName:'Данные на картах', optHint:'Обновление данных и управление карточкой',
-        /* 4 ярлыка (band), цена меняется от числа филиалов внутри ярлыка; 1 филиал — бесплатно */
+        /* 6 тарифов по числу филиалов (цены с 01.11.2026) */
         tiers:[
-          {loc:1,  band:'Бесплатный', name:'Бесплатный', m:0,     d:350,   auto:'нет',   del:'нет', img:'tier0.jpg'},
-          {loc:3,  band:'Базовый',    name:'Базовый',    m:1300,  d:750,   auto:'50',    del:'10',  img:'tier1.jpg'},
-          {loc:10, band:'Базовый',    name:'Базовый',    m:3600,  d:1900,  auto:'200',   del:'30',  img:'tier2.jpg'},
-          {loc:20, band:'Стандарт',   name:'Стандарт',   m:7200,  d:3900,  auto:'500',   del:'100', img:'tier3.jpg'},
-          {loc:30, band:'Стандарт',   name:'Стандарт',   m:11900, d:5900,  auto:'1 000', del:'200', img:'tier4.jpg'},
-          {loc:50, band:'Бизнес',     name:'Бизнес',     m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
+          {loc:1,  name:'Стартовый',   m:600,   d:350,   auto:'нет',   del:'нет', img:'tier0.jpg'},
+          {loc:3,  name:'Базовый',     m:1300,  d:750,   auto:'50',    del:'10',  img:'tier1.jpg'},
+          {loc:10, name:'Стандартный', m:3600,  d:1900,  auto:'200',   del:'30',  img:'tier2.jpg'},
+          {loc:20, name:'Бизнес',      m:7200,  d:3900,  auto:'500',   del:'100', img:'tier3.jpg'},
+          {loc:30, name:'Профи',       m:11900, d:5900,  auto:'1 000', del:'200', img:'tier4.jpg'},
+          {loc:50, name:'Энтерпрайз',  m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
         ],
         feats:[
           {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0},
+          {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:0},
           {ic:'widget.png',    t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0},
-          {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:1},
-          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:1},
-          {ic:'reply.png',     t:'Ответы на отзывы',        d:'Отвечайте из ЛК на всех площадках',              req:1},
+          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:0},
           {ic:'ai.png',        t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1, lim:'auto', hl:true},
           {ic:'delete.png',    t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1, lim:'del',  hl:true},
           {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1},
-          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:1, opt:true, optk:'data'}
-        ],
-        managed:{ ic:'managed.png', t:'Ведение под ключ', d:'Наш специалист всё настраивает и ведёт: полная настройка, ежедневный мониторинг, ответы и работа с негативом, ежемесячный отчёт — вы контролируете результат.', req:1, pct:1 }
+          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:0, opt:true, optk:'data'},
+          {ic:'managed.png',   t:'Ведение под ключ',        d:'Всё настроим и ведём за вас', req:0, opt:true, optk:'mng', pct:1}
+        ]
       },
       { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
@@ -83,7 +82,7 @@
     /* матрица возможностей */
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
     +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:12px 13px;background:#fff;position:relative;transition:.13s}'
-    +'#p-bill .feat.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
+    +'#p-bill .feat.on{background:#fff;border-color:var(--ln)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
     +'#p-bill .feat[data-feat]{cursor:pointer}'
     +'#p-bill .feat.add{background:#fff;border-color:var(--ln)}#p-bill .feat.add:hover{border-color:var(--bbd);background:#fbfcff}'
     /* новая иконка сверху (без подложки) */
@@ -131,7 +130,7 @@
     /* ---- правая панель ---- */
     +'#p-bill .bill-proj{margin-bottom:16px}'
     +'#p-bill .bill-proj select{height:38px;min-width:230px;border:1px solid #d1d5db;border-radius:10px;padding:0 38px 0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ik2);cursor:pointer;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'%236b7280\' stroke-width=\'2\'><path d=\'M4 6l4 4 4-4\'/></svg>") no-repeat right 12px center}'
-    +'#p-bill .side{align-self:start;position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px;box-shadow:var(--sh)}'
+    +'#p-bill .side{align-self:start;height:fit-content;position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px;box-shadow:var(--sh)}'
     +'#p-bill .bs-cur{position:relative;border-radius:14px;padding:15px 16px;color:#fff;background:linear-gradient(120deg,#5b7fc7,#6f93d6);box-shadow:0 3px 10px rgba(80,110,170,.18);overflow:hidden}'
     +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:center;gap:10px}'
     +'#p-bill .bs-cur .crl{font-size:12px;opacity:.9}'
@@ -142,7 +141,7 @@
     +'#p-bill .bs-cur .cmeta svg{width:14px;height:14px}'
     +'#p-bill .order{background:transparent;border:0;border-radius:0;padding:2px 4px 0;box-shadow:none}'
     +'#p-bill .order h3{font-size:14px;font-weight:800;color:var(--ik);margin-bottom:4px;letter-spacing:-.01em}'
-    +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik);font-weight:800}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
+    +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik2);font-weight:500}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
     +'#p-bill .calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:10px}'
     +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ik2);margin-bottom:7px}#p-bill .cl .g{color:var(--ok);font-weight:800}'
     +'#p-bill .total{display:flex;justify-content:space-between;align-items:baseline;background:var(--bw);border-radius:11px;margin-top:8px;padding:12px 14px}'
@@ -187,14 +186,13 @@
   function effTier(p){
     var m=p._loc||0;
     for(var i=0;i<p.feats.length;i++){ var f=p.feats[i]; if(f.soon) continue; var sel=f.opt?p._opts[f.optk]:p._want[i]; if(sel) m=Math.max(m, f.req); }
-    if(p.managed && p._opts.mng) m=Math.max(m, p.managed.req||1);
     return m;
   }
   function sel(p){ return p.mode==='loc' ? p.tiers[effTier(p)] : null; }
   /* цена опции-плитки за месяц для тарифа t */
   function optPrice(f,t){ return f.pct ? Math.round(t.m*f.pct) : t.d; }
   function monthly(p){ /* помесячная база с учётом опций */
-    if(p.mode==='loc'){ var t=p.tiers[effTier(p)], add=0; p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]) add+=optPrice(f,t); }); if(p.managed && p._opts.mng) add+=Math.round(t.m*p.managed.pct); return t.m+add; }
+    if(p.mode==='loc'){ var t=p.tiers[effTier(p)], add=0; p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]) add+=optPrice(f,t); }); return t.m+add; }
     return p.baseM||0;
   }
   /* сколько функций из сетки включено/выбрано (для «N из M») */
@@ -221,27 +219,16 @@
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc && !f.opt;    // входит в выбранный пакет филиалов (платная опция — не автоматически)
       var on   = f.opt ? p._opts[f.optk] : (f.req<=eff);
-      var cls = base ? 'feat on' : (on ? 'feat on sel' : 'feat add');
+      var cls = on ? 'feat on' : 'feat add';
       if(f.hl) cls += ' hl';
-      var chip = base ? '<span class="fchip ok">Включён</span>'
-               : on   ? '<span class="fchip ok">Выбрано</span>'
-                      : '<span class="fchip add">+ Добавить</span>';
+      var chip = on ? '<span class="fchip ok">Выбрано</span>' : '<span class="fchip add">Добавить</span>';
       var priceline = f.opt ? '<div class="fprice">+ '+rub(optPrice(f,t))+' / мес</div>' : '';
       var hint = (f.req>eff) ? '<div class="fhint">↑ тариф «'+p.tiers[f.req].name+'»</div>' : '';
       var attr = base ? '' : ' data-feat="'+i+'"';
       return '<div class="'+cls+'"'+attr+'>'+chip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+hint+'</div>';
     }).join('');
-    var mng='';
-    if(p.managed){
-      var mon=p._opts.mng, mp=Math.round(t.m*p.managed.pct);
-      var mchip=mon?'<span class="fchip ok">Выбрано</span>':'<span class="fchip add">+ Добавить</span>';
-      mng='<div class="mng'+(mon?' on':'')+'" data-mng="1">'+mchip
-        +'<img class="mphoto" src="'+ICO+p.managed.ic+'" alt="">'
-        +'<div class="mhead"><div class="ft">'+p.managed.t+'</div><div class="fd">'+p.managed.d+'</div></div>'
-        +'<div class="mprice">+ '+rub(mp)+' / мес</div></div>';
-    }
     return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
-      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div>'+mng+'</div>'
+      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div></div>'
       + '<div class="bstep">'+stepHead(3,'Период оплаты','')+'<div class="pers" id="bill-pers"></div></div>';
   }
 
@@ -281,7 +268,6 @@
     var baseUnit = tier ? tier.m : (p.baseM||0);
     var extraRows = [], extraUnit = 0;
     if(tier) p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]){ var u=optPrice(f,tier); extraUnit+=u; extraRows.push([f.t,u]); } });
-    if(tier && p.managed && p._opts.mng){ var mu=Math.round(tier.m*p.managed.pct); extraUnit+=mu; extraRows.push([p.managed.t,mu]); }
     var gross = (baseUnit+extraUnit)*months;
     var discPct = per[2] + billState.promo;
     var discVal = Math.round(gross*discPct);
@@ -314,15 +300,14 @@
         + (tier?'<div class="orow"><span>AI-ответы</span><b>'+(tier.auto==='нет'?'нет':tier.auto+' / мес')+'</b></div>':'')
         + (tier?'<div class="orow"><span>Удаление негатива</span><b>'+(tier.del==='нет'?'нет':tier.del+' / мес')+'</b></div>':'')
         + '<div class="orow"><span>Период оплаты</span><b>'+monthsLbl+'</b></div>'
-        + '<div class="orow"><span>Эл. почта</span><b>'+BILL.email+'</b></div>'
         + (cost?'<div class="calc">'+cost+'</div>':'')
         + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+(total>0?rub(total):'0 ₽')+'</div>'+(total>0&&months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
         + (total>0 ? '<div class="pay-h">Способ оплаты</div>'
             + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">'+SVG.card+'Картой</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">'+SVG.doc+'По счёту</button></div>'
             + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
-            + '<div class="bs-offer">'+SVG.lock+'<span>Нажимая кнопку «Оплатить», вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a> сервиса.</span></div>'
+            + '<div class="bs-offer"><span>Нажимая кнопку «Оплатить», вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a> сервиса.</span></div>'
           : '<button class="paybtn" id="bill-pay">Начать бесплатно</button>'
-            + '<div class="bs-offer">'+SVG.lock+'<span>Бесплатный тариф: 1 филиал, виджет и сбор отзывов. В любой момент можно перейти на платный.</span></div>')
+            + '<div class="bs-offer"><span>Бесплатный тариф: 1 филиал, виджет и сбор отзывов. В любой момент можно перейти на платный.</span></div>')
       + '</div>';
   }
   /* «12 месяцев» / «3 месяца» / «1 месяц» */
@@ -338,7 +323,6 @@
       var tb=e.target.closest('[data-bp]'); if(tb){ billState.pi=+tb.getAttribute('data-bp'); billState.promo=0; billState.promoName=''; renderAll(); return; }
       var lc=e.target.closest('[data-loc]'); if(lc){ P()._loc=+lc.getAttribute('data-loc'); renderBody(); renderSide(); return; }
       var ft=e.target.closest('[data-feat]'); if(ft){ var pp=P(), fi=+ft.getAttribute('data-feat'), ff=pp.feats[fi]; if(ff.opt){ pp._opts[ff.optk]=!pp._opts[ff.optk]; } else { pp._want[fi]=!pp._want[fi]; } renderBody(); renderSide(); return; }
-      var mg=e.target.closest('[data-mng]'); if(mg){ var pm2=P(); pm2._opts.mng=!pm2._opts.mng; renderBody(); renderSide(); return; }
       var pc=e.target.closest('[data-plan]'); if(pc){ P()._plan=+pc.getAttribute('data-plan'); renderBody(); renderSide(); return; }
       var pr=e.target.closest('[data-per]'); if(pr){ P()._per=+pr.getAttribute('data-per'); renderPers(); renderSide(); return; }
       var pm=e.target.closest('[data-pm]'); if(pm){ billState.pm=pm.getAttribute('data-pm'); renderSide(); return; }
