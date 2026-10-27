@@ -120,12 +120,14 @@
     +'#p-bill .tplan li::before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;background:var(--bw);border-radius:50%}'
     +'#p-bill .tplan li::after{content:"";position:absolute;left:4px;top:7px;width:4px;height:7px;border:solid var(--b);border-width:0 2px 2px 0;transform:rotate(45deg)}'
     /* ---- правая панель ---- */
-    +'#p-bill .side{position:sticky;top:64px;display:flex;flex-direction:column;gap:13px}'
-    +'#p-bill .bs-cur{border-radius:18px;padding:17px 19px;color:#fff;background:linear-gradient(120deg,#1d5bd4,#3f7ae6);box-shadow:0 8px 24px rgba(29,91,212,.25);overflow:hidden}'
+    +'#p-bill .bill-proj{margin-bottom:16px}'
+    +'#p-bill .bill-proj select{height:38px;min-width:230px;border:1px solid #d1d5db;border-radius:10px;padding:0 38px 0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ik2);cursor:pointer;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'%236b7280\' stroke-width=\'2\'><path d=\'M4 6l4 4 4-4\'/></svg>") no-repeat right 12px center}'
+    +'#p-bill .side{position:sticky;top:64px;display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid var(--ln);border-radius:18px;padding:14px;box-shadow:var(--sh)}'
+    +'#p-bill .bs-cur{border-radius:14px;padding:17px 19px;color:#fff;background:linear-gradient(120deg,#1d5bd4,#3f7ae6);box-shadow:0 8px 24px rgba(29,91,212,.25);overflow:hidden}'
     +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.9}'
     +'#p-bill .bs-cur .cn{font-size:21px;font-weight:800;margin:4px 0;letter-spacing:-.01em}'
     +'#p-bill .bs-cur .cb{display:flex;justify-content:space-between;font-size:12px;opacity:.9}'
-    +'#p-bill .order{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:19px;box-shadow:var(--sh)}'
+    +'#p-bill .order{background:transparent;border:0;border-radius:0;padding:0 5px 4px;box-shadow:none}'
     +'#p-bill .order h3{font-size:12px;font-weight:700;color:var(--ik3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:11px}'
     +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13.5px;padding:7px 0;color:var(--ik2)}#p-bill .orow b{color:var(--ik);font-weight:700}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
     +'#p-bill .promo{display:flex;gap:8px;margin:13px 0}'
@@ -186,8 +188,7 @@
         + (i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')
         + ti.loc+'<small>'+(ti.loc===1?'локация':'локаций')+'</small></button>';
     }).join('');
-    var tierline='Подходящий тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'локация':'локаций')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес'
-      + (eff>p._loc ? '<span class="tierup">↑ тариф повышен ради выбранных функций</span>' : '');
+    var tierline='Подходящий тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'локация':'локаций')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
     var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc;              // входит в выбранный пакет локаций
