@@ -25,9 +25,10 @@
           {ic:'🧩', t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0},
           {ic:'🔔', t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:0},
           {ic:'💬', t:'Ответы на отзывы',        d:'Отвечайте из ЛК на всех площадках',              req:1},
-          {ic:'🤖', t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1},
-          {ic:'🗑️', t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1},
-          {ic:'📊', t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:5}
+          {ic:'🤖', t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1, lim:'auto'},
+          {ic:'🗑️', t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1, lim:'del'},
+          {ic:'📊', t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1},
+          {ic:'📍', t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:1, opt:true}
         ]},
       { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
@@ -80,6 +81,8 @@
     +'#p-bill .feat.add{background:#fff;border-style:dashed;border-color:var(--bbd)}#p-bill .feat.add:hover{background:var(--bw)}'
     +'#p-bill .fchip.add{background:var(--bw);color:var(--b);border:1px solid var(--bbd)}'
     +'#p-bill .fhint{font-size:11px;color:var(--b);font-weight:700;margin-top:6px}'
+    +'#p-bill .flim{font-size:11.5px;color:var(--ik2);font-weight:700;margin-top:6px;background:#fff;border:1px solid var(--ln);border-radius:7px;padding:2px 8px;display:inline-block}'
+    +'#p-bill .fprice{font-size:12.5px;color:var(--b);font-weight:800;margin-top:6px}'
     +'#p-bill .tierup{display:block;margin-top:5px;font-size:12px;color:var(--warn);font-weight:600}'
     +'#p-bill .feat .fi{font-size:19px;margin-bottom:8px;display:block}'
     +'#p-bill .feat .ft{font-size:13.5px;font-weight:700;color:var(--ik);margin-bottom:3px}'
@@ -162,7 +165,7 @@
   /* подходящий тариф = максимум из выбранных локаций и requirement выбранных функций */
   function effTier(p){
     var m=p._loc||0;
-    for(var i=0;i<p.feats.length;i++){ if(p._want[i] && !p.feats[i].soon) m=Math.max(m, p.feats[i].req); }
+    for(var i=0;i<p.feats.length;i++){ var f=p.feats[i]; if(f.soon) continue; var sel=f.opt?p._dataOn:p._want[i]; if(sel) m=Math.max(m, f.req); }
     return m;
   }
   function sel(p){ return p.mode==='loc' ? p.tiers[effTier(p)] : null; }
@@ -184,27 +187,26 @@
     var eff=effTier(p), t=p.tiers[eff];
     var locs = p.tiers.map(function(ti,i){
       return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
-        + (i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')
         + ti.loc+'<small>'+(ti.loc===1?'филиал':'филиалов')+'</small></button>';
     }).join('');
     var tierline='Тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'филиал':'филиалов')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
     var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
-      var base = f.req<=p._loc;              // входит в выбранный пакет локаций
-      var on   = f.req<=eff;                 // включено (локациями или выбором функции)
+      var selected = f.opt ? p._dataOn : !!p._want[i];
+      var base = f.req<=p._loc && !f.opt;    // входит в выбранный пакет филиалов (платная опция — не автоматически)
+      var on   = f.opt ? p._dataOn : (f.req<=eff);
       var cls = base ? 'feat on' : (on ? 'feat on sel' : 'feat add');
       var chip = base ? '<span class="fchip ok">Включён</span>'
                : on   ? '<span class="fchip ok">Выбрано</span>'
                       : '<span class="fchip add">+ Добавить</span>';
-      var hint = (!on) ? '<div class="fhint">↑ тариф «'+p.tiers[f.req].name+'»</div>' : '';
+      var limline = (f.lim && on) ? '<div class="flim">до '+t[f.lim]+' / мес</div>' : '';
+      var priceline = f.opt ? '<div class="fprice">+ '+rub(t.d)+' / мес</div>' : '';
+      var hint = (f.req>eff) ? '<div class="fhint">↑ тариф «'+p.tiers[f.req].name+'»</div>' : '';
       var attr = base ? '' : ' data-feat="'+i+'"';
-      return '<div class="'+cls+'"'+attr+'>'+chip+'<span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+hint+'</div>';
+      return '<div class="'+cls+'"'+attr+'>'+chip+'<span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+limline+priceline+hint+'</div>';
     }).join('');
-    var opt = p.opt ? '<div class="optrow"><div class="oi"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>'
-      +'<div class="om"><div class="ot">+ '+p.optName+'</div><div class="os">'+p.optHint+'</div></div>'
-      +'<span class="op">+ '+rub(t.d)+'/мес</span><button class="sw'+(p._dataOn?' on':'')+'" id="bill-opt" type="button"></button></div>' : '';
     return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
-      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','Отметьте нужные — подберём тариф')+'<div class="feats">'+feats+'</div>'+opt+'</div>'
+      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','Отметьте нужные — подберём тариф')+'<div class="feats">'+feats+'</div></div>'
       + '<div class="bstep">'+stepHead(3,'Период оплаты','Чем дольше — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
   }
 
@@ -278,10 +280,9 @@
     pane.addEventListener('click', function(e){
       var tb=e.target.closest('[data-bp]'); if(tb){ billState.pi=+tb.getAttribute('data-bp'); billState.promo=0; billState.promoName=''; renderAll(); return; }
       var lc=e.target.closest('[data-loc]'); if(lc){ P()._loc=+lc.getAttribute('data-loc'); renderBody(); renderSide(); return; }
-      var ft=e.target.closest('[data-feat]'); if(ft){ var pp=P(), fi=+ft.getAttribute('data-feat'); pp._want[fi]=!pp._want[fi]; renderBody(); renderSide(); return; }
+      var ft=e.target.closest('[data-feat]'); if(ft){ var pp=P(), fi=+ft.getAttribute('data-feat'); if(pp.feats[fi].opt){ pp._dataOn=!pp._dataOn; } else { pp._want[fi]=!pp._want[fi]; } renderBody(); renderSide(); return; }
       var pc=e.target.closest('[data-plan]'); if(pc){ P()._plan=+pc.getAttribute('data-plan'); renderBody(); renderSide(); return; }
       var pr=e.target.closest('[data-per]'); if(pr){ P()._per=+pr.getAttribute('data-per'); renderPers(); renderSide(); return; }
-      if(e.target.id==='bill-opt'){ P()._dataOn=!P()._dataOn; renderBody(); renderSide(); return; }
       var pm=e.target.closest('[data-pm]'); if(pm){ billState.pm=pm.getAttribute('data-pm'); renderSide(); return; }
       if(e.target.id==='bill-pay'){ alert('Переход к оплате (демо)'); return; }
     });

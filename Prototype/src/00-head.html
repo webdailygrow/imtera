@@ -52,7 +52,9 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:1
 .link{color:var(--brand);font-weight:600;cursor:pointer;text-decoration:none}
 
 /* ===== APP ===== */
-.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:100;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;height:52px;padding:0 16px;gap:12px}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:100;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:stretch;height:52px}
+.tb-left{flex:0 0 224px;width:224px;display:flex;align-items:center;padding:0 16px;border-right:1px solid var(--line)}
+.tb-main{flex:1;display:flex;align-items:center;gap:14px;padding:0 20px;min-width:0}
 .topbar .reglogo{margin:0;gap:7px}.topbar .reglogo svg{width:22px;height:22px}.topbar .reglogo .wm{font-size:19px}
 .tb-div{width:1px;height:24px;background:var(--line)}
 .company{display:flex;align-items:center;gap:6px;padding:0 10px;height:34px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);background:var(--card);cursor:pointer}
