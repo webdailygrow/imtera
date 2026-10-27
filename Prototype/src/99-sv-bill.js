@@ -52,7 +52,7 @@
   };
   /* периоды слева направо: 1 месяц → 3 месяца → 1 год (годовой выгоднее, выбран по умолчанию) */
   var PERS = [ ['1 месяц',1,0,''], ['3 месяца',3,0.10,'−10%'], ['1 год',12,0.20,'−20%'] ];
-  var PER_DEF = 2; /* индекс годового — по умолчанию */
+  var PER_DEF = 0; /* по умолчанию — 1 месяц */
   var REC_LABEL = { rev:'Выбор сетей', wa:'Оптимально', an:'Оптимально' };
 
   var billCss=''
@@ -178,7 +178,7 @@
   function rub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
   /* состояние */
   var billState={ pi:0, pm:'card', promo:0, promoName:'' };
-  BILL.products.forEach(function(p){ p._per=PER_DEF; p._loc=(p.active||0); p._plan=(p.active||0); p._opts={data:false,mng:false}; p._want=[]; });
+  BILL.products.forEach(function(p){ p._per=PER_DEF; p._loc=0; p._plan=(p.active||0); p._opts={data:false,mng:false}; p._want=[]; });
   var ICO='assets/bill/icons/', IMG='assets/bill/images/';
   /* мелкие линейные иконки для правой панели и способов оплаты */
   var SVG={
@@ -306,12 +306,11 @@
     var permonth = Math.round(total/months);
     var monthsLbl = monthWord(months);
 
-    // градиентная карточка «Текущий тариф» с иллюстрацией здания по тарифу
+    // градиентная карточка «Текущий тариф» — фактическая действующая подписка
     var cur = '<div class="bs-cur">'
-      + (tier&&tier.img?'<img class="cimg" src="'+IMG+tier.img+'" alt="">':'')
       + '<div class="cr"><span class="crl">Текущий тариф</span><span class="cbadge">Активен</span></div>'
-      + '<div class="cn">'+name+'</div>'
-      + '<div class="cmeta">'+(tier?'<span>'+SVG.user+tier.loc+' '+plural(tier.loc)+'</span>':'')+'<span>'+SVG.cal+monthsLbl+'</span></div>'
+      + '<div class="cn">'+p.cur.name+'</div>'
+      + '<div class="cmeta">'+(p.cur.info?'<span>'+SVG.user+p.cur.info+'</span>':'')+(p.cur.exp?'<span>'+SVG.cal+p.cur.exp+'</span>':'')+'</div>'
       + '</div>';
 
     // блок стоимости
