@@ -78,7 +78,7 @@
     +'#p-bill .loc.on{border-color:var(--b);background:var(--bw);color:var(--b);box-shadow:0 0 0 1px var(--b)}#p-bill .loc.on small{color:var(--b)}'
     +'#p-bill .loc .recb{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
     +'#p-bill .bsub{font-size:13px;color:var(--ik3);margin:-8px 0 15px;line-height:1.45}'
-    +'#p-bill .tierline{display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13px;color:var(--ik2);background:var(--bw);border:1px solid var(--bbd);border-radius:11px;padding:11px 14px;line-height:1.4}#p-bill .tierline b{color:var(--ik);font-weight:800}'
+    +'#p-bill .tierline{display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13px;color:var(--ik2);background:var(--bw);border:1px solid var(--bbd);border-radius:10px;padding:7px 12px;line-height:1.4}#p-bill .tierline b{color:var(--ik);font-weight:800}'
     +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b)}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
     /* матрица возможностей */
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
@@ -226,21 +226,19 @@
     }).join('');
     var tierline='<span class="ti-ic">'+SVG.info+'</span>Тариф «<b>'+t.name+'</b>» · '+t.loc+' '+plural(t.loc)+' · ИИ-ответы: <b>'+t.auto+'</b> / мес · Удаление негатива: <b>'+t.del+'</b> / мес';
     var feats = p.feats.map(function(f,i){
-      if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><div class="fic"><img src="'+ICO+f.ic+'" alt=""></div><div class="fbody"><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div></div>';
+      if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc && !f.opt;    // входит в выбранный пакет филиалов (платная опция — не автоматически)
       var on   = f.opt ? p._opts[f.optk] : (f.req<=eff);
       var cls = base ? 'feat on' : (on ? 'feat on sel' : 'feat add');
       if(f.hl) cls += ' hl';
-      var right;
-      if(f.opt) right = '<button class="sw'+(on?' on':'')+'" aria-label="переключить"></button>';
-      else right = base ? '<span class="fchip ok">Включено</span>'
+      var chip = base ? '<span class="fchip ok">Включён</span>'
                : on   ? '<span class="fchip ok">Выбрано</span>'
                       : '<span class="fchip add">+ Добавить</span>';
       var limline = (f.lim && on) ? '<div class="flim">до '+t[f.lim]+' / мес</div>' : '';
       var priceline = f.opt ? '<div class="fprice">+ '+rub(optPrice(f,t))+' / мес</div>' : '';
       var hint = (f.req>eff) ? '<div class="fhint">↑ тариф «'+p.tiers[f.req].name+'»</div>' : '';
       var attr = base ? '' : ' data-feat="'+i+'"';
-      return '<div class="'+cls+'"'+attr+'><div class="fic"><img src="'+ICO+f.ic+'" alt=""></div><div class="fbody"><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+limline+priceline+hint+'</div>'+right+'</div>';
+      return '<div class="'+cls+'"'+attr+'>'+chip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+limline+priceline+hint+'</div>';
     }).join('');
     var mng='';
     if(p.managed){
@@ -254,7 +252,7 @@
         +'<button class="sw'+(mon?' on':'')+'" aria-label="переключить"></button></div>';
     }
     return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
-      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','Отметьте нужные — подберём тариф')+'<div class="bsub">Все основные инструменты для работы с отзывами входят в тариф. Вы можете добавить дополнительные опции.</div><div class="feats">'+feats+'</div>'+mng+'</div>'
+      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div>'+mng+'</div>'
       + '<div class="bstep">'+stepHead(3,'Период оплаты','Чем дольше срок — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
   }
 
