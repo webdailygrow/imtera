@@ -20,15 +20,15 @@
           {loc:50, name:'Энтерпрайз',  m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
         ],
         feats:[
-          {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически со всех площадок',    req:0},
-          {ic:'intercept.png', t:'Перехват негатива',      d:'Негативные отзывы попадают в работу до публикации',        req:0},
-          {ic:'widget.png',    t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна и гибкая настройка',     req:0},
-          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Telegram, на почту и в CRM',                req:0},
-          {ic:'reply.png',     t:'Ответы на отзывы',        d:'Работа с отзывами из единого интерфейса',                  req:1},
-          {ic:'ai.png',        t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                            req:1, lim:'auto', hl:true},
-          {ic:'delete.png',    t:'Удаление негатива',       d:'Автоматические жалобы на отзывы и сопровождение до удаления', req:1, lim:'del',  hl:true},
-          {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны',           req:1},
-          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление информации о филиалах и управление карточкой',   req:0, opt:true, optk:'data'}
+          {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0},
+          {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:0},
+          {ic:'widget.png',    t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0},
+          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:0},
+          {ic:'reply.png',     t:'Ответы на отзывы',        d:'Отвечайте из ЛК на всех площадках',              req:1},
+          {ic:'ai.png',        t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1, lim:'auto', hl:true},
+          {ic:'delete.png',    t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1, lim:'del',  hl:true},
+          {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1},
+          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:0, opt:true, optk:'data'}
         ],
         managed:{ photo:'managed.jpg', t:'Ведение под ключ', d:'Наш специалист всё настраивает и ведёт — вы контролируете результат',
           list:['Полная настройка','Ежедневный мониторинг','Ответы и работа с негативом','Ежемесячный отчёт'], pct:1 }
@@ -82,26 +82,23 @@
     +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b)}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
     /* матрица возможностей */
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
-    +'#p-bill .feat{display:flex;gap:13px;border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;position:relative;transition:.13s}'
+    +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;position:relative;transition:.13s}'
     +'#p-bill .feat.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
     +'#p-bill .feat[data-feat]{cursor:pointer}'
     +'#p-bill .feat.add{background:#fff;border-color:var(--ln)}#p-bill .feat.add:hover{border-color:var(--bbd);background:#fbfcff}'
-    /* иконка-плитка */
-    +'#p-bill .fic{width:50px;height:50px;flex:0 0 auto;border-radius:13px;background:var(--bw);display:flex;align-items:center;justify-content:center;overflow:hidden}'
-    +'#p-bill .fic img{width:42px;height:42px;object-fit:contain;display:block}'
-    +'#p-bill .feat.on .fic{background:#e7f5ec}'
-    +'#p-bill .fbody{flex:1;min-width:0}'
-    +'#p-bill .feat .ft{font-size:14px;font-weight:800;color:var(--ik);margin-bottom:4px;letter-spacing:-.01em;padding-right:84px;min-height:19px}'
+    /* новая иконка сверху (без подложки) */
+    +'#p-bill .fi{width:42px;height:42px;display:block;margin-bottom:11px;object-fit:contain}'
+    +'#p-bill .feat .ft{font-size:14px;font-weight:800;color:var(--ik);margin-bottom:4px;letter-spacing:-.01em}'
     +'#p-bill .feat .fd{font-size:12px;color:var(--ik3);line-height:1.4}'
     +'#p-bill .fhint{font-size:11px;color:var(--b);font-weight:700;margin-top:7px}'
-    +'#p-bill .flim{font-size:11.5px;color:var(--ik2);font-weight:800;margin-top:8px;background:#fff;border:1px solid var(--ln);border-radius:7px;padding:3px 9px;display:inline-block}'
+    +'#p-bill .flim{font-size:11.5px;color:var(--ik2);font-weight:800;margin-top:9px;background:#fff;border:1px solid var(--ln);border-radius:7px;padding:3px 9px;display:inline-block}'
     +'#p-bill .fprice{font-size:13.5px;color:var(--b);font-weight:800;margin-top:9px}'
     /* ключевые функции — лимит зависит от тарифа */
-    +'#p-bill .feat.hl{border-color:var(--bbd)}#p-bill .feat.hl .fic{background:var(--bw)}'
+    +'#p-bill .feat.hl{border-color:var(--bbd)}'
     +'#p-bill .feat.hl .flim{color:var(--b);border-color:var(--bbd);background:var(--bw)}'
     +'#p-bill .fchip{position:absolute;top:14px;right:14px;font-size:10.5px;font-weight:800;border-radius:20px;padding:3px 10px}'
     +'#p-bill .fchip.ok{background:var(--ok);color:#fff}#p-bill .fchip.add{background:var(--bw);color:var(--b);border:1px solid var(--bbd)}#p-bill .fchip.soon{background:var(--warn);color:#fff}'
-    /* переключатель (iOS) */
+    /* переключатель (iOS) — для карточки «Ведение под ключ» */
     +'#p-bill .sw{position:absolute;top:14px;right:14px;width:46px;height:27px;border-radius:20px;background:#d2d8e2;cursor:pointer;border:0;transition:.15s}'
     +'#p-bill .sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.15s}'
     +'#p-bill .sw.on{background:var(--b)}#p-bill .sw.on::after{left:22px}'
