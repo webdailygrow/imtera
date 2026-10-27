@@ -61,68 +61,65 @@
     +'#p-bill .subtabs{display:flex;gap:24px;border-bottom:1px solid var(--ln);margin-bottom:20px;flex-wrap:wrap}'
     +'#p-bill .subtab{border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--ik3);padding:0 2px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}'
     +'#p-bill .subtab:hover{color:var(--ik2)}#p-bill .subtab.on{color:var(--b);border-bottom-color:var(--b)}'
-    +'#p-bill .bill-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:stretch}'
-    +'#p-bill .bill-main{display:flex;flex-direction:column;gap:14px}'
+    +'#p-bill .bill-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:stretch}'
+    +'#p-bill .bill-main{display:flex;flex-direction:column;gap:12px}'
     /* шаги */
-    +'#p-bill .bstep{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}'
-    +'#p-bill .bsh{display:flex;align-items:center;gap:12px;margin-bottom:15px}'
-    +'#p-bill .bsn{width:27px;height:27px;flex:0 0 auto;border-radius:50%;background:var(--bw);color:var(--b);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bbd)}'
-    +'#p-bill .bst{font-size:16px;font-weight:800;letter-spacing:-.01em}'
+    +'#p-bill .bstep{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:16px}'
+    +'#p-bill .bsh{display:flex;align-items:center;gap:10px;margin-bottom:12px}'
+    +'#p-bill .bsn{width:23px;height:23px;flex:0 0 auto;border-radius:50%;background:var(--bw);color:var(--b);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bbd)}'
+    +'#p-bill .bst{font-size:14px;font-weight:800;letter-spacing:-.01em}'
     +'#p-bill .bshint{margin-left:auto;font-size:12px;color:var(--ik4)}'
     /* локации */
-    +'#p-bill .locs{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}'
-    +'#p-bill .loc{height:62px;border:1px solid var(--ln);background:#fff;border-radius:var(--r2);font:inherit;font-weight:800;font-size:19px;color:var(--ik2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;padding:0 10px;position:relative;transition:.13s}'
-    +'#p-bill .loc small{font-size:11px;font-weight:600;color:var(--ik4);margin-top:5px}'
+    +'#p-bill .locs{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}'
+    +'#p-bill .loc{height:48px;border:1px solid var(--ln);background:#fff;border-radius:10px;font:inherit;font-weight:800;font-size:16px;color:var(--ik2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;padding:0 8px;position:relative;transition:.13s}'
+    +'#p-bill .loc small{font-size:10px;font-weight:600;color:var(--ik4);margin-top:4px}'
     +'@media(max-width:560px){#p-bill .locs{grid-template-columns:repeat(3,1fr)}}'
     +'#p-bill .loc:hover{border-color:var(--bbd)}'
     +'#p-bill .loc.on{border-color:var(--b);background:var(--bw);color:var(--b);box-shadow:0 0 0 1px var(--b)}#p-bill .loc.on small{color:var(--b)}'
     +'#p-bill .loc .recb{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
-    +'#p-bill .bsub{font-size:13px;color:var(--ik3);margin:-8px 0 15px;line-height:1.45}'
-    +'#p-bill .tierline{display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13px;color:var(--ik2);background:var(--bw);border:1px solid var(--bbd);border-radius:10px;padding:7px 12px;line-height:1.4}#p-bill .tierline b{color:var(--ik);font-weight:800}'
+    +'#p-bill .bsub{font-size:12.5px;color:var(--ik3);margin:-6px 0 13px;line-height:1.4}'
+    +'#p-bill .tierline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--ik2);background:var(--bw);border:1px solid var(--bbd);border-radius:9px;padding:6px 11px;line-height:1.35}#p-bill .tierline b{color:var(--ik);font-weight:800}'
     +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b)}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
     /* матрица возможностей */
-    +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
-    +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;position:relative;transition:.13s}'
+    +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
+    +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:12px 13px;background:#fff;position:relative;transition:.13s}'
     +'#p-bill .feat.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
     +'#p-bill .feat[data-feat]{cursor:pointer}'
     +'#p-bill .feat.add{background:#fff;border-color:var(--ln)}#p-bill .feat.add:hover{border-color:var(--bbd);background:#fbfcff}'
     /* новая иконка сверху (без подложки) */
-    +'#p-bill .fi{width:42px;height:42px;display:block;margin-bottom:11px;object-fit:contain}'
-    +'#p-bill .feat .ft{font-size:14px;font-weight:800;color:var(--ik);margin-bottom:4px;letter-spacing:-.01em}'
-    +'#p-bill .feat .fd{font-size:12px;color:var(--ik3);line-height:1.4}'
-    +'#p-bill .fhint{font-size:11px;color:var(--b);font-weight:700;margin-top:7px}'
-    +'#p-bill .flim{font-size:11.5px;color:var(--ik2);font-weight:800;margin-top:9px;background:#fff;border:1px solid var(--ln);border-radius:7px;padding:3px 9px;display:inline-block}'
-    +'#p-bill .fprice{font-size:13.5px;color:var(--b);font-weight:800;margin-top:9px}'
-    /* ключевые функции — лимит зависит от тарифа */
+    +'#p-bill .fi{width:30px;height:30px;display:block;margin-bottom:8px;object-fit:contain}'
+    +'#p-bill .feat .ft{font-size:13px;font-weight:800;color:var(--ik);margin-bottom:2px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#p-bill .feat .fd{font-size:11.5px;color:var(--ik3);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#p-bill .fhint{font-size:11px;color:var(--b);font-weight:700;margin-top:6px}'
+    +'#p-bill .fprice{font-size:12.5px;color:var(--b);font-weight:800;margin-top:6px}'
+    /* ключевые функции */
     +'#p-bill .feat.hl{border-color:var(--bbd)}'
-    +'#p-bill .feat.hl .flim{color:var(--b);border-color:var(--bbd);background:var(--bw)}'
-    +'#p-bill .fchip{position:absolute;top:14px;right:14px;font-size:10.5px;font-weight:800;border-radius:20px;padding:3px 10px}'
+    +'#p-bill .fchip{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;border-radius:20px;padding:2px 9px}'
     +'#p-bill .fchip.ok{background:var(--ok);color:#fff}#p-bill .fchip.add{background:var(--bw);color:var(--b);border:1px solid var(--bbd)}#p-bill .fchip.soon{background:var(--warn);color:#fff}'
     /* переключатель (iOS) — для карточки «Ведение под ключ» */
     +'#p-bill .sw{position:absolute;top:14px;right:14px;width:46px;height:27px;border-radius:20px;background:#d2d8e2;cursor:pointer;border:0;transition:.15s}'
     +'#p-bill .sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.15s}'
     +'#p-bill .sw.on{background:var(--b)}#p-bill .sw.on::after{left:22px}'
     /* широкая карточка «Ведение под ключ» */
-    +'#p-bill .mng{display:flex;align-items:center;gap:18px;border:1px solid var(--ln);border-radius:var(--r2);padding:16px 18px;background:#fff;position:relative;margin-top:2px;cursor:pointer;transition:.13s}'
+    +'#p-bill .mng{display:flex;align-items:center;gap:16px;border:1px solid var(--ln);border-radius:var(--r2);padding:13px 14px;background:#fff;position:relative;margin-top:9px;cursor:pointer;transition:.13s}'
     +'#p-bill .mng.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .mng:hover{border-color:var(--bbd)}'
-    +'#p-bill .mng .mphoto{width:54px;height:54px;flex:0 0 auto;border-radius:14px;overflow:hidden;box-shadow:var(--sh)}'
+    +'#p-bill .mng .mphoto{width:46px;height:46px;flex:0 0 auto;border-radius:12px;overflow:hidden;box-shadow:var(--sh)}'
     +'#p-bill .mng .mphoto img{width:100%;height:100%;object-fit:cover;display:block}'
-    +'#p-bill .mng .mhead{flex:0 0 32%;min-width:0}'
-    +'#p-bill .mng .ft{font-size:15px;font-weight:800;color:var(--ik);margin-bottom:4px}'
-    +'#p-bill .mng .fd{font-size:12px;color:var(--ik3);line-height:1.4}'
-    +'#p-bill .mng .mlist{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:0;padding:0;list-style:none}'
-    +'#p-bill .mng .mlist li{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ik2);font-weight:600}'
-    +'#p-bill .mng .mlist li svg{width:16px;height:16px;flex:0 0 auto;color:var(--b)}'
-    +'#p-bill .mng .mprice{font-size:15px;font-weight:800;color:var(--b);white-space:nowrap;margin-left:auto}'
-    +'#p-bill .mng .sw{position:static;margin-left:4px}'
+    +'#p-bill .mng .mhead{flex:0 0 30%;min-width:0;padding-right:8px}'
+    +'#p-bill .mng .ft{font-size:13px;font-weight:800;color:var(--ik);margin-bottom:3px}'
+    +'#p-bill .mng .fd{font-size:11.5px;color:var(--ik3);line-height:1.35}'
+    +'#p-bill .mng .mlist{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;margin:0;padding:0;list-style:none}'
+    +'#p-bill .mng .mlist li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ik2);font-weight:600}'
+    +'#p-bill .mng .mlist li svg{width:15px;height:15px;flex:0 0 auto;color:var(--b)}'
+    +'#p-bill .mng .mprice{font-size:14px;font-weight:800;color:var(--b);white-space:nowrap;margin-left:auto;padding-left:6px}'
     /* период */
-    +'#p-bill .pers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
-    +'#p-bill .per{border:1px solid var(--ln);background:#fff;border-radius:var(--r2);padding:15px 16px;cursor:pointer;position:relative;transition:.13s}'
+    +'#p-bill .pers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
+    +'#p-bill .per{border:1px solid var(--ln);background:#fff;border-radius:10px;padding:12px 13px;cursor:pointer;position:relative;transition:.13s}'
     +'#p-bill .per:hover{border-color:var(--bbd)}#p-bill .per.on{border-color:var(--b);background:var(--bw);box-shadow:0 0 0 1px var(--b)}'
-    +'#p-bill .per .pt{font-size:13px;font-weight:700;color:var(--ik2);margin-bottom:8px;display:flex;align-items:center;gap:8px}'
-    +'#p-bill .per .pdisc{font-size:11px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 8px}'
-    +'#p-bill .per .pv{font-size:19px;font-weight:800;letter-spacing:-.02em}#p-bill .per .pu{font-size:12px;color:var(--ik3);font-weight:600}'
-    +'#p-bill .per .pold{font-size:12px;color:var(--ik4);text-decoration:line-through;margin-top:3px}'
+    +'#p-bill .per .pt{font-size:12.5px;font-weight:700;color:var(--ik2);margin-bottom:6px;display:flex;align-items:center;gap:7px}'
+    +'#p-bill .per .pdisc{font-size:10.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
+    +'#p-bill .per .pv{font-size:17px;font-weight:800;letter-spacing:-.02em}#p-bill .per .pu{font-size:11.5px;color:var(--ik3);font-weight:600}'
+    +'#p-bill .per .pold{font-size:11.5px;color:var(--ik4);text-decoration:line-through;margin-top:3px}'
     /* карточки тарифов (plan-режим) */
     +'#p-bill .tplans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
     +'#p-bill .tplan{border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;cursor:pointer;position:relative;box-shadow:var(--sh);transition:.13s;display:flex;flex-direction:column}'
@@ -139,29 +136,28 @@
     /* ---- правая панель ---- */
     +'#p-bill .bill-proj{margin-bottom:16px}'
     +'#p-bill .bill-proj select{height:38px;min-width:230px;border:1px solid #d1d5db;border-radius:10px;padding:0 38px 0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ik2);cursor:pointer;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'%236b7280\' stroke-width=\'2\'><path d=\'M4 6l4 4 4-4\'/></svg>") no-repeat right 12px center}'
-    +'#p-bill .side{align-self:stretch;display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid var(--ln);border-radius:18px;padding:14px;box-shadow:var(--sh)}'
-    +'#p-bill .bs-cur{position:relative;border-radius:16px;padding:18px 20px;min-height:132px;color:#fff;background:linear-gradient(120deg,#1a56cc,#2f6fe0);box-shadow:0 10px 26px rgba(29,91,212,.28);overflow:hidden}'
-    +'#p-bill .bs-cur .cimg{position:absolute;right:-6px;bottom:-4px;width:150px;height:auto;opacity:.95;pointer-events:none;mix-blend-mode:screen}'
+    +'#p-bill .side{align-self:stretch;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px;box-shadow:var(--sh)}'
+    +'#p-bill .bs-cur{position:relative;border-radius:14px;padding:15px 16px;color:#fff;background:linear-gradient(120deg,#5b7fc7,#6f93d6);box-shadow:0 3px 10px rgba(80,110,170,.18);overflow:hidden}'
     +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:center;gap:10px}'
-    +'#p-bill .bs-cur .crl{font-size:12px;opacity:.92}'
-    +'#p-bill .bs-cur .cbadge{font-size:11px;font-weight:800;background:#1fbf6b;color:#fff;border-radius:20px;padding:3px 10px}'
-    +'#p-bill .bs-cur .cn{font-size:24px;font-weight:800;margin:7px 0 12px;letter-spacing:-.01em}'
-    +'#p-bill .bs-cur .cmeta{display:flex;gap:16px;font-size:12.5px;font-weight:600}'
+    +'#p-bill .bs-cur .crl{font-size:12px;opacity:.9}'
+    +'#p-bill .bs-cur .cbadge{font-size:11px;font-weight:700;background:rgba(255,255,255,.22);color:#fff;border-radius:20px;padding:3px 10px}'
+    +'#p-bill .bs-cur .cn{font-size:19px;font-weight:800;margin:6px 0 10px;letter-spacing:-.01em}'
+    +'#p-bill .bs-cur .cmeta{display:flex;gap:16px;font-size:12px;font-weight:600}'
     +'#p-bill .bs-cur .cmeta span{display:flex;align-items:center;gap:6px;opacity:.95}'
-    +'#p-bill .bs-cur .cmeta svg{width:15px;height:15px}'
+    +'#p-bill .bs-cur .cmeta svg{width:14px;height:14px}'
     +'#p-bill .order{background:transparent;border:0;border-radius:0;padding:2px 4px 0;box-shadow:none}'
-    +'#p-bill .order h3{font-size:15px;font-weight:800;color:var(--ik);margin-bottom:6px;letter-spacing:-.01em}'
-    +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13.5px;padding:9px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik);font-weight:800}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
-    +'#p-bill .calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:12px}'
-    +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ik2);margin-bottom:8px}#p-bill .cl .g{color:var(--ok);font-weight:800}'
-    +'#p-bill .total{display:flex;justify-content:space-between;align-items:center;background:var(--bw);border-radius:12px;margin-top:8px;padding:13px 15px}'
-    +'#p-bill .total .tl{font-size:16px;font-weight:800;color:var(--ik)}#p-bill .total .tr{text-align:right}#p-bill .total .tv{font-size:24px;font-weight:800;color:var(--b);letter-spacing:-.02em;line-height:1.1}#p-bill .total .tpm{font-size:12px;color:var(--ik3);font-weight:600;margin-top:2px}'
-    +'#p-bill .pay-h{font-size:14px;font-weight:800;color:var(--ik);margin:18px 0 9px}'
+    +'#p-bill .order h3{font-size:14px;font-weight:800;color:var(--ik);margin-bottom:4px;letter-spacing:-.01em}'
+    +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik);font-weight:800}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
+    +'#p-bill .calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:10px}'
+    +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ik2);margin-bottom:7px}#p-bill .cl .g{color:var(--ok);font-weight:800}'
+    +'#p-bill .total{display:flex;justify-content:space-between;align-items:center;background:var(--bw);border-radius:11px;margin-top:8px;padding:11px 14px}'
+    +'#p-bill .total .tl{font-size:15px;font-weight:800;color:var(--ik)}#p-bill .total .tr{text-align:right}#p-bill .total .tv{font-size:21px;font-weight:800;color:var(--b);letter-spacing:-.02em;line-height:1.1}#p-bill .total .tpm{font-size:12px;color:var(--ik3);font-weight:600;margin-top:2px}'
+    +'#p-bill .pay-h{font-size:13px;font-weight:800;color:var(--ik);margin:15px 0 8px}'
     +'#p-bill .pm{display:flex;gap:10px}'
     +'#p-bill .pm button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ln);background:#fff;border-radius:11px;padding:12px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--ik2);cursor:pointer;transition:.13s}'
     +'#p-bill .pm button svg{width:18px;height:18px;color:var(--ik3)}'
     +'#p-bill .pm button.on{border-color:var(--b);color:var(--b);background:var(--bw)}#p-bill .pm button.on svg{color:var(--b)}'
-    +'#p-bill .paybtn{width:100%;border:0;background:var(--b);color:#fff;font:inherit;font-weight:800;font-size:16px;padding:15px;border-radius:12px;cursor:pointer;margin-top:16px;box-shadow:0 6px 16px rgba(29,91,212,.25);transition:.15s}#p-bill .paybtn:hover{background:var(--b6)}'
+    +'#p-bill .paybtn{width:100%;border:0;background:var(--b);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:11px;cursor:pointer;margin-top:14px;box-shadow:0 5px 14px rgba(29,91,212,.22);transition:.15s}#p-bill .paybtn:hover{background:var(--b6)}'
     +'#p-bill .bs-offer{display:flex;gap:8px;align-items:flex-start;margin-top:13px;font-size:11.5px;color:var(--ik4);line-height:1.5}'
     +'#p-bill .bs-offer svg{width:15px;height:15px;flex:0 0 auto;margin-top:1px;color:var(--ik4)}#p-bill .bs-offer a{color:var(--b)}'
     +'#p-bill .bs-trust{display:flex;gap:6px;margin-top:16px;padding-top:15px;border-top:1px solid var(--ln2)}'
@@ -224,7 +220,7 @@
       return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
         + ti.loc+'<small>'+plural(ti.loc)+'</small></button>';
     }).join('');
-    var tierline='<span class="ti-ic">'+SVG.info+'</span>Тариф «<b>'+t.name+'</b>» · '+t.loc+' '+plural(t.loc)+' · ИИ-ответы: <b>'+t.auto+'</b> / мес · Удаление негатива: <b>'+t.del+'</b> / мес';
+    var tierline='<span class="ti-ic">'+SVG.info+'</span>Подходящий тариф: «<b>'+t.name+'</b>» · '+t.loc+' '+plural(t.loc);
     var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc && !f.opt;    // входит в выбранный пакет филиалов (платная опция — не автоматически)
@@ -234,26 +230,25 @@
       var chip = base ? '<span class="fchip ok">Включён</span>'
                : on   ? '<span class="fchip ok">Выбрано</span>'
                       : '<span class="fchip add">+ Добавить</span>';
-      var limline = (f.lim && on) ? '<div class="flim">до '+t[f.lim]+' / мес</div>' : '';
       var priceline = f.opt ? '<div class="fprice">+ '+rub(optPrice(f,t))+' / мес</div>' : '';
       var hint = (f.req>eff) ? '<div class="fhint">↑ тариф «'+p.tiers[f.req].name+'»</div>' : '';
       var attr = base ? '' : ' data-feat="'+i+'"';
-      return '<div class="'+cls+'"'+attr+'>'+chip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+limline+priceline+hint+'</div>';
+      return '<div class="'+cls+'"'+attr+'>'+chip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+hint+'</div>';
     }).join('');
     var mng='';
     if(p.managed){
       var mon=p._opts.mng, mp=Math.round(t.m*p.managed.pct);
       var list=p.managed.list.map(function(x){return '<li>'+SVG.check+x+'</li>';}).join('');
-      mng='<div class="mng'+(mon?' on':'')+'" data-mng="1">'
+      var mchip=mon?'<span class="fchip ok">Выбрано</span>':'<span class="fchip add">+ Добавить</span>';
+      mng='<div class="mng'+(mon?' on':'')+'" data-mng="1">'+mchip
         +'<div class="mphoto"><img src="'+IMG+p.managed.photo+'" alt=""></div>'
         +'<div class="mhead"><div class="ft">'+p.managed.t+'</div><div class="fd">'+p.managed.d+'</div></div>'
         +'<ul class="mlist">'+list+'</ul>'
-        +'<div class="mprice">+ '+rub(mp)+' / мес</div>'
-        +'<button class="sw'+(mon?' on':'')+'" aria-label="переключить"></button></div>';
+        +'<div class="mprice">+ '+rub(mp)+' / мес</div></div>';
     }
     return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
       + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div>'+mng+'</div>'
-      + '<div class="bstep">'+stepHead(3,'Период оплаты','Чем дольше срок — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
+      + '<div class="bstep">'+stepHead(3,'Период оплаты','')+'<div class="pers" id="bill-pers"></div></div>';
   }
 
   function bodyPlan(p){
@@ -264,8 +259,8 @@
       h+='<ul>'+pl.feats.map(function(f){return '<li>'+f+'</li>';}).join('')+'</ul>';
       return h+'</div>';
     }).join('');
-    return '<div class="bstep">'+stepHead(1,'Выберите тариф','Что входит в ваш тариф')+'<div class="tplans">'+cards+'</div></div>'
-      + '<div class="bstep">'+stepHead(2,'Период оплаты','Чем дольше — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
+    return '<div class="bstep">'+stepHead(1,'Выберите тариф','')+'<div class="tplans">'+cards+'</div></div>'
+      + '<div class="bstep">'+stepHead(2,'Период оплаты','')+'<div class="pers" id="bill-pers"></div></div>';
   }
 
   function renderBody(){
@@ -308,9 +303,12 @@
       + '<div class="cmeta">'+(p.cur.info?'<span>'+SVG.user+p.cur.info+'</span>':'')+(p.cur.exp?'<span>'+SVG.cal+p.cur.exp+'</span>':'')+'</div>'
       + '</div>';
 
-    // блок стоимости
-    var cost = '<div class="cl"><span>Стоимость без скидки</span><span>'+rub(gross)+'</span></div>';
-    if(discVal>0) cost += '<div class="cl"><span>Скидка '+Math.round(discPct*100)+'%'+(billState.promo?' (промокод)':'')+'</span><span class="g">− '+rub(discVal)+'</span></div>';
+    // блок стоимости: при периоде без скидки «Стоимость без скидки» не показываем (дублирует Итого)
+    var cost = '';
+    if(discVal>0){
+      cost += '<div class="cl"><span>Стоимость без скидки</span><span>'+rub(gross)+'</span></div>';
+      cost += '<div class="cl"><span>Скидка '+Math.round(discPct*100)+'%'+(billState.promo?' (промокод)':'')+'</span><span class="g">− '+rub(discVal)+'</span></div>';
+    }
 
     var fc = tier ? featCount(p) : null;
 
@@ -319,9 +317,11 @@
         + '<div class="orow"><span>Тариф</span><b>'+name+'</b></div>'
         + (tier?'<div class="orow"><span>Количество филиалов</span><b>'+tier.loc+'</b></div>':'')
         + (fc?'<div class="orow"><span>Выбранные функции</span><b>'+fc.on+' из '+fc.all+'</b></div>':'')
+        + (tier?'<div class="orow"><span>AI-ответы</span><b>'+(tier.auto==='нет'?'нет':tier.auto+' / мес')+'</b></div>':'')
+        + (tier?'<div class="orow"><span>Удаление негатива</span><b>'+(tier.del==='нет'?'нет':tier.del+' / мес')+'</b></div>':'')
         + '<div class="orow"><span>Период оплаты</span><b>'+monthsLbl+'</b></div>'
-        + '<div class="calc">'+cost+'</div>'
-        + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+rub(total)+'</div><div class="tpm">'+rub(permonth)+' в месяц</div></span></div>'
+        + (cost?'<div class="calc">'+cost+'</div>':'')
+        + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+rub(total)+'</div>'+(months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
         + '<div class="pay-h">Способ оплаты</div>'
         + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">'+SVG.card+'Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">'+SVG.doc+'По счёту</button></div>'
         + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
