@@ -82,7 +82,7 @@
     /* матрица возможностей */
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
     +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:12px 13px;background:#fff;position:relative;transition:.13s}'
-    +'#p-bill .feat.on{background:#fff;border-color:var(--ln)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
+    +'#p-bill .feat.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
     +'#p-bill .feat[data-feat]{cursor:pointer}'
     +'#p-bill .feat.add{background:#fff;border-color:var(--ln)}#p-bill .feat.add:hover{border-color:var(--bbd);background:#fbfcff}'
     /* новая иконка сверху (без подложки) */
@@ -144,8 +144,8 @@
     +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik2);font-weight:500}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
     +'#p-bill .calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:10px}'
     +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ik2);margin-bottom:7px}#p-bill .cl .g{color:var(--ok);font-weight:800}'
-    +'#p-bill .total{display:flex;justify-content:space-between;align-items:baseline;background:var(--bw);border-radius:11px;margin-top:8px;padding:12px 14px}'
-    +'#p-bill .total .tl{font-size:14px;font-weight:600;color:var(--ik2)}#p-bill .total .tr{text-align:right}#p-bill .total .tv{font-size:20px;font-weight:700;color:var(--b);letter-spacing:-.01em;line-height:1.1}#p-bill .total .tpm{font-size:12px;color:var(--ik3);font-weight:500;margin-top:2px}'
+    +'#p-bill .total{display:flex;justify-content:center;align-items:baseline;gap:10px;background:var(--bw);border-radius:10px;margin-top:8px;padding:9px 12px}'
+    +'#p-bill .total .tl{font-size:13.5px;font-weight:500;color:var(--ik2)}#p-bill .total .tr{text-align:center}#p-bill .total .tv{font-size:18px;font-weight:600;color:var(--b);letter-spacing:-.01em;line-height:1.1}#p-bill .total .tpm{font-size:11.5px;color:var(--ik3);font-weight:500;margin-top:1px}'
     +'#p-bill .pay-h{font-size:13px;font-weight:800;color:var(--ik);margin:15px 0 8px}'
     +'#p-bill .pm{display:flex;gap:10px}'
     +'#p-bill .pm button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ln);background:#fff;border-radius:11px;padding:12px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--ik2);cursor:pointer;transition:.13s}'
