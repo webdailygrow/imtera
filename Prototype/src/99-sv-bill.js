@@ -5,7 +5,7 @@
      Внедрено: конфигуратор, рекомендованный тариф, годовой период по умолчанию, прозрачное итого,
      пробный 14 дней, оплата в один тап, доверие, адаптив. */
   var BILL = {
-    email:'otchetimtera@gmail.com',
+    email:'tochnosochno@mail.ru',
     method:'card',
     products:[
       { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
@@ -13,12 +13,12 @@
         optName:'Данные на картах', optHint:'Обновление данных и управление карточкой',
         /* 4 ярлыка (band), цена меняется от числа филиалов внутри ярлыка; 1 филиал — бесплатно */
         tiers:[
-          {loc:1,  band:'Бесплатный', name:'Бесплатный',   m:0,     d:350,   auto:'нет',   del:'нет', img:'tier0.jpg'},
-          {loc:3,  band:'Старт',      name:'Старт',        m:1300,  d:750,   auto:'50',    del:'10',  img:'tier1.jpg'},
-          {loc:10, band:'Старт',      name:'Старт',        m:3600,  d:1900,  auto:'200',   del:'30',  img:'tier2.jpg'},
-          {loc:20, band:'Бизнес',     name:'Бизнес',       m:7200,  d:3900,  auto:'500',   del:'100', img:'tier3.jpg'},
-          {loc:30, band:'Бизнес',     name:'Бизнес',       m:11900, d:5900,  auto:'1 000', del:'200', img:'tier4.jpg'},
-          {loc:50, band:'Сеть',       name:'Сеть',         m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
+          {loc:1,  band:'Бесплатный', name:'Бесплатный', m:0,     d:350,   auto:'нет',   del:'нет', img:'tier0.jpg'},
+          {loc:3,  band:'Базовый',    name:'Базовый',    m:1300,  d:750,   auto:'50',    del:'10',  img:'tier1.jpg'},
+          {loc:10, band:'Базовый',    name:'Базовый',    m:3600,  d:1900,  auto:'200',   del:'30',  img:'tier2.jpg'},
+          {loc:20, band:'Стандарт',   name:'Стандарт',   m:7200,  d:3900,  auto:'500',   del:'100', img:'tier3.jpg'},
+          {loc:30, band:'Стандарт',   name:'Стандарт',   m:11900, d:5900,  auto:'1 000', del:'200', img:'tier4.jpg'},
+          {loc:50, band:'Бизнес',     name:'Бизнес',     m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
         ],
         feats:[
           {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0},
@@ -31,8 +31,7 @@
           {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1},
           {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:1, opt:true, optk:'data'}
         ],
-        managed:{ photo:'managed.jpg', t:'Ведение под ключ', d:'Наш специалист всё настраивает и ведёт — вы контролируете результат',
-          list:['Полная настройка','Ежедневный мониторинг','Ответы и работа с негативом','Ежемесячный отчёт'], req:1, pct:1 }
+        managed:{ ic:'managed.png', t:'Ведение под ключ', d:'Наш специалист всё настраивает и ведёт: полная настройка, ежедневный мониторинг, ответы и работа с негативом, ежемесячный отчёт — вы контролируете результат.', req:1, pct:1 }
       },
       { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
@@ -79,7 +78,7 @@
     +'#p-bill .loc.on{border-color:var(--b);background:var(--bw);color:var(--b);box-shadow:0 0 0 1px var(--b)}#p-bill .loc.on small{color:var(--b)}'
     +'#p-bill .loc .recb{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
     +'#p-bill .bsub{font-size:12.5px;color:var(--ik3);margin:-6px 0 13px;line-height:1.4}'
-    +'#p-bill .tierline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--ik2);background:var(--bw);border:1px solid var(--bbd);border-radius:9px;padding:6px 11px;line-height:1.35}#p-bill .tierline b{color:var(--ik);font-weight:800}'
+    +'#p-bill .tierline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--ik3);line-height:1.35}#p-bill .tierline b{color:var(--ik);font-weight:800}'
     +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b)}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
     /* матрица возможностей */
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
@@ -91,27 +90,22 @@
     +'#p-bill .fi{width:30px;height:30px;display:block;margin-bottom:8px;object-fit:contain}'
     +'#p-bill .feat .ft{font-size:13px;font-weight:800;color:var(--ik);margin-bottom:2px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     +'#p-bill .feat .fd{font-size:11.5px;color:var(--ik3);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    +'#p-bill .fhint{font-size:11px;color:var(--b);font-weight:700;margin-top:6px}'
+    +'#p-bill .fhint{font-size:11px;color:var(--ik4);font-weight:600;margin-top:6px}'
     +'#p-bill .fprice{font-size:12.5px;color:var(--b);font-weight:800;margin-top:6px}'
-    /* ключевые функции */
-    +'#p-bill .feat.hl{border-color:var(--bbd)}'
+    /* ключевые функции (без яркой рамки) */
     +'#p-bill .fchip{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;border-radius:20px;padding:2px 9px}'
-    +'#p-bill .fchip.ok{background:var(--ok);color:#fff}#p-bill .fchip.add{background:var(--bw);color:var(--b);border:1px solid var(--bbd)}#p-bill .fchip.soon{background:var(--warn);color:#fff}'
+    +'#p-bill .fchip.ok{background:var(--okbg);color:#15803d;border:1px solid var(--okbd)}#p-bill .fchip.add{background:#f4f6fa;color:var(--ik3);border:1px solid var(--ln)}#p-bill .fchip.soon{background:var(--warnbg);color:#b45309;border:1px solid var(--warnbd)}'
     /* переключатель (iOS) — для карточки «Ведение под ключ» */
     +'#p-bill .sw{position:absolute;top:14px;right:14px;width:46px;height:27px;border-radius:20px;background:#d2d8e2;cursor:pointer;border:0;transition:.15s}'
     +'#p-bill .sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.15s}'
     +'#p-bill .sw.on{background:var(--b)}#p-bill .sw.on::after{left:22px}'
     /* широкая карточка «Ведение под ключ» */
-    +'#p-bill .mng{display:flex;align-items:center;gap:16px;border:1px solid var(--ln);border-radius:var(--r2);padding:13px 14px;background:#fff;position:relative;margin-top:9px;cursor:pointer;transition:.13s}'
+    +'#p-bill .mng{display:flex;align-items:center;gap:13px;border:1px solid var(--ln);border-radius:var(--r2);padding:13px 14px;background:#fff;position:relative;margin-top:9px;cursor:pointer;transition:.13s}'
     +'#p-bill .mng.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .mng:hover{border-color:var(--bbd)}'
-    +'#p-bill .mng .mphoto{width:46px;height:46px;flex:0 0 auto;border-radius:12px;overflow:hidden;box-shadow:var(--sh)}'
-    +'#p-bill .mng .mphoto img{width:100%;height:100%;object-fit:cover;display:block}'
-    +'#p-bill .mng .mhead{flex:0 0 30%;min-width:0;padding-right:8px}'
+    +'#p-bill .mng .mphoto{width:38px;height:38px;flex:0 0 auto;object-fit:contain;display:block}'
+    +'#p-bill .mng .mhead{flex:1;min-width:0;padding-right:10px}'
     +'#p-bill .mng .ft{font-size:13px;font-weight:800;color:var(--ik);margin-bottom:3px}'
-    +'#p-bill .mng .fd{font-size:11.5px;color:var(--ik3);line-height:1.35}'
-    +'#p-bill .mng .mlist{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;margin:0;padding:0;list-style:none}'
-    +'#p-bill .mng .mlist li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ik2);font-weight:600}'
-    +'#p-bill .mng .mlist li svg{width:15px;height:15px;flex:0 0 auto;color:var(--b)}'
+    +'#p-bill .mng .fd{font-size:11.5px;color:var(--ik3);line-height:1.4}'
     +'#p-bill .mng .mprice{font-size:14px;font-weight:800;color:var(--b);white-space:nowrap;margin-left:auto;padding-left:6px}'
     /* период */
     +'#p-bill .pers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
@@ -151,8 +145,8 @@
     +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik);font-weight:800}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
     +'#p-bill .calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:10px}'
     +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ik2);margin-bottom:7px}#p-bill .cl .g{color:var(--ok);font-weight:800}'
-    +'#p-bill .total{display:flex;justify-content:space-between;align-items:center;background:var(--bw);border-radius:11px;margin-top:8px;padding:11px 14px}'
-    +'#p-bill .total .tl{font-size:15px;font-weight:800;color:var(--ik)}#p-bill .total .tr{text-align:right}#p-bill .total .tv{font-size:21px;font-weight:800;color:var(--b);letter-spacing:-.02em;line-height:1.1}#p-bill .total .tpm{font-size:12px;color:var(--ik3);font-weight:600;margin-top:2px}'
+    +'#p-bill .total{display:flex;justify-content:space-between;align-items:baseline;background:var(--bw);border-radius:11px;margin-top:8px;padding:12px 14px}'
+    +'#p-bill .total .tl{font-size:14px;font-weight:600;color:var(--ik2)}#p-bill .total .tr{text-align:right}#p-bill .total .tv{font-size:20px;font-weight:700;color:var(--b);letter-spacing:-.01em;line-height:1.1}#p-bill .total .tpm{font-size:12px;color:var(--ik3);font-weight:500;margin-top:2px}'
     +'#p-bill .pay-h{font-size:13px;font-weight:800;color:var(--ik);margin:15px 0 8px}'
     +'#p-bill .pm{display:flex;gap:10px}'
     +'#p-bill .pm button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ln);background:#fff;border-radius:11px;padding:12px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--ik2);cursor:pointer;transition:.13s}'
@@ -240,12 +234,10 @@
     var mng='';
     if(p.managed){
       var mon=p._opts.mng, mp=Math.round(t.m*p.managed.pct);
-      var list=p.managed.list.map(function(x){return '<li>'+SVG.check+x+'</li>';}).join('');
       var mchip=mon?'<span class="fchip ok">Выбрано</span>':'<span class="fchip add">+ Добавить</span>';
       mng='<div class="mng'+(mon?' on':'')+'" data-mng="1">'+mchip
-        +'<div class="mphoto"><img src="'+IMG+p.managed.photo+'" alt=""></div>'
+        +'<img class="mphoto" src="'+ICO+p.managed.ic+'" alt="">'
         +'<div class="mhead"><div class="ft">'+p.managed.t+'</div><div class="fd">'+p.managed.d+'</div></div>'
-        +'<ul class="mlist">'+list+'</ul>'
         +'<div class="mprice">+ '+rub(mp)+' / мес</div></div>';
     }
     return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
@@ -322,19 +314,15 @@
         + (tier?'<div class="orow"><span>AI-ответы</span><b>'+(tier.auto==='нет'?'нет':tier.auto+' / мес')+'</b></div>':'')
         + (tier?'<div class="orow"><span>Удаление негатива</span><b>'+(tier.del==='нет'?'нет':tier.del+' / мес')+'</b></div>':'')
         + '<div class="orow"><span>Период оплаты</span><b>'+monthsLbl+'</b></div>'
+        + '<div class="orow"><span>Эл. почта</span><b>'+BILL.email+'</b></div>'
         + (cost?'<div class="calc">'+cost+'</div>':'')
         + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+(total>0?rub(total):'0 ₽')+'</div>'+(total>0&&months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
         + (total>0 ? '<div class="pay-h">Способ оплаты</div>'
-            + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">'+SVG.card+'Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">'+SVG.doc+'По счёту</button></div>'
+            + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">'+SVG.card+'Картой</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">'+SVG.doc+'По счёту</button></div>'
             + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
             + '<div class="bs-offer">'+SVG.lock+'<span>Нажимая кнопку «Оплатить», вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a> сервиса.</span></div>'
           : '<button class="paybtn" id="bill-pay">Начать бесплатно</button>'
             + '<div class="bs-offer">'+SVG.lock+'<span>Бесплатный тариф: 1 филиал, виджет и сбор отзывов. В любой момент можно перейти на платный.</span></div>')
-        + '<div class="bs-trust">'
-          + '<div class="tr"><div class="tic">'+SVG.shield+'</div><div class="tt">Безопасная оплата</div></div>'
-          + '<div class="tr"><div class="tic">'+SVG.clock+'</div><div class="tt">Моментальное подключение</div></div>'
-          + '<div class="tr"><div class="tic">'+SVG.support+'</div><div class="tt">Поддержка на всех этапах</div></div>'
-        + '</div>'
       + '</div>';
   }
   /* «12 месяцев» / «3 месяца» / «1 месяц» */
