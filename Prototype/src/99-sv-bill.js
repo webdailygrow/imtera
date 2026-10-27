@@ -10,7 +10,7 @@
     products:[
       { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
         unit:'за 1 месяц', cur:{name:'Базовый', info:'3 филиала', exp:'до 29.05.2027'}, active:1,
-        optName:'Данные на картах', optHint:'Карточки на Яндекс/2ГИС/Google: редактирование, фото, сбор данных. Отдельная подписка.',
+        optName:'Данные на картах', optHint:'Обновление данных и управление карточкой',
         tiers:[
           {loc:1,  name:'Стартовый',   m:600,   d:350,   auto:'нет',   del:'нет'},
           {loc:3,  name:'Базовый',     m:1300,  d:750,   auto:'50',    del:'10'},
@@ -20,16 +20,14 @@
           {loc:50, name:'Энтерпрайз',  m:29900, d:14900, auto:'5 000', del:'400'}
         ],
         feats:[
-          {ic:'📝', t:'Сбор отзывов',        d:'Все площадки в единой ленте',               req:0},
-          {ic:'🛡️', t:'Перехват негатива',   d:'Негатив ловится до публикации',             req:0},
-          {ic:'🧩', t:'Виджет на сайт',       d:'Отзывы с фото, конструктор дизайна',        req:0},
-          {ic:'🔔', t:'Уведомления',          d:'Новые отзывы в Telegram / Email',           req:0},
-          {ic:'💬', t:'Ответы на отзывы',     d:'Отвечайте из ЛК на всех площадках',         req:1},
-          {ic:'🤖', t:'Автоответы ИИ',        d:'Генерация ответов с ChatGPT',               req:1},
-          {ic:'🗑️', t:'Удаление негатива',    d:'Заявки на снятие некорректных отзывов',     req:1},
-          {ic:'🏷️', t:'Скрытие логотипа',     d:'Виджет без брендинга DailyGrow',            req:4},
-          {ic:'📊', t:'Анализ отзывов ИИ',    d:'Темы, тренды и точки роста',                req:5},
-          {ic:'⚖️', t:'Автозащита от фейков', d:'Автожалобы на фейковые отзывы',             req:4, soon:true}
+          {ic:'📝', t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0},
+          {ic:'🛡️', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:0},
+          {ic:'🧩', t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0},
+          {ic:'🔔', t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:0},
+          {ic:'💬', t:'Ответы на отзывы',        d:'Отвечайте из ЛК на всех площадках',              req:1},
+          {ic:'🤖', t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1},
+          {ic:'🗑️', t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1},
+          {ic:'📊', t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:5}
         ]},
       { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
@@ -58,7 +56,7 @@
     +'#p-bill .subtabs{display:flex;gap:24px;border-bottom:1px solid var(--ln);margin-bottom:20px;flex-wrap:wrap}'
     +'#p-bill .subtab{border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--ik3);padding:0 2px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}'
     +'#p-bill .subtab:hover{color:var(--ik2)}#p-bill .subtab.on{color:var(--b);border-bottom-color:var(--b)}'
-    +'#p-bill .bill-wrap{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}'
+    +'#p-bill .bill-wrap{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:stretch}'
     +'#p-bill .bill-main{display:flex;flex-direction:column;gap:14px}'
     /* шаги */
     +'#p-bill .bstep{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}'
@@ -122,7 +120,7 @@
     /* ---- правая панель ---- */
     +'#p-bill .bill-proj{margin-bottom:16px}'
     +'#p-bill .bill-proj select{height:38px;min-width:230px;border:1px solid #d1d5db;border-radius:10px;padding:0 38px 0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ik2);cursor:pointer;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'%236b7280\' stroke-width=\'2\'><path d=\'M4 6l4 4 4-4\'/></svg>") no-repeat right 12px center}'
-    +'#p-bill .side{position:sticky;top:64px;display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid var(--ln);border-radius:18px;padding:14px;box-shadow:var(--sh)}'
+    +'#p-bill .side{align-self:stretch;display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid var(--ln);border-radius:18px;padding:14px;box-shadow:var(--sh)}'
     +'#p-bill .bs-cur{border-radius:14px;padding:17px 19px;color:#fff;background:linear-gradient(120deg,#1d5bd4,#3f7ae6);box-shadow:0 8px 24px rgba(29,91,212,.25);overflow:hidden}'
     +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.9}'
     +'#p-bill .bs-cur .cn{font-size:21px;font-weight:800;margin:4px 0;letter-spacing:-.01em}'
@@ -189,7 +187,7 @@
         + (i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')
         + ti.loc+'<small>'+(ti.loc===1?'филиал':'филиалов')+'</small></button>';
     }).join('');
-    var tierline='Подходящий тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'филиал':'филиалов')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
+    var tierline='Тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'филиал':'филиалов')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
     var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc;              // входит в выбранный пакет локаций
@@ -266,7 +264,6 @@
         + '<div class="total"><span class="tl">Итого</span><span class="tv">'+rub(total)+'</span></div>'
         + '<div class="pay-h">Способ оплаты</div>'
         + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">По счёту</button></div>'
-        + (billState.pm==='card'?'<div class="bs-exp"><span>СБП</span><span>SberPay</span><span>T-Pay</span><span>ЮMoney</span><span>Карта</span></div>':'')
         + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
         + '<div class="bs-offer">Нажимая кнопку «Оплатить» вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a></div>'
       + '</div>';
