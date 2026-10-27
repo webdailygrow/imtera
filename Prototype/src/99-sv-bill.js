@@ -78,6 +78,11 @@
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
     +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:14px;background:#fafbfc;position:relative;transition:.13s}'
     +'#p-bill .feat.on{background:var(--okbg);border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
+    +'#p-bill .feat[data-feat]{cursor:pointer}'
+    +'#p-bill .feat.add{background:#fff;border-style:dashed;border-color:var(--bbd)}#p-bill .feat.add:hover{background:var(--bw)}'
+    +'#p-bill .fchip.add{background:var(--bw);color:var(--b);border:1px solid var(--bbd)}'
+    +'#p-bill .fhint{font-size:11px;color:var(--b);font-weight:700;margin-top:6px}'
+    +'#p-bill .tierup{display:block;margin-top:5px;font-size:12px;color:var(--warn);font-weight:600}'
     +'#p-bill .feat .fi{font-size:19px;margin-bottom:8px;display:block}'
     +'#p-bill .feat .ft{font-size:13.5px;font-weight:700;color:var(--ik);margin-bottom:3px}'
     +'#p-bill .feat .fd{font-size:11.5px;color:var(--ik3);line-height:1.4}'
@@ -116,7 +121,7 @@
     +'#p-bill .tplan li::after{content:"";position:absolute;left:4px;top:7px;width:4px;height:7px;border:solid var(--b);border-width:0 2px 2px 0;transform:rotate(45deg)}'
     /* ---- правая панель ---- */
     +'#p-bill .side{position:sticky;top:64px;display:flex;flex-direction:column;gap:13px}'
-    +'#p-bill .bs-cur{border-radius:var(--r);padding:17px 19px;color:#fff;background:linear-gradient(120deg,#1d5bd4,#3f7ae6);box-shadow:0 8px 24px rgba(29,91,212,.25)}'
+    +'#p-bill .bs-cur{border-radius:18px;padding:17px 19px;color:#fff;background:linear-gradient(120deg,#1d5bd4,#3f7ae6);box-shadow:0 8px 24px rgba(29,91,212,.25);overflow:hidden}'
     +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;opacity:.9}'
     +'#p-bill .bs-cur .cn{font-size:21px;font-weight:800;margin:4px 0;letter-spacing:-.01em}'
     +'#p-bill .bs-cur .cb{display:flex;justify-content:space-between;font-size:12px;opacity:.9}'
@@ -150,12 +155,18 @@
   function rub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
   /* состояние */
   var billState={ pi:0, pm:'card', promo:0, promoName:'' };
-  BILL.products.forEach(function(p){ p._per=2; p._tier=(p.active||0); p._plan=(p.active||0); p._dataOn=false; });
+  BILL.products.forEach(function(p){ p._per=2; p._loc=(p.active||0); p._plan=(p.active||0); p._dataOn=false; p._want=[]; });
 
   function P(){ return BILL.products[billState.pi]; }
-  function sel(p){ return p.mode==='loc' ? p.tiers[p._tier] : null; }
+  /* подходящий тариф = максимум из выбранных локаций и requirement выбранных функций */
+  function effTier(p){
+    var m=p._loc||0;
+    for(var i=0;i<p.feats.length;i++){ if(p._want[i] && !p.feats[i].soon) m=Math.max(m, p.feats[i].req); }
+    return m;
+  }
+  function sel(p){ return p.mode==='loc' ? p.tiers[effTier(p)] : null; }
   function monthly(p){ /* помесячная база с учётом опции */
-    if(p.mode==='loc'){ var t=p.tiers[p._tier]; return t.m + (p._dataOn?t.d:0); }
+    if(p.mode==='loc'){ var t=p.tiers[effTier(p)]; return t.m + (p._dataOn?t.d:0); }
     return p.baseM||0;
   }
 
@@ -169,23 +180,31 @@
   function stepHead(n,t,hint){ return '<div class="bsh"><div class="bsn">'+n+'</div><div class="bst">'+t+'</div><div class="bshint">'+hint+'</div></div>'; }
 
   function bodyLoc(p){
-    var locs = p.tiers.map(function(t,i){
-      return '<button class="loc'+(i===p._tier?' on':'')+'" data-tier="'+i+'">'
+    var eff=effTier(p), t=p.tiers[eff];
+    var locs = p.tiers.map(function(ti,i){
+      return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
         + (i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')
-        + t.loc+'<small>'+(t.loc===1?'локация':'локаций')+'</small></button>';
+        + ti.loc+'<small>'+(ti.loc===1?'локация':'локаций')+'</small></button>';
     }).join('');
-    var t=p.tiers[p._tier];
-    var tierline='Тариф <b>'+t.name+'</b> · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
-    var feats = p.feats.map(function(f){
-      var inc=p._tier>=f.req, cls=f.soon?'feat soon':(inc?'feat on':'feat locked');
-      var chip=f.soon?'<span class="fchip soon">Скоро</span>':inc?'<span class="fchip ok">Включён</span>':'<span class="fchip lock">от '+p.tiers[f.req].loc+' лок.</span>';
-      return '<div class="'+cls+'">'+chip+'<span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
+    var tierline='Подходящий тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'локация':'локаций')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес'
+      + (eff>p._loc ? '<span class="tierup">↑ тариф повышен ради выбранных функций</span>' : '');
+    var feats = p.feats.map(function(f,i){
+      if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
+      var base = f.req<=p._loc;              // входит в выбранный пакет локаций
+      var on   = f.req<=eff;                 // включено (локациями или выбором функции)
+      var cls = base ? 'feat on' : (on ? 'feat on sel' : 'feat add');
+      var chip = base ? '<span class="fchip ok">Включён</span>'
+               : on   ? '<span class="fchip ok">Выбрано</span>'
+                      : '<span class="fchip add">+ Добавить</span>';
+      var hint = (!on) ? '<div class="fhint">↑ тариф «'+p.tiers[f.req].name+'»</div>' : '';
+      var attr = base ? '' : ' data-feat="'+i+'"';
+      return '<div class="'+cls+'"'+attr+'>'+chip+'<span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+hint+'</div>';
     }).join('');
     var opt = p.opt ? '<div class="optrow"><div class="oi"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>'
       +'<div class="om"><div class="ot">+ '+p.optName+'</div><div class="os">'+p.optHint+'</div></div>'
       +'<span class="op">+ '+rub(t.d)+'/мес</span><button class="sw'+(p._dataOn?' on':'')+'" id="bill-opt" type="button"></button></div>' : '';
     return '<div class="bstep">'+stepHead(1,'Количество локаций','Филиалы, точки, компании')+'<div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
-      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','Что входит в ваш тариф')+'<div class="feats">'+feats+'</div>'+opt+'</div>'
+      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','Отметьте нужные — подберём тариф')+'<div class="feats">'+feats+'</div>'+opt+'</div>'
       + '<div class="bstep">'+stepHead(3,'Период оплаты','Чем дольше — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
   }
 
@@ -220,9 +239,10 @@
   /* ---------- правая панель ---------- */
   function renderSide(){
     var p=P(), per=PERS[p._per], months=per[1];
-    var name = p.mode==='loc' ? p.tiers[p._tier].name : p.plans[p._plan].name;
-    var baseUnit = p.mode==='loc' ? p.tiers[p._tier].m : (p.baseM||0);
-    var dataUnit = (p.mode==='loc'&&p._dataOn) ? p.tiers[p._tier].d : 0;
+    var tier = p.mode==='loc' ? p.tiers[effTier(p)] : null;
+    var name = tier ? tier.name : p.plans[p._plan].name;
+    var baseUnit = tier ? tier.m : (p.baseM||0);
+    var dataUnit = (tier && p._dataOn) ? tier.d : 0;
     var gross = (baseUnit+dataUnit)*months;
     var discPct = per[2] + billState.promo;
     var discVal = Math.round(gross*discPct);
@@ -231,30 +251,22 @@
     var cur = '<div class="bs-cur"><div class="cr"><span>Текущий тариф</span><span>'+p.cur.exp+'</span></div>'
       +'<div class="cn">'+p.cur.name+'</div><div class="cb"><span>Активен</span><span>'+(p.cur.info||'')+'</span></div></div>';
 
-    var calc = '<div class="cl"><span>'+name+(p.mode==='loc'?', '+p.tiers[p._tier].loc+' лок.':'')+' × '+per[0]+'</span><span>'+rub(baseUnit*months)+'</span></div>';
+    var calc = '<div class="cl"><span>'+name+(tier?', '+tier.loc+' лок.':'')+' × '+per[0]+'</span><span>'+rub(baseUnit*months)+'</span></div>';
     if(dataUnit) calc += '<div class="cl"><span>+ '+p.optName+' × '+per[0]+'</span><span>'+rub(dataUnit*months)+'</span></div>';
     if(discVal>0) calc += '<div class="cl"><span>Скидка '+Math.round(discPct*100)+'%'+(billState.promo?' (промокод)':'')+'</span><span class="g">− '+rub(discVal)+'</span></div>';
-
-    var allin = p.mode==='loc' && p._dataOn
-      ? 'Все суммы итоговые. В чеке две позиции: «Работа с отзывами» и «'+p.optName+'».'
-      : 'Все суммы итоговые, без скрытых платежей.';
 
     document.getElementById('bill-side').innerHTML = cur
       + '<div class="order"><h3>Выбранный тариф</h3>'
         + '<div class="orow"><span>Тариф</span><b>'+name+'</b></div>'
-        + (p.mode==='loc'?'<div class="orow"><span>Пакет локаций</span><b>'+p.tiers[p._tier].loc+' лок.</b></div>':'')
+        + (tier?'<div class="orow"><span>Пакет локаций</span><b>'+tier.loc+' лок.</b></div>':'')
         + '<div class="orow"><span>Период</span><b>'+per[0]+'</b></div>'
         + '<div class="promo"><input type="text" id="bill-promo" placeholder="Введите промокод"'+(billState.promoName?' value="'+billState.promoName+'"':'')+'><button type="button" id="bill-promo-btn">→</button></div>'
         + '<div class="calc">'+calc+'</div>'
         + '<div class="total"><span class="tl">Итого</span><span class="tv">'+rub(total)+'</span></div>'
-        + '<div class="allin">'+allin+'</div>'
-        + '<div class="bs-trial">🎁 <div><b>14 дней бесплатно</b> для действующих и новых клиентов. Списание — после пробного, с напоминанием.</div></div>'
         + '<div class="pay-h">Способ оплаты</div>'
         + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">По счёту</button></div>'
         + (billState.pm==='card'?'<div class="bs-exp"><span>СБП</span><span>SberPay</span><span>T-Pay</span><span>ЮMoney</span><span>Карта</span></div>':'')
         + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
-        + '<button class="trybtn" id="bill-try">Сначала попробовать 14 дней бесплатно</button>'
-        + '<div class="reassure">Отмена в 1 клик · без автосписания без напоминания</div>'
         + '<div class="bs-trust"><span>🔒 Безопасная оплата</span><span>2 500+ компаний</span><span>Яндекс · 2ГИС · Google</span></div>'
       + '</div>';
   }
@@ -267,7 +279,8 @@
     renderAll();
     pane.addEventListener('click', function(e){
       var tb=e.target.closest('[data-bp]'); if(tb){ billState.pi=+tb.getAttribute('data-bp'); billState.promo=0; billState.promoName=''; renderAll(); return; }
-      var lc=e.target.closest('[data-tier]'); if(lc){ P()._tier=+lc.getAttribute('data-tier'); renderBody(); renderSide(); return; }
+      var lc=e.target.closest('[data-loc]'); if(lc){ P()._loc=+lc.getAttribute('data-loc'); renderBody(); renderSide(); return; }
+      var ft=e.target.closest('[data-feat]'); if(ft){ var pp=P(), fi=+ft.getAttribute('data-feat'); pp._want[fi]=!pp._want[fi]; renderBody(); renderSide(); return; }
       var pc=e.target.closest('[data-plan]'); if(pc){ P()._plan=+pc.getAttribute('data-plan'); renderBody(); renderSide(); return; }
       var pr=e.target.closest('[data-per]'); if(pr){ P()._per=+pr.getAttribute('data-per'); renderPers(); renderSide(); return; }
       if(e.target.id==='bill-opt'){ P()._dataOn=!P()._dataOn; renderBody(); renderSide(); return; }
@@ -278,7 +291,6 @@
         renderSide(); if(v&&!billState.promo) alert('Промокод не найден. Демо: DG10 или DG20.'); return;
       }
       if(e.target.id==='bill-pay'){ alert('Переход к оплате (демо)'); return; }
-      if(e.target.id==='bill-try'){ alert('Активирован пробный период 14 дней (демо)'); return; }
     });
   }
   billInit();
