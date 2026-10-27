@@ -35,17 +35,17 @@
       { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
         plans:[
-          {name:'Бесплатный', feats:['1 виджет','Каналы (Max, Telegram, WhatsApp)']},
-          {name:'Базовый', feats:['3 виджета','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Скрытие логотипа DailyGrow']},
-          {name:'Стандартный', feats:['5 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow']},
-          {name:'Битрикс24 — Сквозная аналитика', feats:['10 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow','Передача лидов в CRM','Сквозная аналитика']}
+          {name:'Бесплатный', m:0, ic:'notify.png', feats:['1 виджет','Каналы (Max, Telegram, WhatsApp)']},
+          {name:'Базовый', m:490, ic:'widget.png', feats:['3 виджета','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Скрытие логотипа DailyGrow']},
+          {name:'Стандартный', m:990, ic:'summary.png', feats:['5 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow']},
+          {name:'Битрикс24 — Сквозная аналитика', m:1990, ic:'analytics.png', feats:['10 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow','Передача лидов в CRM','Сквозная аналитика']}
         ]},
       { key:'an', tab:'Аналитика и аудит', mode:'plan', rec:1, baseM:600,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 11.03.2027'}, active:0,
         plans:[
-          {name:'Базовый', meta:'Визитов в месяц: 10 000', feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
-          {name:'Стандартный', meta:'Визитов в месяц: 50 000', feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
-          {name:'Сквозная аналитика', meta:'Визитов в месяц: 100 000', feats:['Сквозная аналитика до продаж','Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']}
+          {name:'Базовый', m:600, ic:'summary.png', meta:'Визитов в месяц: 10 000', feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
+          {name:'Стандартный', m:1490, ic:'analytics.png', meta:'Визитов в месяц: 50 000', feats:['Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']},
+          {name:'Сквозная аналитика', m:2990, ic:'mapdata2.png', meta:'Визитов в месяц: 100 000', feats:['Сквозная аналитика до продаж','Аналитика по рекламным каналам','Сравнение с прошлым периодом','Аналитика до продаж (расчёт ДРР)','Отчёт план-факт для руководителя','Аудит качества рекламных кампаний','SEO-Аудит с историей изменений','Экспорт данных в xls/csv','Доступ к API и интеграциям']}
         ]}
     ]
   };
@@ -115,16 +115,18 @@
     +'#p-bill .per .pv{font-size:17px;font-weight:800;letter-spacing:-.02em}#p-bill .per .pu{font-size:11.5px;color:var(--ik3);font-weight:600}'
     +'#p-bill .per .pold{font-size:11.5px;color:var(--ik4);text-decoration:line-through;margin-top:3px}'
     /* карточки тарифов (plan-режим) */
-    +'#p-bill .tplans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}'
-    +'#p-bill .tplan{border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;cursor:pointer;position:relative;box-shadow:var(--sh);transition:.13s;display:flex;flex-direction:column}'
-    +'#p-bill .tplan:hover{border-color:var(--bbd)}#p-bill .tplan.on{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}'
+    +'#p-bill .tplans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}'
+    +'#p-bill .tplan{border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;cursor:pointer;position:relative;transition:.13s;display:flex;flex-direction:column}'
+    +'#p-bill .tplan:hover{border-color:var(--bbd)}#p-bill .tplan.on{border-color:var(--b);background:#fbfcff;box-shadow:0 0 0 1px var(--b)}'
     +'#p-bill .tplan .recb{position:absolute;top:-9px;left:16px;font-size:10px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:2px 9px}'
-    +'#p-bill .tplan .tn{font-size:15px;font-weight:800;color:var(--ik);margin-bottom:8px;padding-right:20px;letter-spacing:-.01em}'
-    +'#p-bill .tplan .pdot{position:absolute;top:16px;right:15px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
+    +'#p-bill .tplan .tplic{width:36px;height:36px;object-fit:contain;display:block;margin-bottom:9px}'
+    +'#p-bill .tplan .tn{font-size:14px;font-weight:800;color:var(--ik);margin-bottom:4px;padding-right:22px;letter-spacing:-.01em}'
+    +'#p-bill .tplan .tprice{font-size:17px;font-weight:800;color:var(--ik);letter-spacing:-.01em;margin-bottom:11px}#p-bill .tplan .tprice span{font-size:12px;font-weight:600;color:var(--ik3)}'
+    +'#p-bill .tplan .pdot{position:absolute;top:15px;right:15px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
     +'#p-bill .tplan.on .pdot{border-color:var(--b);background:var(--b);box-shadow:inset 0 0 0 3px #fff}'
-    +'#p-bill .tplan .meta{font-size:12.5px;color:var(--ik2);font-weight:600;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--ln)}'
+    +'#p-bill .tplan .meta{font-size:12px;color:var(--ik2);font-weight:600;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--ln)}'
     +'#p-bill .tplan ul{list-style:none;margin:0;padding:0;flex:1}'
-    +'#p-bill .tplan li{font-size:12px;color:var(--ik2);line-height:1.45;padding-left:19px;position:relative;margin-bottom:5px}'
+    +'#p-bill .tplan li{font-size:11.5px;color:var(--ik2);line-height:1.4;padding-left:18px;position:relative;margin-bottom:5px}'
     +'#p-bill .tplan li::before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;background:var(--bw);border-radius:50%}'
     +'#p-bill .tplan li::after{content:"";position:absolute;left:4px;top:7px;width:4px;height:7px;border:solid var(--b);border-width:0 2px 2px 0;transform:rotate(45deg)}'
     /* ---- правая панель ---- */
@@ -193,7 +195,7 @@
   function optPrice(f,t){ return f.pct ? Math.round(t.m*f.pct) : t.d; }
   function monthly(p){ /* помесячная база с учётом опций */
     if(p.mode==='loc'){ var t=p.tiers[effTier(p)], add=0; p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]) add+=optPrice(f,t); }); return t.m+add; }
-    return p.baseM||0;
+    var pl=p.plans[p._plan]; return (pl&&pl.m!=null)?pl.m:(p.baseM||0);
   }
   /* сколько функций из сетки включено/выбрано (для «N из M») */
   function featCount(p){ var eff=effTier(p), on=0; p.feats.forEach(function(f,i){ if(f.soon) return; var s=f.opt?p._opts[f.optk]:(f.req<=eff); if(s) on++; }); return {on:on, all:p.feats.filter(function(f){return !f.soon;}).length}; }
@@ -234,7 +236,9 @@
   function bodyPlan(p){
     var cards = p.plans.map(function(pl,i){
       var h='<div class="tplan'+(i===p._plan?' on':'')+'" data-plan="'+i+'">'+(i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')+'<span class="pdot"></span>';
+      if(pl.ic) h+='<img class="tplic" src="'+ICO+pl.ic+'" alt="">';
       h+='<div class="tn">'+pl.name+'</div>';
+      h+='<div class="tprice">'+(pl.m>0?rub(pl.m)+'<span> / мес</span>':'Бесплатно')+'</div>';
       if(pl.meta) h+='<div class="meta">'+pl.meta+'</div>';
       h+='<ul>'+pl.feats.map(function(f){return '<li>'+f+'</li>';}).join('')+'</ul>';
       return h+'</div>';
@@ -264,7 +268,7 @@
     var p=P(), per=PERS[p._per], months=per[1];
     var tier = p.mode==='loc' ? p.tiers[effTier(p)] : null;
     var name = tier ? (tier.band||tier.name) : p.plans[p._plan].name;
-    var baseUnit = tier ? tier.m : (p.baseM||0);
+    var baseUnit = tier ? tier.m : (p.plans[p._plan].m!=null ? p.plans[p._plan].m : (p.baseM||0));
     var extraRows = [], extraUnit = 0;
     if(tier) p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]){ var u=optPrice(f,tier); extraUnit+=u; extraRows.push([f.t,u]); } });
     var gross = (baseUnit+extraUnit)*months;
