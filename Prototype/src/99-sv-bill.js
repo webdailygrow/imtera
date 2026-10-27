@@ -24,7 +24,7 @@
           {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0},
           {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:0},
           {ic:'widget.png',    t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0},
-          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:0},
+          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс, Telegram или CRM',          req:0},
           {ic:'ai.png',        t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1, lim:'auto', hl:true},
           {ic:'delete.png',    t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1, lim:'del',  hl:true},
           {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1},
@@ -86,7 +86,7 @@
     +'#p-bill .feat[data-feat]{cursor:pointer}'
     +'#p-bill .feat.add{background:#fff;border-color:var(--ln)}#p-bill .feat.add:hover{border-color:var(--bbd);background:#fbfcff}'
     /* новая иконка сверху (без подложки) */
-    +'#p-bill .fi{width:30px;height:30px;display:block;margin-bottom:8px;object-fit:contain}'
+    +'#p-bill .fi{width:36px;height:36px;display:block;margin-bottom:8px;object-fit:contain}'
     +'#p-bill .feat .ft{font-size:13px;font-weight:800;color:var(--ik);margin-bottom:2px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     +'#p-bill .feat .fd{font-size:11.5px;color:var(--ik3);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     +'#p-bill .fhint{font-size:11px;color:var(--ik4);font-weight:600;margin-top:6px}'
@@ -144,8 +144,8 @@
     +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik2);font-weight:500}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
     +'#p-bill .calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:10px}'
     +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ik2);margin-bottom:7px}#p-bill .cl .g{color:var(--ok);font-weight:800}'
-    +'#p-bill .total{display:flex;justify-content:center;align-items:baseline;gap:10px;background:var(--bw);border-radius:10px;margin-top:8px;padding:9px 12px}'
-    +'#p-bill .total .tl{font-size:13.5px;font-weight:500;color:var(--ik2)}#p-bill .total .tr{text-align:center}#p-bill .total .tv{font-size:18px;font-weight:600;color:var(--b);letter-spacing:-.01em;line-height:1.1}#p-bill .total .tpm{font-size:11.5px;color:var(--ik3);font-weight:500;margin-top:1px}'
+    +'#p-bill .total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--bw);border-radius:10px;margin-top:8px;padding:10px 13px}'
+    +'#p-bill .total .tl{font-size:13.5px;font-weight:500;color:var(--ik2)}#p-bill .total .tr{text-align:right}#p-bill .total .tv{font-size:18px;font-weight:600;color:var(--b);letter-spacing:-.01em;line-height:1.1}#p-bill .total .tpm{font-size:11.5px;color:var(--ik3);font-weight:500;margin-top:1px}'
     +'#p-bill .pay-h{font-size:13px;font-weight:800;color:var(--ik);margin:15px 0 8px}'
     +'#p-bill .pm{display:flex;gap:10px}'
     +'#p-bill .pm button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ln);background:#fff;border-radius:11px;padding:12px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--ik2);cursor:pointer;transition:.13s}'
@@ -223,9 +223,8 @@
       if(f.hl) cls += ' hl';
       var chip = on ? '<span class="fchip ok">Выбрано</span>' : '<span class="fchip add">Добавить</span>';
       var priceline = f.opt ? '<div class="fprice">+ '+rub(optPrice(f,t))+' / мес</div>' : '';
-      var hint = (f.req>eff) ? '<div class="fhint">↑ тариф «'+p.tiers[f.req].name+'»</div>' : '';
       var attr = base ? '' : ' data-feat="'+i+'"';
-      return '<div class="'+cls+'"'+attr+'>'+chip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+hint+'</div>';
+      return '<div class="'+cls+'"'+attr+'>'+chip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+'</div>';
     }).join('');
     return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
       + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div></div>'
