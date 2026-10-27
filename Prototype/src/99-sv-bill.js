@@ -9,7 +9,7 @@
     method:'card',
     products:[
       { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
-        unit:'за 1 месяц', cur:{name:'Базовый', info:'3 локации', exp:'до 29.05.2027'}, active:1,
+        unit:'за 1 месяц', cur:{name:'Базовый', info:'3 филиала', exp:'до 29.05.2027'}, active:1,
         optName:'Данные на картах', optHint:'Карточки на Яндекс/2ГИС/Google: редактирование, фото, сбор данных. Отдельная подписка.',
         tiers:[
           {loc:1,  name:'Стартовый',   m:600,   d:350,   auto:'нет',   del:'нет'},
@@ -48,8 +48,8 @@
         ]}
     ]
   };
-  /* периоды: годовой по умолчанию (idx 2) */
-  var PERS = [ ['1 месяц',1,0,''], ['3 месяца',3,0.10,'−10%'], ['1 год',12,0.20,'−20%'] ];
+  /* периоды: годовой по умолчанию (idx 0), затем 3 месяца, затем 1 месяц */
+  var PERS = [ ['1 год',12,0.20,'−20%'], ['3 месяца',3,0.10,'−10%'], ['1 месяц',1,0,''] ];
   var REC_LABEL = { rev:'Выбор сетей', wa:'Оптимально', an:'Оптимально' };
 
   var billCss=''
@@ -149,7 +149,8 @@
     +'#p-bill .paybtn{width:100%;border:0;background:var(--b);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:12px;cursor:pointer;margin-top:15px;transition:.15s}#p-bill .paybtn:hover{background:var(--b6)}'
     +'#p-bill .trybtn{display:block;width:100%;text-align:center;background:none;border:0;color:var(--b);font:inherit;font-weight:700;font-size:13px;cursor:pointer;margin-top:9px}'
     +'#p-bill .reassure{font-size:11px;color:var(--ik4);text-align:center;margin-top:9px;line-height:1.5}'
-    +'#p-bill .bs-trust{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--ln2);font-size:10.5px;color:var(--ik4);flex-wrap:wrap}'
+    +'#p-bill .bs-offer{margin-top:12px;padding-top:12px;border-top:1px solid var(--ln2);font-size:11px;color:var(--ik4);text-align:center;line-height:1.5}'
+    +'#p-bill .bs-offer a{color:var(--b)}'
     +'@media(max-width:1060px){#p-bill .bill-wrap{grid-template-columns:1fr}#p-bill .side{position:static}}'
     +'@media(max-width:680px){#p-bill .feats,#p-bill .pers,#p-bill .tplans{grid-template-columns:1fr}}';
   var bst=document.createElement('style');bst.textContent=billCss;document.head.appendChild(bst);
@@ -157,7 +158,7 @@
   function rub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
   /* состояние */
   var billState={ pi:0, pm:'card', promo:0, promoName:'' };
-  BILL.products.forEach(function(p){ p._per=2; p._loc=(p.active||0); p._plan=(p.active||0); p._dataOn=false; p._want=[]; });
+  BILL.products.forEach(function(p){ p._per=0; p._loc=(p.active||0); p._plan=(p.active||0); p._dataOn=false; p._want=[]; });
 
   function P(){ return BILL.products[billState.pi]; }
   /* подходящий тариф = максимум из выбранных локаций и requirement выбранных функций */
@@ -186,9 +187,9 @@
     var locs = p.tiers.map(function(ti,i){
       return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
         + (i===p.rec?'<span class="recb">'+REC_LABEL[p.key]+'</span>':'')
-        + ti.loc+'<small>'+(ti.loc===1?'локация':'локаций')+'</small></button>';
+        + ti.loc+'<small>'+(ti.loc===1?'филиал':'филиалов')+'</small></button>';
     }).join('');
-    var tierline='Подходящий тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'локация':'локаций')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
+    var tierline='Подходящий тариф: <b>'+t.name+'</b> · '+t.loc+' '+(t.loc===1?'филиал':'филиалов')+' · автоответы ИИ: <b>'+t.auto+'</b> · удаление негатива: <b>'+t.del+'</b> / мес';
     var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><span class="fi">'+f.ic+'</span><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc;              // входит в выбранный пакет локаций
@@ -204,7 +205,7 @@
     var opt = p.opt ? '<div class="optrow"><div class="oi"><svg viewBox="0 0 24 24"><path d="M12 21s-7-5.2-7-11a7 7 0 0 1 14 0c0 5.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>'
       +'<div class="om"><div class="ot">+ '+p.optName+'</div><div class="os">'+p.optHint+'</div></div>'
       +'<span class="op">+ '+rub(t.d)+'/мес</span><button class="sw'+(p._dataOn?' on':'')+'" id="bill-opt" type="button"></button></div>' : '';
-    return '<div class="bstep">'+stepHead(1,'Количество локаций','Филиалы, точки, компании')+'<div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
+    return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
       + '<div class="bstep">'+stepHead(2,'Возможности тарифа','Отметьте нужные — подберём тариф')+'<div class="feats">'+feats+'</div>'+opt+'</div>'
       + '<div class="bstep">'+stepHead(3,'Период оплаты','Чем дольше — тем выгоднее')+'<div class="pers" id="bill-pers"></div></div>';
   }
@@ -252,23 +253,22 @@
     var cur = '<div class="bs-cur"><div class="cr"><span>Текущий тариф</span><span>'+p.cur.exp+'</span></div>'
       +'<div class="cn">'+p.cur.name+'</div><div class="cb"><span>Активен</span><span>'+(p.cur.info||'')+'</span></div></div>';
 
-    var calc = '<div class="cl"><span>'+name+(tier?', '+tier.loc+' лок.':'')+' × '+per[0]+'</span><span>'+rub(baseUnit*months)+'</span></div>';
+    var calc = '<div class="cl"><span>'+name+(tier?', '+tier.loc+' фил.':'')+' × '+per[0]+'</span><span>'+rub(baseUnit*months)+'</span></div>';
     if(dataUnit) calc += '<div class="cl"><span>+ '+p.optName+' × '+per[0]+'</span><span>'+rub(dataUnit*months)+'</span></div>';
     if(discVal>0) calc += '<div class="cl"><span>Скидка '+Math.round(discPct*100)+'%'+(billState.promo?' (промокод)':'')+'</span><span class="g">− '+rub(discVal)+'</span></div>';
 
     document.getElementById('bill-side').innerHTML = cur
       + '<div class="order"><h3>Выбранный тариф</h3>'
         + '<div class="orow"><span>Тариф</span><b>'+name+'</b></div>'
-        + (tier?'<div class="orow"><span>Пакет локаций</span><b>'+tier.loc+' лок.</b></div>':'')
+        + (tier?'<div class="orow"><span>Пакет филиалов</span><b>'+tier.loc+' фил.</b></div>':'')
         + '<div class="orow"><span>Период</span><b>'+per[0]+'</b></div>'
-        + '<div class="promo"><input type="text" id="bill-promo" placeholder="Введите промокод"'+(billState.promoName?' value="'+billState.promoName+'"':'')+'><button type="button" id="bill-promo-btn">→</button></div>'
-        + '<div class="calc">'+calc+'</div>'
+        + '<div class="calc" style="margin-top:13px">'+calc+'</div>'
         + '<div class="total"><span class="tl">Итого</span><span class="tv">'+rub(total)+'</span></div>'
         + '<div class="pay-h">Способ оплаты</div>'
         + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">По счёту</button></div>'
         + (billState.pm==='card'?'<div class="bs-exp"><span>СБП</span><span>SberPay</span><span>T-Pay</span><span>ЮMoney</span><span>Карта</span></div>':'')
         + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
-        + '<div class="bs-trust"><span>🔒 Безопасная оплата</span><span>2 500+ компаний</span><span>Яндекс · 2ГИС · Google</span></div>'
+        + '<div class="bs-offer">Нажимая кнопку «Оплатить» вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a></div>'
       + '</div>';
   }
 
@@ -286,11 +286,6 @@
       var pr=e.target.closest('[data-per]'); if(pr){ P()._per=+pr.getAttribute('data-per'); renderPers(); renderSide(); return; }
       if(e.target.id==='bill-opt'){ P()._dataOn=!P()._dataOn; renderBody(); renderSide(); return; }
       var pm=e.target.closest('[data-pm]'); if(pm){ billState.pm=pm.getAttribute('data-pm'); renderSide(); return; }
-      if(e.target.id==='bill-promo-btn'){
-        var v=(document.getElementById('bill-promo').value||'').trim().toUpperCase();
-        billState.promoName=v; billState.promo=(v==='DG10'?0.10:(v==='DG20'?0.20:0));
-        renderSide(); if(v&&!billState.promo) alert('Промокод не найден. Демо: DG10 или DG20.'); return;
-      }
       if(e.target.id==='bill-pay'){ alert('Переход к оплате (демо)'); return; }
     });
   }
