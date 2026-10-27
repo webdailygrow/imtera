@@ -136,7 +136,7 @@
     /* ---- правая панель ---- */
     +'#p-bill .bill-proj{margin-bottom:16px}'
     +'#p-bill .bill-proj select{height:38px;min-width:230px;border:1px solid #d1d5db;border-radius:10px;padding:0 38px 0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ik2);cursor:pointer;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'%236b7280\' stroke-width=\'2\'><path d=\'M4 6l4 4 4-4\'/></svg>") no-repeat right 12px center}'
-    +'#p-bill .side{align-self:stretch;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px;box-shadow:var(--sh)}'
+    +'#p-bill .side{align-self:start;position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px;box-shadow:var(--sh)}'
     +'#p-bill .bs-cur{position:relative;border-radius:14px;padding:15px 16px;color:#fff;background:linear-gradient(120deg,#5b7fc7,#6f93d6);box-shadow:0 3px 10px rgba(80,110,170,.18);overflow:hidden}'
     +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:center;gap:10px}'
     +'#p-bill .bs-cur .crl{font-size:12px;opacity:.9}'
