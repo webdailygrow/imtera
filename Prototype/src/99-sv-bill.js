@@ -11,27 +11,28 @@
       { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
         unit:'за 1 месяц', cur:{name:'Базовый', info:'3 филиала', exp:'до 29.05.2027'}, active:1,
         optName:'Данные на картах', optHint:'Обновление данных и управление карточкой',
+        /* 4 ярлыка (band), цена меняется от числа филиалов внутри ярлыка; 1 филиал — бесплатно */
         tiers:[
-          {loc:1,  name:'Стартовый',   m:600,   d:350,   auto:'нет',   del:'нет', img:'tier0.jpg'},
-          {loc:3,  name:'Базовый',     m:1300,  d:750,   auto:'50',    del:'10',  img:'tier1.jpg'},
-          {loc:10, name:'Стандартный', m:3600,  d:1900,  auto:'200',   del:'30',  img:'tier2.jpg'},
-          {loc:20, name:'Бизнес',      m:7200,  d:3900,  auto:'500',   del:'100', img:'tier3.jpg'},
-          {loc:30, name:'Профи',       m:11900, d:5900,  auto:'1 000', del:'200', img:'tier4.jpg'},
-          {loc:50, name:'Энтерпрайз',  m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
+          {loc:1,  band:'Бесплатный', name:'Бесплатный',   m:0,     d:350,   auto:'нет',   del:'нет', img:'tier0.jpg'},
+          {loc:3,  band:'Старт',      name:'Старт',        m:1300,  d:750,   auto:'50',    del:'10',  img:'tier1.jpg'},
+          {loc:10, band:'Старт',      name:'Старт',        m:3600,  d:1900,  auto:'200',   del:'30',  img:'tier2.jpg'},
+          {loc:20, band:'Бизнес',     name:'Бизнес',       m:7200,  d:3900,  auto:'500',   del:'100', img:'tier3.jpg'},
+          {loc:30, band:'Бизнес',     name:'Бизнес',       m:11900, d:5900,  auto:'1 000', del:'200', img:'tier4.jpg'},
+          {loc:50, band:'Сеть',       name:'Сеть',         m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
         ],
         feats:[
           {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0},
-          {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:0},
           {ic:'widget.png',    t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0},
-          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:0},
+          {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:1},
+          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс/Telegram/CRM',               req:1},
           {ic:'reply.png',     t:'Ответы на отзывы',        d:'Отвечайте из ЛК на всех площадках',              req:1},
           {ic:'ai.png',        t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1, lim:'auto', hl:true},
           {ic:'delete.png',    t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1, lim:'del',  hl:true},
           {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1},
-          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:0, opt:true, optk:'data'}
+          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:1, opt:true, optk:'data'}
         ],
         managed:{ photo:'managed.jpg', t:'Ведение под ключ', d:'Наш специалист всё настраивает и ведёт — вы контролируете результат',
-          list:['Полная настройка','Ежедневный мониторинг','Ответы и работа с негативом','Ежемесячный отчёт'], pct:1 }
+          list:['Полная настройка','Ежедневный мониторинг','Ответы и работа с негативом','Ежемесячный отчёт'], req:1, pct:1 }
       },
       { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
@@ -192,6 +193,7 @@
   function effTier(p){
     var m=p._loc||0;
     for(var i=0;i<p.feats.length;i++){ var f=p.feats[i]; if(f.soon) continue; var sel=f.opt?p._opts[f.optk]:p._want[i]; if(sel) m=Math.max(m, f.req); }
+    if(p.managed && p._opts.mng) m=Math.max(m, p.managed.req||1);
     return m;
   }
   function sel(p){ return p.mode==='loc' ? p.tiers[effTier(p)] : null; }
@@ -220,7 +222,7 @@
       return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
         + ti.loc+'<small>'+plural(ti.loc)+'</small></button>';
     }).join('');
-    var tierline='<span class="ti-ic">'+SVG.info+'</span>Подходящий тариф: «<b>'+t.name+'</b>» · '+t.loc+' '+plural(t.loc);
+    var tierline='<span class="ti-ic">'+SVG.info+'</span>Подходящий тариф: «<b>'+(t.band||t.name)+'</b>» · '+t.loc+' '+plural(t.loc);
     var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc && !f.opt;    // входит в выбранный пакет филиалов (платная опция — не автоматически)
@@ -283,7 +285,7 @@
   function renderSide(){
     var p=P(), per=PERS[p._per], months=per[1];
     var tier = p.mode==='loc' ? p.tiers[effTier(p)] : null;
-    var name = tier ? tier.name : p.plans[p._plan].name;
+    var name = tier ? (tier.band||tier.name) : p.plans[p._plan].name;
     var baseUnit = tier ? tier.m : (p.baseM||0);
     var extraRows = [], extraUnit = 0;
     if(tier) p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]){ var u=optPrice(f,tier); extraUnit+=u; extraRows.push([f.t,u]); } });
@@ -321,11 +323,13 @@
         + (tier?'<div class="orow"><span>Удаление негатива</span><b>'+(tier.del==='нет'?'нет':tier.del+' / мес')+'</b></div>':'')
         + '<div class="orow"><span>Период оплаты</span><b>'+monthsLbl+'</b></div>'
         + (cost?'<div class="calc">'+cost+'</div>':'')
-        + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+rub(total)+'</div>'+(months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
-        + '<div class="pay-h">Способ оплаты</div>'
-        + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">'+SVG.card+'Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">'+SVG.doc+'По счёту</button></div>'
-        + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
-        + '<div class="bs-offer">'+SVG.lock+'<span>Нажимая кнопку «Оплатить», вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a> сервиса.</span></div>'
+        + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+(total>0?rub(total):'0 ₽')+'</div>'+(total>0&&months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
+        + (total>0 ? '<div class="pay-h">Способ оплаты</div>'
+            + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">'+SVG.card+'Карта или СБП</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">'+SVG.doc+'По счёту</button></div>'
+            + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
+            + '<div class="bs-offer">'+SVG.lock+'<span>Нажимая кнопку «Оплатить», вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a> сервиса.</span></div>'
+          : '<button class="paybtn" id="bill-pay">Начать бесплатно</button>'
+            + '<div class="bs-offer">'+SVG.lock+'<span>Бесплатный тариф: 1 филиал, виджет и сбор отзывов. В любой момент можно перейти на платный.</span></div>')
         + '<div class="bs-trust">'
           + '<div class="tr"><div class="tic">'+SVG.shield+'</div><div class="tt">Безопасная оплата</div></div>'
           + '<div class="tr"><div class="tic">'+SVG.clock+'</div><div class="tt">Моментальное подключение</div></div>'
