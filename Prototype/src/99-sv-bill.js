@@ -118,7 +118,7 @@
     +'#p-bill .subtab{border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;color:var(--ik3);padding:0 2px 13px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}'
     +'#p-bill .subtab:hover{color:var(--ik2)}#p-bill .subtab.on{color:var(--b);border-bottom-color:var(--b)}'
     +'#p-bill .bill-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:stretch}'
-    +'#p-bill .bill-main{display:flex;flex-direction:column;gap:12px}'
+    +'#p-bill .bill-main{display:flex;flex-direction:column;gap:12px;min-width:0}'
     /* шаги */
     +'#p-bill .bstep{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:16px}'
     +'#p-bill .bsh{display:flex;align-items:center;gap:10px;margin-bottom:12px}'
@@ -129,7 +129,7 @@
     +'#p-bill .locs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}'
     +'#p-bill .loc{height:48px;border:1px solid var(--ln);background:#fff;border-radius:10px;font:inherit;font-weight:800;font-size:16px;color:var(--ik2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;padding:0 8px;position:relative;transition:.13s}'
     +'#p-bill .loc small{font-size:10px;font-weight:600;color:var(--ik4);margin-top:4px}'
-    +'@media(max-width:560px){#p-bill .locs{grid-template-columns:repeat(3,1fr)}}'
+    +'@media(max-width:560px){#p-bill .locs{grid-template-columns:repeat(3,minmax(0,1fr))}}'
     +'#p-bill .loc:hover{border-color:var(--bbd)}'
     +'#p-bill .loc.on{border-color:var(--b);background:var(--bw);color:var(--b);box-shadow:0 0 0 1px var(--b)}#p-bill .loc.on small{color:var(--b)}'
     +'#p-bill .loc .recb{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
@@ -206,7 +206,7 @@
     /* ---- правая панель ---- */
     +'#p-bill .bill-proj{margin-bottom:16px}'
     +'#p-bill .bill-proj select{height:38px;min-width:230px;border:1px solid #d1d5db;border-radius:10px;padding:0 38px 0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ik2);cursor:pointer;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'%236b7280\' stroke-width=\'2\'><path d=\'M4 6l4 4 4-4\'/></svg>") no-repeat right 12px center}'
-    +'#p-bill .side{align-self:start;height:fit-content;position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px;box-shadow:var(--sh)}'
+    +'#p-bill .side{align-self:start;height:fit-content;position:sticky;top:12px;min-width:0;display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:13px;box-shadow:var(--sh)}'
     +'#p-bill .bs-cur{position:relative;border-radius:14px;padding:15px 16px;color:#fff;background:linear-gradient(120deg,#5b7fc7,#6f93d6);box-shadow:0 3px 10px rgba(80,110,170,.18);overflow:hidden}'
     +'#p-bill .bs-cur .cr{display:flex;justify-content:space-between;align-items:center;gap:10px}'
     +'#p-bill .bs-cur .crl{font-size:12px;opacity:.9}'
@@ -266,7 +266,7 @@
     +'#p-bill .arow{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:9px 0;color:var(--ik3)}#p-bill .arow+.arow{border-top:1px solid var(--ln2)}#p-bill .arow b{color:var(--ik2);font-weight:600;text-align:right}'
     +'@media(max-width:1060px){#p-bill .bill-wrap{grid-template-columns:1fr}#p-bill .side{position:static}}'
     +'@media(max-width:520px){#p-bill .bm-row{grid-template-columns:1fr}}'
-    +'@media(max-width:680px){#p-bill .feats,#p-bill .pers,#p-bill .tplans,#p-bill .ptiers{grid-template-columns:1fr}}';
+    +'@media(max-width:680px){#p-bill .feats,#p-bill .pers,#p-bill .tplans,#p-bill .ptiers{grid-template-columns:minmax(0,1fr)}}';
   var bst=document.createElement('style');bst.textContent=billCss;document.head.appendChild(bst);
 
   function rub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
