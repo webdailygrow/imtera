@@ -134,8 +134,8 @@
     +'#p-bill .loc.on{border-color:var(--b);background:var(--bw);color:var(--b);box-shadow:0 0 0 1px var(--b)}#p-bill .loc.on small{color:var(--b)}'
     +'#p-bill .loc .recb{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
     +'#p-bill .bsub{font-size:12.5px;color:var(--ik3);margin:-6px 0 13px;line-height:1.4}'
-    +'#p-bill .tierline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--ik3);line-height:1.35}#p-bill .tierline b{color:var(--ik);font-weight:800}'
-    +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b)}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
+    +'#p-bill .tierline{display:flex;align-items:flex-start;gap:7px;margin-top:12px;font-size:12.5px;color:var(--ik3);line-height:1.4}#p-bill .tierline b{color:var(--ik);font-weight:800}'
+    +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b);margin-top:1px}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
     /* матрица возможностей */
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}'
     +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:12px 13px;background:#fff;position:relative;transition:.13s}'
@@ -331,14 +331,14 @@
           +'<span class="ptdot"></span><div class="ptn">'+ti.name+'</div>'
           +'<div class="ptp">'+rub(ti.m)+'<span> / мес</span></div></button>';
       }).join('');
-      var whint = (t.w!=null) ? '<div class="tierline"><span class="ti-ic">'+SVG.info+'</span>'+(p.wlabel||'Доступно виджетов')+': <b>'+t.w+'</b></div>' : '';
+      var whint = (t.w!=null) ? '<div class="tierline"><span class="ti-ic">'+SVG.info+'</span><span>'+(p.wlabel||'Доступно виджетов')+': <b>'+t.w+'</b></span></div>' : '';
       step1='<div class="bstep">'+stepHead(1,'Выберите тариф','')+'<div class="ptiers">'+ptiers+'</div>'+whint+'</div>';
     } else {
       var locs = p.tiers.map(function(ti,i){
         return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
           + ti.loc+'<small>'+plural(ti.loc)+'</small></button>';
       }).join('');
-      var tierline='<span class="ti-ic">'+SVG.info+'</span>Подходящий тариф: «<b>'+(t.band||t.name)+'</b>» · '+t.loc+' '+plural(t.loc);
+      var tierline='<span class="ti-ic">'+SVG.info+'</span><span>Подходящий тариф: «<b>'+(t.band||t.name)+'</b>» · '+t.loc+' '+plural(t.loc)+'</span>';
       step1='<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>';
     }
     var feats = p.feats.map(function(f,i){
