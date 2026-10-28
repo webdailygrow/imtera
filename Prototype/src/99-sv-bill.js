@@ -21,15 +21,24 @@
           {loc:50, name:'Энтерпрайз',  m:29900, d:14900, auto:'5 000', del:'400', img:'tier5.jpg'}
         ],
         feats:[
-          {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0},
-          {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:0},
-          {ic:'widget.png',    t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0},
-          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс, Telegram или CRM',          req:0},
-          {ic:'ai.png',        t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1, lim:'auto', hl:true},
-          {ic:'delete.png',    t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1, lim:'del',  hl:true},
-          {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1},
-          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:0, opt:true, optk:'data'},
-          {ic:'managed.png',   t:'Ведение под ключ',        d:'Всё настроим и ведём за вас', req:0, opt:true, optk:'mng', pct:1}
+          {ic:'collect.png',   t:'Сбор отзывов',           d:'Новые отзывы собираются автоматически',          req:0,
+            tip:['Автосбор с Яндекс, 2ГИС, Google и др.','Обновление в реальном времени','История по каждой площадке','Фильтры по оценке и площадке']},
+          {ic:'intercept.png', t:'Перехват негатива',      d:'Негатив ловится до публикации',                  req:0,
+            tip:['Форма оценки до публикации','Негатив уходит в личную работу','Довольных клиентов — на площадки','Уведомление ответственному']},
+          {ic:'widget.png',    t:'Виджет на сайт',          d:'Отзывы с фото, конструктор дизайна',             req:0,
+            tip:['Отзывы с фото и оценками','Конструктор дизайна','Общий рейтинг по площадкам','Адаптив под мобильные']},
+          {ic:'notify.png',    t:'Уведомления',             d:'Новые отзывы в Макс, Telegram или CRM',          req:0,
+            tip:['Новый отзыв в Макс / Telegram','Письма на почту','Передача в CRM','Гибкие правила оповещений']},
+          {ic:'ai.png',        t:'AI автоответы на отзывы', d:'Моментальные ответы на отзывы',                  req:1, lim:'auto', hl:true,
+            tip:['Генерация ответа нейросетью','Учёт тональности и контекста','Тон и шаблоны бренда','Публикация в один клик','Лимит по тарифу']},
+          {ic:'delete.png',    t:'Удаление негатива',       d:'Автоматические жалобы на отзывы',                req:1, lim:'del',  hl:true,
+            tip:['Автоматические жалобы на площадки','Отслеживание статуса','Сопровождение до удаления','Лимит по тарифу']},
+          {ic:'summary.png',   t:'Суммаризация и анализ',   d:'Тональность, AI-теги, сильные и слабые стороны', req:1,
+            tip:['Тональность отзывов','AI-теги и темы','Сильные и слабые стороны','Динамика рейтинга','Сравнение филиалов']},
+          {ic:'mapdata.png',   t:'Данные на картах',        d:'Обновление данных и управление карточкой',       req:0, opt:true, optk:'data',
+            tip:['Адреса, телефоны, часы работы','Управление карточкой организации','Контроль дублей','Фото и описание']},
+          {ic:'managed.png',   t:'Ведение под ключ',        d:'Всё настроим и ведём за вас', req:0, opt:true, optk:'mng', pct:1,
+            tip:['Персональный специалист','Полная настройка','Ежедневный мониторинг','Ответы и работа с негативом','Ежемесячный отчёт']}
         ]
       },
       { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
@@ -88,9 +97,17 @@
     /* новая иконка сверху (без подложки) */
     +'#p-bill .fi{width:36px;height:36px;display:block;margin-bottom:8px;object-fit:contain}'
     +'#p-bill .feat .ft{font-size:13px;font-weight:800;color:var(--ik);margin-bottom:2px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    +'#p-bill .feat .fd{font-size:11.5px;color:var(--ik3);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#p-bill .feat .fd{font-size:11.5px;color:var(--ik3);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:22px}'
     +'#p-bill .fhint{font-size:11px;color:var(--ik4);font-weight:600;margin-top:6px}'
     +'#p-bill .fprice{font-size:12.5px;color:var(--b);font-weight:800;margin-top:6px}'
+    /* иконка-подсказка с тултипом */
+    +'#p-bill .finfo{position:absolute;bottom:11px;right:11px;width:17px;height:17px;color:var(--ik4);cursor:help;z-index:3}'
+    +'#p-bill .finfo:hover{color:var(--b)}#p-bill .finfo svg{width:17px;height:17px;display:block}'
+    +'#p-bill .finfo .ftip{position:absolute;bottom:25px;right:-7px;width:232px;background:#1f2430;color:#fff;border-radius:11px;padding:11px 13px;font-size:11.5px;line-height:1.45;font-weight:500;box-shadow:0 10px 28px rgba(16,24,40,.28);opacity:0;visibility:hidden;transform:translateY(5px);transition:.14s;z-index:60;text-align:left}'
+    +'#p-bill .finfo:hover .ftip{opacity:1;visibility:visible;transform:none}'
+    +'#p-bill .finfo .ftip b{display:block;font-weight:700;font-size:12.5px;margin-bottom:6px}'
+    +'#p-bill .finfo .ftip ul{margin:0;padding-left:15px}#p-bill .finfo .ftip li{margin-bottom:3px}'
+    +'#p-bill .finfo .ftip::after{content:"";position:absolute;bottom:-5px;right:13px;width:10px;height:10px;background:#1f2430;transform:rotate(45deg)}'
     /* ключевые функции (без яркой рамки) */
     +'#p-bill .fchip{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;border-radius:20px;padding:2px 9px}'
     +'#p-bill .fchip.ok{background:var(--okbg);color:#15803d;border:1px solid var(--okbd)}#p-bill .fchip.add{background:#f4f6fa;color:var(--ik3);border:1px solid var(--ln)}#p-bill .fchip.soon{background:var(--warnbg);color:#b45309;border:1px solid var(--warnbd)}'
@@ -191,10 +208,14 @@
     return m;
   }
   function sel(p){ return p.mode==='loc' ? p.tiers[effTier(p)] : null; }
-  /* цена опции-плитки за месяц для тарифа t */
-  function optPrice(f,t){ return f.pct ? Math.round(t.m*f.pct) : t.d; }
+  /* цена опции-плитки за месяц для тарифа t. Для pct-опции («Ведение под ключ»)
+     берём % от тарифа + цена «Данных на картах», если они выбраны. */
+  function optPrice(f,t,p){
+    if(f.pct){ var base=t.m + ((p&&p._opts&&p._opts.data)?t.d:0); return Math.round(base*f.pct); }
+    return t.d;
+  }
   function monthly(p){ /* помесячная база с учётом опций */
-    if(p.mode==='loc'){ var t=p.tiers[effTier(p)], add=0; p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]) add+=optPrice(f,t); }); return t.m+add; }
+    if(p.mode==='loc'){ var t=p.tiers[effTier(p)], add=0; p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]) add+=optPrice(f,t,p); }); return t.m+add; }
     var pl=p.plans[p._plan]; return (pl&&pl.m!=null)?pl.m:(p.baseM||0);
   }
   /* сколько функций из сетки включено/выбрано (для «N из M») */
@@ -224,9 +245,10 @@
       var cls = on ? 'feat on' : 'feat add';
       if(f.hl) cls += ' hl';
       var chip = on ? '<span class="fchip ok">Выбрано</span>' : '<span class="fchip add">Добавить</span>';
-      var priceline = f.opt ? '<div class="fprice">+ '+rub(optPrice(f,t))+' / мес</div>' : '';
+      var priceline = f.opt ? '<div class="fprice">+ '+rub(optPrice(f,t,p))+' / мес</div>' : '';
+      var tip = f.tip ? '<span class="finfo">'+SVG.info+'<span class="ftip"><b>'+f.t+'</b><ul>'+f.tip.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></span></span>' : '';
       var attr = base ? '' : ' data-feat="'+i+'"';
-      return '<div class="'+cls+'"'+attr+'>'+chip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+'</div>';
+      return '<div class="'+cls+'"'+attr+'>'+chip+tip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+'</div>';
     }).join('');
     return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
       + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div></div>'
@@ -270,7 +292,7 @@
     var name = tier ? (tier.band||tier.name) : p.plans[p._plan].name;
     var baseUnit = tier ? tier.m : (p.plans[p._plan].m!=null ? p.plans[p._plan].m : (p.baseM||0));
     var extraRows = [], extraUnit = 0;
-    if(tier) p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]){ var u=optPrice(f,tier); extraUnit+=u; extraRows.push([f.t,u]); } });
+    if(tier) p.feats.forEach(function(f){ if(f.opt && p._opts[f.optk]){ var u=optPrice(f,tier,p); extraUnit+=u; extraRows.push([f.t,u]); } });
     var gross = (baseUnit+extraUnit)*months;
     var discPct = per[2] + billState.promo;
     var discVal = Math.round(gross*discPct);
@@ -325,6 +347,7 @@
     pane.addEventListener('click', function(e){
       var tb=e.target.closest('[data-bp]'); if(tb){ billState.pi=+tb.getAttribute('data-bp'); billState.promo=0; billState.promoName=''; renderAll(); return; }
       var lc=e.target.closest('[data-loc]'); if(lc){ P()._loc=+lc.getAttribute('data-loc'); renderBody(); renderSide(); return; }
+      if(e.target.closest('.finfo')){ return; } // клик по иконке подсказки не переключает плитку
       var ft=e.target.closest('[data-feat]'); if(ft){ var pp=P(), fi=+ft.getAttribute('data-feat'), ff=pp.feats[fi]; if(ff.opt){ pp._opts[ff.optk]=!pp._opts[ff.optk]; } else { pp._want[fi]=!pp._want[fi]; } renderBody(); renderSide(); return; }
       var pc=e.target.closest('[data-plan]'); if(pc){ P()._plan=+pc.getAttribute('data-plan'); renderBody(); renderSide(); return; }
       var pr=e.target.closest('[data-per]'); if(pr){ P()._per=+pr.getAttribute('data-per'); renderPers(); renderSide(); return; }
