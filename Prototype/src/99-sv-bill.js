@@ -6,6 +6,8 @@
      пробный 14 дней, оплата в один тап, доверие, адаптив. */
   var BILL = {
     email:'tochnosochno@mail.ru',
+    phone:'79005250538',
+    project:{ num:'3309', name:'Сочно точно' },
     method:'card',
     products:[
       { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
@@ -235,13 +237,41 @@
     +'#p-bill .bs-trust .tr{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px}'
     +'#p-bill .bs-trust .tic{width:34px;height:34px;border-radius:10px;background:var(--bw);display:flex;align-items:center;justify-content:center;color:var(--b)}#p-bill .bs-trust .tic svg{width:18px;height:18px}'
     +'#p-bill .bs-trust .tt{font-size:10.5px;color:var(--ik3);font-weight:600;line-height:1.3}'
+    /* автопродление — ссылка под карточкой тарифа */
+    +'#p-bill .bs-auto{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ik3);padding:2px 2px 0}'
+    +'#p-bill .bs-auto svg{width:15px;height:15px;color:var(--b);flex:0 0 auto}'
+    +'#p-bill .bs-auto .ab{font-weight:700;color:var(--ik2)}'
+    +'#p-bill .bs-auto a{color:var(--b);font-weight:600;cursor:pointer;margin-left:auto}'
+    /* модальные окна (счёт, автопродление) */
+    +'#p-bill .bm-ov{position:fixed;inset:0;background:rgba(17,24,39,.5);display:flex;align-items:flex-start;justify-content:center;padding:34px 16px;z-index:200;overflow:auto}'
+    +'#p-bill .bm{background:#fff;border-radius:18px;width:100%;max-width:560px;box-shadow:0 24px 70px rgba(16,24,40,.3);padding:22px 24px 24px;position:relative;animation:bmin .16s ease}'
+    +'@keyframes bmin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
+    +'#p-bill .bm-x{position:absolute;top:16px;right:16px;width:30px;height:30px;border:0;background:transparent;color:var(--ik4);font-size:22px;line-height:1;cursor:pointer;border-radius:8px}#p-bill .bm-x:hover{background:var(--ln2);color:var(--ik2)}'
+    +'#p-bill .bm-h{font-size:19px;font-weight:800;color:var(--ik);letter-spacing:-.01em;margin:0 30px 8px 0}'
+    +'#p-bill .bm-sub{font-size:13px;color:var(--ik3);line-height:1.45;margin-bottom:10px}'
+    +'#p-bill .bm-cost{font-size:14px;color:var(--ik2);font-weight:600;padding-bottom:14px;border-bottom:1px solid var(--ln);margin-bottom:16px}#p-bill .bm-cost b{font-size:17px;color:var(--ik);font-weight:800}'
+    +'#p-bill .bm-form{display:flex;flex-direction:column;gap:13px}'
+    +'#p-bill .bm-row{display:grid;grid-template-columns:1fr 1fr;gap:13px}'
+    +'#p-bill .bm-f{display:flex;flex-direction:column;gap:5px}'
+    +'#p-bill .bm-f label{font-size:12.5px;font-weight:600;color:var(--ik2)}#p-bill .bm-f label i{color:var(--err,#dc2626);font-style:normal}'
+    +'#p-bill .bm-f input,#p-bill .bm-f textarea,#p-bill .bm-f select{border:1px solid var(--ln);border-radius:10px;padding:11px 13px;font:inherit;font-size:13.5px;color:var(--ik);background:#fff;width:100%;box-sizing:border-box}'
+    +'#p-bill .bm-f input:focus,#p-bill .bm-f textarea:focus,#p-bill .bm-f select:focus{outline:0;border-color:var(--b);box-shadow:0 0 0 3px rgba(29,91,212,.1)}'
+    +'#p-bill .bm-f textarea{resize:vertical;min-height:54px}'
+    +'#p-bill .bm-ck{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ik2);cursor:pointer}#p-bill .bm-ck input{width:16px;height:16px;accent-color:var(--b)}'
+    +'#p-bill .bm-tg{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ik2);cursor:pointer}'
+    +'#p-bill .bmsw{position:relative;width:38px;height:22px;border-radius:20px;background:#d2d8e2;flex:0 0 auto;transition:.15s}#p-bill .bmsw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}#p-bill .bmsw.on{background:var(--b)}#p-bill .bmsw.on::after{left:19px}'
+    +'#p-bill .bm-btn{width:100%;border:0;background:var(--b);color:#fff;font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:11px;cursor:pointer;margin-top:18px;box-shadow:0 5px 14px rgba(29,91,212,.22)}#p-bill .bm-btn:hover{background:var(--b6)}'
+    +'#p-bill .bm-note{font-size:12.5px;color:var(--ik3);line-height:1.5;background:var(--bw);border:1px solid var(--bbd);border-radius:12px;padding:12px 14px;margin-bottom:16px}'
+    +'#p-bill .bm-sub2{font-size:13px;font-weight:800;color:var(--ik);margin:2px 0 10px}'
+    +'#p-bill .arow{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:9px 0;color:var(--ik3)}#p-bill .arow+.arow{border-top:1px solid var(--ln2)}#p-bill .arow b{color:var(--ik2);font-weight:600;text-align:right}'
     +'@media(max-width:1060px){#p-bill .bill-wrap{grid-template-columns:1fr}#p-bill .side{position:static}}'
+    +'@media(max-width:520px){#p-bill .bm-row{grid-template-columns:1fr}}'
     +'@media(max-width:680px){#p-bill .feats,#p-bill .pers,#p-bill .tplans,#p-bill .ptiers{grid-template-columns:1fr}}';
   var bst=document.createElement('style');bst.textContent=billCss;document.head.appendChild(bst);
 
   function rub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
   /* состояние */
-  var billState={ pi:0, pm:'card', promo:0, promoName:'' };
+  var billState={ pi:0, pm:'card', promo:0, promoName:'', auto:{on:true, day:27} };
   BILL.products.forEach(function(p){ p._per=PER_DEF; p._loc=(p.planTiers?(p.active||0):0); p._plan=(p.active||0); p._opts={data:false,mng:false,crm:false}; p._want=[]; });
   var ICO='assets/bill/icons/', IMG='assets/bill/images/';
   /* мелкие линейные иконки для правой панели и способов оплаты */
@@ -255,7 +285,8 @@
     info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
     user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>',
     cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>',
-    check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12l5 5 11-11"/></svg>'
+    check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12l5 5 11-11"/></svg>',
+    renew:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 0 0-14-5l-2 2"/><path d="M4 13a8 8 0 0 0 14 5l2-2"/><path d="M4 4v4h4M20 20v-4h-4"/></svg>'
   };
 
   function P(){ return BILL.products[billState.pi]; }
@@ -353,7 +384,7 @@
       return '<div class="per'+(i===p._per?' on':'')+'" data-per="'+i+'">'
         +'<div class="pt">'+pr[0]+(pr[3]?'<span class="pdisc">'+pr[3]+'</span>':'')+'</div>'
         +'<div><span class="pv">'+rub(eff)+'</span> <span class="pu">в месяц</span></div>'
-        +(pr[2]?'<div class="pold">'+rub(base)+' / мес</div>':'')+'</div>';
+        +((pr[2]&&base>0)?'<div class="pold">'+rub(base)+' / мес</div>':'')+'</div>';
     }).join('');
   }
 
@@ -379,7 +410,8 @@
       + '<div class="cn">'+p.cur.name+'</div>'
       + '<div class="cmeta">'+(p.cur.info?'<span>'+SVG.user+p.cur.info+'</span>':'')+(p.cur.exp?'<span>'+SVG.cal+p.cur.exp+'</span>':'')+'</div>'
       + ((p.cur.opts&&p.cur.opts.length)?'<div class="copts">'+p.cur.opts.map(function(o){return '<span class="coch">'+o+'</span>';}).join('')+'</div>':'')
-      + '</div>';
+      + '</div>'
+      + '<div class="bs-auto">'+SVG.renew+'Автопродление: <span class="ab">'+(billState.auto.on?'включено':'выключено')+'</span><a id="bill-auto">Управление</a></div>';
 
     // блок стоимости: при периоде без скидки «Стоимость без скидки» не показываем (дублирует Итого)
     var cost = '';
@@ -405,7 +437,7 @@
         + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+(total>0?rub(total):'0 ₽')+'</div>'+(total>0&&months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
         + (total>0 ? '<div class="pay-h">Способ оплаты</div>'
             + '<div class="pm"><button class="'+(billState.pm==='card'?'on':'')+'" data-pm="card">'+SVG.card+'Картой</button><button class="'+(billState.pm==='inv'?'on':'')+'" data-pm="inv">'+SVG.doc+'По счёту</button></div>'
-            + '<button class="paybtn" id="bill-pay">Оплатить '+rub(total)+'</button>'
+            + '<button class="paybtn" id="bill-pay">'+(billState.pm==='inv'?'Получить счёт':'Оплатить '+rub(total))+'</button>'
             + '<div class="bs-offer"><span>Нажимая кнопку «Оплатить», вы соглашаетесь с <a href="https://dailygrow.ru/oferta.pdf/" target="_blank" rel="noopener">условиями использования</a> сервиса.</span></div>'
           : '<button class="paybtn" id="bill-pay">Начать бесплатно</button>'
             + '<div class="bs-offer"><span>Бесплатный тариф: 1 филиал, виджет и сбор отзывов. В любой момент можно перейти на платный.</span></div>')
@@ -415,6 +447,64 @@
   function monthWord(n){ var a=n%10,b=n%100; var w=(a===1&&b!==11)?'месяц':((a>=2&&a<=4)&&(b<10||b>=20)?'месяца':'месяцев'); return n+' '+w; }
 
   function renderAll(){ renderTabs(); renderBody(); renderSide(); }
+
+  /* ---------- итог заказа (для модалок) ---------- */
+  function calcOrder(p){
+    var per=PERS[p._per], months=per[1], base=monthly(p), gross=base*months;
+    var discPct=per[2]+billState.promo, total=gross-Math.round(gross*discPct);
+    var t=p.mode==='loc'?p.tiers[effTier(p)]:p.plans[p._plan];
+    var name=p.mode==='loc'?(t.band||t.name):t.name;
+    return { name:name, months:months, total:total };
+  }
+
+  /* ---------- модальные окна ---------- */
+  function openModal(html){
+    var pane=document.getElementById('p-bill'); if(!pane) return;
+    closeModal();
+    var ov=document.createElement('div'); ov.className='bm-ov'; ov.id='bill-modal';
+    ov.innerHTML='<div class="bm"><button class="bm-x" data-mclose aria-label="Закрыть">×</button>'+html+'</div>';
+    pane.appendChild(ov);
+    ov.addEventListener('click', function(e){ if(e.target===ov || e.target.closest('[data-mclose]')) closeModal(); });
+  }
+  function closeModal(){ var m=document.getElementById('bill-modal'); if(m) m.remove(); }
+
+  /* модалка «Получить счёт на оплату» (оплата по расчётному счёту) */
+  function invoiceModalHtml(p){
+    var o=calcOrder(p);
+    return '<div class="bm-h">Получить счёт на оплату</div>'
+      + '<div class="bm-sub">Сервис DailyGrow «'+p.tab+'» (Проект № '+BILL.project.num+' «'+BILL.project.name+'», тариф «'+o.name+'», срок использования '+monthWord(o.months)+').</div>'
+      + '<div class="bm-cost">Стоимость: <b>'+rub(o.total)+'</b></div>'
+      + '<div class="bm-form">'
+        + '<div class="bm-row"><div class="bm-f"><label>Телефон для связи<i>*</i></label><input type="tel" value="'+BILL.phone+'"></div>'
+          + '<div class="bm-f"><label>Электронная почта<i>*</i></label><input type="email" value="'+BILL.email+'"></div></div>'
+        + '<div class="bm-f"><label>Название организации<i>*</i></label><input placeholder="Название организации"></div>'
+        + '<div class="bm-row"><div class="bm-f"><label>ИНН<i>*</i></label><input placeholder="ИНН" inputmode="numeric"></div>'
+          + '<div class="bm-f"><label>КПП<i>*</i></label><input id="bm-kpp" placeholder="КПП" inputmode="numeric"></div></div>'
+        + '<label class="bm-ck"><input type="checkbox" id="bm-nokpp">Нет КПП</label>'
+        + '<div class="bm-f"><label>Юридический адрес<i>*</i></label><textarea placeholder="Адрес"></textarea></div>'
+        + '<div class="bm-f" id="bm-post-wrap" style="display:none"><label>Почтовый адрес<i>*</i></label><textarea placeholder="Адрес"></textarea></div>'
+        + '<div class="bm-tg" id="bm-samesame"><div class="bmsw on"></div>Совпадает с юридическим адресом</div>'
+      + '</div>'
+      + '<button class="bm-btn" data-mclose>Получить счёт</button>';
+  }
+
+  /* модалка управления автопродлением */
+  function autoModalHtml(p){
+    var o=calcOrder(p), a=billState.auto;
+    return '<div class="bm-h">Автопродление</div>'
+      + '<div class="bm-note">Автопродление по умолчанию включено для всех операций по карте. Списание происходит автоматически на условиях, действующих на дату подключения, даже если цена тарифа выросла.</div>'
+      + '<div class="bm-sub2">Текущая подписка</div>'
+      + '<div class="arow"><span>Проект</span><b>'+BILL.project.name+'</b></div>'
+      + '<div class="arow"><span>Сервис</span><b>'+p.tab+'</b></div>'
+      + '<div class="arow"><span>Тариф</span><b>'+o.name+'</b></div>'
+      + '<div class="arow"><span>Период</span><b>'+monthWord(o.months)+'</b></div>'
+      + '<div class="arow"><span>Сумма пополнения</span><b>'+rub(o.total)+'</b></div>'
+      + '<div class="bm-form" style="margin-top:14px">'
+        + '<div class="bm-row"><div class="bm-f"><label>Число месяца списания</label><input id="bm-day" type="number" min="1" max="28" value="'+a.day+'"></div>'
+          + '<div class="bm-f"><label>&nbsp;</label><div class="bm-tg" id="bm-autotg"><div class="bmsw'+(a.on?' on':'')+'"></div>Автопродление '+(a.on?'включено':'выключено')+'</div></div></div>'
+      + '</div>'
+      + '<button class="bm-btn" id="bm-autosave">Сохранить</button>';
+  }
 
   var billWired=false;
   function billInit(){
@@ -428,7 +518,15 @@
       var pc=e.target.closest('[data-plan]'); if(pc){ P()._plan=+pc.getAttribute('data-plan'); renderBody(); renderSide(); return; }
       var pr=e.target.closest('[data-per]'); if(pr){ P()._per=+pr.getAttribute('data-per'); renderPers(); renderSide(); return; }
       var pm=e.target.closest('[data-pm]'); if(pm){ billState.pm=pm.getAttribute('data-pm'); renderSide(); return; }
-      if(e.target.id==='bill-pay'){ alert('Переход к оплате (демо)'); return; }
+      if(e.target.id==='bill-pay'){ if(billState.pm==='inv'){ openModal(invoiceModalHtml(P())); } else { alert('Переход к оплате (демо)'); } return; }
+      if(e.target.closest('#bill-auto')){ openModal(autoModalHtml(P())); return; }
+      // внутри модалки «счёт»: «Совпадает с юр. адресом» — показываем/прячем почтовый
+      var ss=e.target.closest('#bm-samesame'); if(ss){ var sw=ss.querySelector('.bmsw'); sw.classList.toggle('on'); var w=document.getElementById('bm-post-wrap'); if(w) w.style.display=sw.classList.contains('on')?'none':''; return; }
+      // «Нет КПП» — блокируем поле КПП
+      if(e.target.id==='bm-nokpp'){ var k=document.getElementById('bm-kpp'); if(k){ k.disabled=e.target.checked; if(e.target.checked){ k.value=''; } } return; }
+      // автопродление: переключатель в модалке
+      var at=e.target.closest('#bm-autotg'); if(at){ var asw=at.querySelector('.bmsw'); asw.classList.toggle('on'); at.lastChild.textContent='Автопродление '+(asw.classList.contains('on')?'включено':'выключено'); return; }
+      if(e.target.id==='bm-autosave'){ var sw2=document.querySelector('#bm-autotg .bmsw'), dd=document.getElementById('bm-day'); if(sw2) billState.auto.on=sw2.classList.contains('on'); if(dd){ var dv=parseInt(dd.value,10); if(dv>=1&&dv<=28) billState.auto.day=dv; } closeModal(); renderSide(); return; }
     });
   }
   billInit();
