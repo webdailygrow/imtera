@@ -41,26 +41,24 @@
             tip:['Персональный специалист','Полная настройка','Ежедневный мониторинг','Ответы и работа с негативом','Ежемесячный отчёт']}
         ]
       },
-      { key:'wa', tab:'Виджет WA и TG', mode:'loc', planTiers:true, rec:1,
+      { key:'wa', tab:'Виджеты на сайт', mode:'loc', planTiers:true, rec:1,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
         tiers:[
-          {name:'Бесплатный',  m:0,   img:'tier0.jpg'},
-          {name:'Базовый',     m:490, img:'tier1.jpg'},
-          {name:'Стандартный', m:990, img:'tier2.jpg'}
+          {name:'Бесплатный',  m:0,   w:1,  img:'tier0.jpg'},
+          {name:'Базовый',     m:490, w:3,  img:'tier1.jpg'},
+          {name:'Стандартный', m:990, w:10, img:'tier2.jpg'}
         ],
         feats:[
           {ic:'reply.png',     t:'Виджет мессенджеров',        d:'Max, Telegram, WhatsApp на сайте',   req:0,
             tip:['Кнопка-виджет на сайте','Каналы Max, Telegram, WhatsApp','Переход в диалог в один клик','Настройка внешнего вида']},
-          {ic:'mapdata.png',   t:'Настройка филиалов',         d:'Отдельные виджеты по филиалам',       req:0,
-            tip:['Несколько филиалов','Свой виджет для каждого','Разные каналы и контакты','Переключение по геолокации']},
-          {ic:'widget.png',    t:'Виджет отзывов',             d:'Отзывы с площадок на сайте',          req:1,
-            tip:['Отзывы с Яндекс, 2ГИС, Google','Фото и оценки','Конструктор дизайна','Общий рейтинг']},
           {ic:'notify.png',    t:'Виджет всплывающего окна',   d:'Popup для привлечения внимания',      req:1,
             tip:['Всплывающее окно (popup)','Настройка триггеров показа','Акции и спецпредложения','A/B-варианты']},
           {ic:'analytics.png', t:'Интеграция с Яндекс Метрикой', d:'Цели и события в Метрике',          req:1,
             tip:['Передача целей и событий','Воронка по виджету','Источники обращений','Отчёты в Метрике']},
-          {ic:'summary.png',   t:'Настройка рабочего времени', d:'График показа виджета',               req:1,
+          {ic:'summary.png',   t:'Настройка рабочего времени', d:'График показа виджета',               req:2,
             tip:['Расписание показа','Онлайн/оффлайн статус','Автоответ вне графика','Часовой пояс филиала']},
+          {ic:'mapdata.png',   t:'Настройка филиалов',         d:'Отдельные виджеты по филиалам',       req:2,
+            tip:['Несколько филиалов','Свой виджет для каждого','Разные каналы и контакты','Переключение по геолокации']},
           {ic:'ai.png',        t:'Веб-пуш виджет для сайта',   d:'Push-уведомления посетителям',        req:2,
             tip:['Подписка на веб-пуши','Рассылки и триггеры','Возврат посетителей','Сегменты аудитории']},
           {ic:'mapdata2.png',  t:'Передача лидов в CRM',       d:'Заявки автоматически в CRM',          req:0, opt:true, optk:'crm', fix:2000,
@@ -150,12 +148,12 @@
     +'#p-bill .per .pold{font-size:11.5px;color:var(--ik4);text-decoration:line-through;margin-top:3px}'
     /* выбор тарифа карточками (Виджет) */
     +'#p-bill .ptiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
-    +'#p-bill .ptier{border:1px solid var(--ln);background:#fff;border-radius:var(--r2);padding:14px 15px;cursor:pointer;position:relative;text-align:left;font:inherit;transition:.13s}'
+    +'#p-bill .ptier{border:1px solid var(--ln);background:#fff;border-radius:var(--r2);padding:11px 14px;cursor:pointer;position:relative;text-align:left;font:inherit;transition:.13s}'
     +'#p-bill .ptier:hover{border-color:var(--bbd)}#p-bill .ptier.on{border-color:var(--b);background:#fbfcff;box-shadow:0 0 0 1px var(--b)}'
-    +'#p-bill .ptier .ptdot{position:absolute;top:14px;right:14px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
+    +'#p-bill .ptier .ptdot{position:absolute;top:12px;right:12px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
     +'#p-bill .ptier.on .ptdot{border-color:var(--b);background:var(--b);box-shadow:inset 0 0 0 3px #fff}'
-    +'#p-bill .ptier .ptn{font-size:13.5px;font-weight:800;color:var(--ik);margin-bottom:5px;padding-right:22px;letter-spacing:-.01em}'
-    +'#p-bill .ptier .ptp{font-size:17px;font-weight:800;color:var(--ik);letter-spacing:-.01em}#p-bill .ptier .ptp span{font-size:12px;font-weight:600;color:var(--ik3)}'
+    +'#p-bill .ptier .ptn{font-size:13.5px;font-weight:800;color:var(--ik);margin-bottom:4px;padding-right:22px;letter-spacing:-.01em}'
+    +'#p-bill .ptier .ptp{font-size:15px;font-weight:600;color:var(--ik2);letter-spacing:-.01em}#p-bill .ptier .ptp span{font-size:11.5px;font-weight:500;color:var(--ik3)}'
     +'#p-bill .ptier .recb{position:absolute;top:-9px;left:14px;font-size:10px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:2px 9px}'
     /* карточки тарифов (plan-режим) */
     +'#p-bill .tplans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
@@ -266,9 +264,10 @@
       var ptiers = p.tiers.map(function(ti,i){
         return '<button class="ptier'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'+(i===p.rec?'<span class="recb">Популярный</span>':'')
           +'<span class="ptdot"></span><div class="ptn">'+ti.name+'</div>'
-          +'<div class="ptp">'+(ti.m>0?rub(ti.m)+'<span> / мес</span>':'Бесплатно')+'</div></button>';
+          +'<div class="ptp">'+rub(ti.m)+'<span> / мес</span></div></button>';
       }).join('');
-      step1='<div class="bstep">'+stepHead(1,'Выберите тариф','')+'<div class="ptiers">'+ptiers+'</div></div>';
+      var whint = (t.w!=null) ? '<div class="tierline"><span class="ti-ic">'+SVG.info+'</span>Доступно виджетов: <b>'+t.w+'</b></div>' : '';
+      step1='<div class="bstep">'+stepHead(1,'Выберите тариф','')+'<div class="ptiers">'+ptiers+'</div>'+whint+'</div>';
     } else {
       var locs = p.tiers.map(function(ti,i){
         return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
@@ -385,7 +384,7 @@
     renderAll();
     pane.addEventListener('click', function(e){
       var tb=e.target.closest('[data-bp]'); if(tb){ billState.pi=+tb.getAttribute('data-bp'); billState.promo=0; billState.promoName=''; renderAll(); return; }
-      var lc=e.target.closest('[data-loc]'); if(lc){ P()._loc=+lc.getAttribute('data-loc'); renderBody(); renderSide(); return; }
+      var lc=e.target.closest('[data-loc]'); if(lc){ var lp=P(); lp._loc=+lc.getAttribute('data-loc'); if(lp.planTiers && lp._loc===0){ lp._want=[]; lp._opts={data:false,mng:false,crm:false}; } renderBody(); renderSide(); return; }
       if(e.target.closest('.finfo')){ return; } // клик по иконке подсказки не переключает плитку
       var ft=e.target.closest('[data-feat]'); if(ft){ var pp=P(), fi=+ft.getAttribute('data-feat'), ff=pp.feats[fi]; if(ff.opt){ pp._opts[ff.optk]=!pp._opts[ff.optk]; } else { pp._want[fi]=!pp._want[fi]; } renderBody(); renderSide(); return; }
       var pc=e.target.closest('[data-plan]'); if(pc){ P()._plan=+pc.getAttribute('data-plan'); renderBody(); renderSide(); return; }
