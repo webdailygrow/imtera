@@ -47,8 +47,8 @@
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
         tiers:[
           {name:'Бесплатный',  m:0,   w:1,  img:'tier0.jpg'},
-          {name:'Базовый',     m:300, w:3,  img:'tier1.jpg'},
-          {name:'Стандартный', m:600, w:10, img:'tier2.jpg'}
+          {name:'Базовый',     m:350, w:3,  img:'tier1.jpg'},
+          {name:'Стандартный', m:690, w:10, img:'tier2.jpg'}
         ],
         feats:[
           {ic:'reply.png',     t:'Виджет мессенджеров',        d:'Max, Telegram, WhatsApp на сайте',   req:0,
