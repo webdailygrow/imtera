@@ -411,7 +411,7 @@
       + '<div class="cmeta">'+(p.cur.info?'<span>'+SVG.user+p.cur.info+'</span>':'')+(p.cur.exp?'<span>'+SVG.cal+p.cur.exp+'</span>':'')+'</div>'
       + ((p.cur.opts&&p.cur.opts.length)?'<div class="copts">'+p.cur.opts.map(function(o){return '<span class="coch">'+o+'</span>';}).join('')+'</div>':'')
       + '</div>'
-      + '<div class="bs-auto">'+SVG.renew+'Автопродление: <span class="ab">'+(billState.auto.on?'включено':'выключено')+'</span><a id="bill-auto">Управление</a></div>';
+      + (billState.auto.on ? '<div class="bs-auto">'+SVG.renew+'Автопродление: <span class="ab">включено</span><a id="bill-auto">Управление</a></div>' : '');
 
     // блок стоимости: при периоде без скидки «Стоимость без скидки» не показываем (дублирует Итого)
     var cost = '';
