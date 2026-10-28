@@ -9,7 +9,7 @@
     method:'card',
     products:[
       { key:'rev', tab:'Работа с отзывами', mode:'loc', opt:true, rec:2,
-        unit:'за 1 месяц', cur:{name:'Базовый', info:'3 филиала', exp:'до 29.05.2027'}, active:1,
+        unit:'за 1 месяц', cur:{name:'Базовый', info:'3 филиала', exp:'до 29.05.2027', opts:['Данные на картах']}, active:1,
         optName:'Данные на картах', optHint:'Обновление данных и управление карточкой',
         /* 6 тарифов по числу филиалов (цены с 01.11.2026) */
         tiers:[
@@ -65,7 +65,7 @@
             tip:['Лиды из виджета в CRM','Битрикс24, amoCRM и др.','Сохранение источника','Без потерь обращений']}
         ]},
       { key:'an', tab:'Продвижение', mode:'loc', planTiers:true, rec:1,
-        unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 11.03.2027'}, active:0,
+        unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 11.03.2027', opts:['Реклама в Яндекс Директ']}, active:0,
         wlabel:'Каналы продвижения',
         tiers:[
           {name:'Базовый',     m:600,  w:2,  img:'tier0.jpg'},
@@ -215,7 +215,10 @@
     +'#p-bill .bs-cur .cmeta svg{width:14px;height:14px}'
     +'#p-bill .order{background:transparent;border:0;border-radius:0;padding:2px 4px 0;box-shadow:none}'
     +'#p-bill .order h3{font-size:14px;font-weight:800;color:var(--ik);margin-bottom:4px;letter-spacing:-.01em}'
-    +'#p-bill .orow{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik2);font-weight:500}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
+    +'#p-bill .orow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 0;color:var(--ik3)}#p-bill .orow b{color:var(--ik2);font-weight:500;text-align:right}#p-bill .orow+.orow{border-top:1px solid var(--ln2)}'
+    +'#p-bill .orow-opt span{color:var(--ik3)}#p-bill .orow-opt .ov{color:var(--b);font-weight:600;white-space:nowrap}'
+    +'#p-bill .osub{font-size:11px;font-weight:800;color:var(--ik4);text-transform:uppercase;letter-spacing:.03em;padding:9px 0 2px;border-top:1px solid var(--ln2);margin-top:1px}'
+    +'#p-bill .copts{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}#p-bill .coch{font-size:11px;font-weight:600;background:rgba(255,255,255,.2);color:#fff;border-radius:20px;padding:3px 10px}'
     +'#p-bill .calc{border-top:1px solid var(--ln);margin-top:4px;padding-top:10px}'
     +'#p-bill .cl{display:flex;justify-content:space-between;font-size:13px;color:var(--ik2);margin-bottom:7px}#p-bill .cl .g{color:var(--ok);font-weight:800}'
     +'#p-bill .total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--bw);border-radius:10px;margin-top:8px;padding:10px 13px}'
@@ -375,6 +378,7 @@
       + '<div class="cr"><span class="crl">Текущий тариф</span><span class="cbadge">Активен</span></div>'
       + '<div class="cn">'+p.cur.name+'</div>'
       + '<div class="cmeta">'+(p.cur.info?'<span>'+SVG.user+p.cur.info+'</span>':'')+(p.cur.exp?'<span>'+SVG.cal+p.cur.exp+'</span>':'')+'</div>'
+      + ((p.cur.opts&&p.cur.opts.length)?'<div class="copts">'+p.cur.opts.map(function(o){return '<span class="coch">'+o+'</span>';}).join('')+'</div>':'')
       + '</div>';
 
     // блок стоимости: при периоде без скидки «Стоимость без скидки» не показываем (дублирует Итого)
@@ -385,6 +389,8 @@
     }
 
     var fc = tier ? featCount(p) : null;
+    // выбранные опции — отдельными строками с ценой
+    var optRows = extraRows.map(function(r){ return '<div class="orow orow-opt"><span>'+r[0]+'</span><b class="ov">+ '+rub(r[1])+' / мес</b></div>'; }).join('');
 
     document.getElementById('bill-side').innerHTML = cur
       + '<div class="order"><h3>Ваш заказ</h3>'
@@ -393,6 +399,7 @@
         + (fc?'<div class="orow"><span>Выбранные функции</span><b>'+fc.on+' из '+fc.all+'</b></div>':'')
         + ((tier&&tier.auto!=null)?'<div class="orow"><span>AI-ответы</span><b>'+(tier.auto==='нет'?'нет':tier.auto+' / мес')+'</b></div>':'')
         + ((tier&&tier.del!=null)?'<div class="orow"><span>Удаление негатива</span><b>'+(tier.del==='нет'?'нет':tier.del+' / мес')+'</b></div>':'')
+        + (optRows?'<div class="osub">Опции</div>'+optRows:'')
         + '<div class="orow"><span>Период оплаты</span><b>'+monthsLbl+'</b></div>'
         + (cost?'<div class="calc">'+cost+'</div>':'')
         + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+(total>0?rub(total):'0 ₽')+'</div>'+(total>0&&months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
