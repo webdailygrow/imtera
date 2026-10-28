@@ -48,6 +48,9 @@ button{font-family:inherit}
 .nav-item.on{background:var(--brand);color:#fff;font-weight:600}
 /* плоское левое меню страниц раздела */
 .nav-list .nav-item{padding:9px 12px;margin-bottom:2px;font-size:13.5px}
+/* заголовок подраздела в левом меню (напр. «Отзывы» / «Данные») */
+.nav-subhead{padding:12px 12px 5px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6f7794}
+.nav-list .nav-subhead:first-child{padding-top:2px}
 
 .main{flex:1;min-width:0}
 .content{padding:24px;max-width:1500px;margin:0 auto}
@@ -90,6 +93,10 @@ button{font-family:inherit}
 .cols5{grid-template-columns:repeat(5,1fr)}
 @media(max-width:1100px){.cols4,.cols5{grid-template-columns:repeat(2,1fr)}.cols3{grid-template-columns:1fr}}
 @media(max-width:820px){.sidebar{display:none}.cols2{grid-template-columns:1fr}}
+/* embed: раздел внутри кабинета — своя шапка и сайдбар скрыты, остаётся контент */
+body.embed .topbar{display:none}
+body.embed .sidebar{display:none}
+body.embed .layout{margin-top:0;min-height:100vh}
 
 /* stat cards */
 .stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;position:relative}

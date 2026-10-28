@@ -58,6 +58,9 @@ window.DG = (function(){
   });
 
   function boot(def){
+    // embed-режим: раздел встроен в кабинет iframe'ом — прячем свою шапку и левый сайдбар
+    // (левое меню показывает кабинет), остаётся только контент страницы.
+    if(/[?&]embed=1/.test(location.search)) document.body.classList.add('embed');
     var id = (location.hash||'').replace('#','') || def;
     if(!document.querySelector('[data-page="'+id+'"]')) id = def;
     go(id);

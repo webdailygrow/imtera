@@ -107,7 +107,8 @@ def build_reviews():
             out.append('<optgroup label="%s">' % g)
             for s in groups[g]:
                 sel = " selected" if s["id"] == current else ""
-                out.append('<option value="%s"%s>%s</option>' % (sec_file(s["id"]), sel, s["title"]))
+                target = s.get("file", sec_file(s["id"]))
+                out.append('<option value="%s"%s>%s</option>' % (target, sel, s["title"]))
             out.append('</optgroup>')
         out.append('</select>')
         return "".join(out)
@@ -122,11 +123,22 @@ def build_reviews():
                 '<div>Страница появится в следующем билде прототипа.</div></div>'
                 % (p["title"], p["title"]))
 
-    default_file = sec_file(man["sections"][0]["id"])
+    own = [s for s in man["sections"] if not s.get("file")]  # разделы, которые реально собираем в файл
+    default_file = sec_file(own[0]["id"])
     for s in man["sections"]:
+        if s.get("file"):      # внешний раздел (напр. кабинет) — только пункт в списке, файл не собираем
+            continue
         sid = s["id"]
         pages = pages_by_section.get(sid, [])
-        nav = "".join('<a class="nav-item" data-go="%s">%s</a>' % (p["id"], p["title"]) for p in pages)
+        # левое меню: плоский список, но если у страниц есть "sub" — группируем с заголовком подраздела
+        nav_parts, cur_sub = [], None
+        for p in pages:
+            sub = p.get("sub")
+            if sub and sub != cur_sub:
+                nav_parts.append('<div class="nav-subhead">%s</div>' % sub)
+                cur_sub = sub
+            nav_parts.append('<a class="nav-item" data-go="%s">%s</a>' % (p["id"], p["title"]))
+        nav = "".join(nav_parts)
         sections_html, page_js = [], []
         for p in pages:
             sections_html.append('<section class="page" data-page="%s" hidden>%s</section>' % (p["id"], page_inner(p)))
@@ -189,16 +201,16 @@ wrapper = (
     '<div class="svbar"><span class="t">DailyGrow · прототип</span>'
     '<button id="b-site" onclick="svSwitch(\'site\')">Сайт</button>'
     '<button id="b-lk" class="on" onclick="svSwitch(\'lk\')">Личный кабинет</button>'
-    '<button id="b-rev" onclick="svSwitch(\'rev\')">Отзывы (демо)</button>'
     '<button id="b-mob" class="mbtn sp" onclick="svMobile()" title="Переключить вид (десктоп/мобильный)">'
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>'
     '<span id="b-mob-t">Мобильный</span></button></div>'
     '<div class="svview" id="svview">'
     '<iframe id="v-site" class="hidden" srcdoc="' + srcdoc(site_html) + '"></iframe>'
-    '<iframe id="v-lk" srcdoc="' + srcdoc(cabinet_html) + '"></iframe>'
-    '<iframe id="v-rev" class="hidden" src="' + reviews_default_file + '"></iframe>'
+    # кабинет грузим по src (реальный файл), а не srcdoc — чтобы относительный переход
+    # «Отзывы» → prototype_reviews.html (и обратно) работал внутри объединённого прототипа.
+    '<iframe id="v-lk" src="' + OUT + '"></iframe>'
     '</div><script>'
-    'function svSwitch(w){var v={site:"v-site",lk:"v-lk",rev:"v-rev"},b={site:"b-site",lk:"b-lk",rev:"b-rev"};'
+    'function svSwitch(w){var v={site:"v-site",lk:"v-lk"},b={site:"b-site",lk:"b-lk"};'
     'for(var k in v){document.getElementById(v[k]).classList.toggle("hidden",k!==w);'
     'document.getElementById(b[k]).classList.toggle("on",k===w);}}'
     'window.svSwitch=svSwitch;'

@@ -38,9 +38,9 @@
 
   /* левое меню: Клиенты, Интеграции и Оплаты переезжают внутрь разделов — убираем их отдельные пункты */
   ['cli','int','pay','emp'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b)b.style.display='none';});
-  /* порядок оставшихся: Записи, Рассылки, Настройки, Тариф и оплата */
+  /* порядок оставшихся: Записи, Отзывы, Рассылки, Настройки, Тариф и оплата */
   var sp=document.querySelector('.side-sp');
-  ['rec','scen','set','bill'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
+  ['rec','reviews-ext','scen','set','bill'].forEach(function(p){var b=document.querySelector('.snav[data-p="'+p+'"]');if(b&&sp)sp.parentNode.insertBefore(b,sp);});
 
   /* универсальная настройка профиля и доступа (для любого бизнеса, без привязки к SunVolley) */
   function accRow(mail,role,note,del){
@@ -381,6 +381,56 @@
     }
     sideSub('rec',bar);
     sideSub('scen',scenSub);
+
+    /* ===== «Отзывы»: раздел v4 встроен в кабинет iframe'ом (embed), левое меню кабинета
+       остаётся на месте и раскрывается подменю со страницами Отзывов/Данных ===== */
+    (function(){
+      var revNav=document.querySelector('.snav[data-p="reviews-ext"]');
+      var main=document.querySelector('.main');
+      if(!revNav||!main||revNav.__revDone)return; revNav.__revDone=1;
+      if(!document.getElementById('rev-embed-css')){
+        var css='.main:has(#p-reviews-ext.on){padding:0;max-width:none}'
+          +'#rev-frame{display:block;width:100%;height:calc(100vh - 52px);border:0}'
+          +'.subnav .subgrp{padding:8px 12px 3px 20px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}'
+          +'@media(max-width:900px){#rev-frame{height:calc(100vh - 52px - 58px)}}';
+        var st=document.createElement('style');st.id='rev-embed-css';st.textContent=css;document.head.appendChild(st);
+      }
+      /* панель с iframe (грузим сразу, embed-режим прячет шапку/сайдбар самого раздела) */
+      var pane=document.createElement('div');pane.className='pane';pane.id='p-reviews-ext';
+      var frame=document.createElement('iframe');frame.id='rev-frame';frame.title='Отзывы';
+      frame.src='prototype_reviews.html?embed=1#reviews/overview';
+      pane.appendChild(frame);main.appendChild(pane);
+      var want='reviews/overview';
+      frame.addEventListener('load',function(){try{if(want&&frame.contentWindow.DG)frame.contentWindow.DG.go(want);}catch(e){}});
+      function revGo(pid){want=pid;
+        try{var w=frame.contentWindow;if(w&&w.DG&&w.DG.go){w.DG.go(pid);return;}}catch(e){}
+        frame.src='prototype_reviews.html?embed=1#'+pid;
+      }
+      /* подменю: группы Отзывы / Данные */
+      var GROUPS=[
+        {t:'Отзывы',items:[['reviews/overview','Обзор'],['reviews/list','Отзывы'],['reviews/form','Настройка формы'],['reviews/widgets','Виджеты'],['reviews/notifications','Уведомления']]},
+        {t:'Данные',items:[['mapdata/analytics','Аналитика'],['mapdata/card','Данные карточки'],['mapdata/photos','Фото и видео'],['mapdata/branches','Настройка филиалов']]}
+      ];
+      var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';revNav.appendChild(chev);
+      var sub=document.createElement('div');sub.className='subnav';var links=[];
+      GROUPS.forEach(function(g){
+        var h=document.createElement('div');h.className='subgrp';h.textContent=g.t;sub.appendChild(h);
+        g.items.forEach(function(it){
+          var a=document.createElement('a');a.textContent=it[1];
+          if(it[0]===want)a.classList.add('on');
+          a.addEventListener('click',function(e){e.preventDefault();
+            if(window.go)go('reviews-ext',revNav);
+            sub.classList.add('open');revNav.classList.add('exp');
+            revGo(it[0]);
+            links.forEach(function(x){x.classList.remove('on');});a.classList.add('on');
+          });
+          links.push(a);sub.appendChild(a);
+        });
+      });
+      revNav.insertAdjacentElement('afterend',sub);
+      SUBS.push({nav:revNav,sub:sub});
+    })();
+
     /* один обработчик: клик по пункту меню раскрывает его подменю и сворачивает остальные */
     var side=document.querySelector('.side');
     if(side&&!side.__subHook){side.__subHook=1;side.addEventListener('click',function(e){var n=e.target.closest('.snav');if(!n)return;
