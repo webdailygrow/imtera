@@ -41,13 +41,30 @@
             tip:['Персональный специалист','Полная настройка','Ежедневный мониторинг','Ответы и работа с негативом','Ежемесячный отчёт']}
         ]
       },
-      { key:'wa', tab:'Виджет WA и TG', mode:'plan', rec:2, baseM:300,
+      { key:'wa', tab:'Виджет WA и TG', mode:'loc', planTiers:true, rec:1,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 06.05.2027'}, active:1,
-        plans:[
-          {name:'Бесплатный', m:0, ic:'notify.png', feats:['1 виджет','Каналы (Max, Telegram, WhatsApp)']},
-          {name:'Базовый', m:490, ic:'widget.png', feats:['3 виджета','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Скрытие логотипа DailyGrow']},
-          {name:'Стандартный', m:990, ic:'summary.png', feats:['5 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow']},
-          {name:'Битрикс24 — Сквозная аналитика', m:1990, ic:'analytics.png', feats:['10 виджетов','Каналы (Max, Telegram, WhatsApp)','Виджет всплывающего окна','Интеграция с Яндекс Метрикой','Гибкая настройка рабочего времени','Всплывающее окно (popup) для сайта','Виджет веб-пуш для сайта','Скрытие логотипа DailyGrow','Передача лидов в CRM','Сквозная аналитика']}
+        tiers:[
+          {name:'Бесплатный',  m:0,   img:'tier0.jpg'},
+          {name:'Базовый',     m:490, img:'tier1.jpg'},
+          {name:'Стандартный', m:990, img:'tier2.jpg'}
+        ],
+        feats:[
+          {ic:'reply.png',     t:'Виджет мессенджеров',        d:'Max, Telegram, WhatsApp на сайте',   req:0,
+            tip:['Кнопка-виджет на сайте','Каналы Max, Telegram, WhatsApp','Переход в диалог в один клик','Настройка внешнего вида']},
+          {ic:'mapdata.png',   t:'Настройка филиалов',         d:'Отдельные виджеты по филиалам',       req:0,
+            tip:['Несколько филиалов','Свой виджет для каждого','Разные каналы и контакты','Переключение по геолокации']},
+          {ic:'widget.png',    t:'Виджет отзывов',             d:'Отзывы с площадок на сайте',          req:1,
+            tip:['Отзывы с Яндекс, 2ГИС, Google','Фото и оценки','Конструктор дизайна','Общий рейтинг']},
+          {ic:'notify.png',    t:'Виджет всплывающего окна',   d:'Popup для привлечения внимания',      req:1,
+            tip:['Всплывающее окно (popup)','Настройка триггеров показа','Акции и спецпредложения','A/B-варианты']},
+          {ic:'analytics.png', t:'Интеграция с Яндекс Метрикой', d:'Цели и события в Метрике',          req:1,
+            tip:['Передача целей и событий','Воронка по виджету','Источники обращений','Отчёты в Метрике']},
+          {ic:'summary.png',   t:'Настройка рабочего времени', d:'График показа виджета',               req:1,
+            tip:['Расписание показа','Онлайн/оффлайн статус','Автоответ вне графика','Часовой пояс филиала']},
+          {ic:'ai.png',        t:'Веб-пуш виджет для сайта',   d:'Push-уведомления посетителям',        req:2,
+            tip:['Подписка на веб-пуши','Рассылки и триггеры','Возврат посетителей','Сегменты аудитории']},
+          {ic:'mapdata2.png',  t:'Передача лидов в CRM',       d:'Заявки автоматически в CRM',          req:0, opt:true, optk:'crm', fix:2000,
+            tip:['Лиды из виджета в CRM','Битрикс24, amoCRM и др.','Сохранение источника','Без потерь обращений']}
         ]},
       { key:'an', tab:'Аналитика и аудит', mode:'plan', rec:1, baseM:600,
         unit:'за 1 месяц', cur:{name:'Базовый', exp:'до 11.03.2027'}, active:0,
@@ -78,7 +95,7 @@
     +'#p-bill .bst{font-size:14px;font-weight:800;letter-spacing:-.01em}'
     +'#p-bill .bshint{margin-left:auto;font-size:12px;color:var(--ik4)}'
     /* локации */
-    +'#p-bill .locs{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}'
+    +'#p-bill .locs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}'
     +'#p-bill .loc{height:48px;border:1px solid var(--ln);background:#fff;border-radius:10px;font:inherit;font-weight:800;font-size:16px;color:var(--ik2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1;padding:0 8px;position:relative;transition:.13s}'
     +'#p-bill .loc small{font-size:10px;font-weight:600;color:var(--ik4);margin-top:4px}'
     +'@media(max-width:560px){#p-bill .locs{grid-template-columns:repeat(3,1fr)}}'
@@ -89,7 +106,7 @@
     +'#p-bill .tierline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--ik3);line-height:1.35}#p-bill .tierline b{color:var(--ik);font-weight:800}'
     +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b)}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
     /* матрица возможностей */
-    +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
+    +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}'
     +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:12px 13px;background:#fff;position:relative;transition:.13s}'
     +'#p-bill .feat.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
     +'#p-bill .feat[data-feat]{cursor:pointer}'
@@ -124,15 +141,24 @@
     +'#p-bill .mng .fd{font-size:11.5px;color:var(--ik3);line-height:1.4}'
     +'#p-bill .mng .mprice{font-size:14px;font-weight:800;color:var(--b);white-space:nowrap;margin-left:auto;padding-left:6px}'
     /* период */
-    +'#p-bill .pers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}'
+    +'#p-bill .pers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}'
     +'#p-bill .per{border:1px solid var(--ln);background:#fff;border-radius:10px;padding:12px 13px;cursor:pointer;position:relative;transition:.13s}'
     +'#p-bill .per:hover{border-color:var(--bbd)}#p-bill .per.on{border-color:var(--b);background:var(--bw);box-shadow:0 0 0 1px var(--b)}'
     +'#p-bill .per .pt{font-size:12.5px;font-weight:700;color:var(--ik2);margin-bottom:6px;display:flex;align-items:center;gap:7px}'
     +'#p-bill .per .pdisc{font-size:10.5px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:1px 7px}'
     +'#p-bill .per .pv{font-size:17px;font-weight:800;letter-spacing:-.02em}#p-bill .per .pu{font-size:11.5px;color:var(--ik3);font-weight:600}'
     +'#p-bill .per .pold{font-size:11.5px;color:var(--ik4);text-decoration:line-through;margin-top:3px}'
+    /* выбор тарифа карточками (Виджет) */
+    +'#p-bill .ptiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
+    +'#p-bill .ptier{border:1px solid var(--ln);background:#fff;border-radius:var(--r2);padding:14px 15px;cursor:pointer;position:relative;text-align:left;font:inherit;transition:.13s}'
+    +'#p-bill .ptier:hover{border-color:var(--bbd)}#p-bill .ptier.on{border-color:var(--b);background:#fbfcff;box-shadow:0 0 0 1px var(--b)}'
+    +'#p-bill .ptier .ptdot{position:absolute;top:14px;right:14px;width:16px;height:16px;border-radius:50%;border:2px solid #d1d5db}'
+    +'#p-bill .ptier.on .ptdot{border-color:var(--b);background:var(--b);box-shadow:inset 0 0 0 3px #fff}'
+    +'#p-bill .ptier .ptn{font-size:13.5px;font-weight:800;color:var(--ik);margin-bottom:5px;padding-right:22px;letter-spacing:-.01em}'
+    +'#p-bill .ptier .ptp{font-size:17px;font-weight:800;color:var(--ik);letter-spacing:-.01em}#p-bill .ptier .ptp span{font-size:12px;font-weight:600;color:var(--ik3)}'
+    +'#p-bill .ptier .recb{position:absolute;top:-9px;left:14px;font-size:10px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:2px 9px}'
     /* карточки тарифов (plan-режим) */
-    +'#p-bill .tplans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}'
+    +'#p-bill .tplans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
     +'#p-bill .tplan{border:1px solid var(--ln);border-radius:var(--r2);padding:16px;background:#fff;cursor:pointer;position:relative;transition:.13s;display:flex;flex-direction:column}'
     +'#p-bill .tplan:hover{border-color:var(--bbd)}#p-bill .tplan.on{border-color:var(--b);background:#fbfcff;box-shadow:0 0 0 1px var(--b)}'
     +'#p-bill .tplan .recb{position:absolute;top:-9px;left:16px;font-size:10px;font-weight:800;color:#fff;background:var(--b);border-radius:20px;padding:2px 9px}'
@@ -178,13 +204,13 @@
     +'#p-bill .bs-trust .tic{width:34px;height:34px;border-radius:10px;background:var(--bw);display:flex;align-items:center;justify-content:center;color:var(--b)}#p-bill .bs-trust .tic svg{width:18px;height:18px}'
     +'#p-bill .bs-trust .tt{font-size:10.5px;color:var(--ik3);font-weight:600;line-height:1.3}'
     +'@media(max-width:1060px){#p-bill .bill-wrap{grid-template-columns:1fr}#p-bill .side{position:static}}'
-    +'@media(max-width:680px){#p-bill .feats,#p-bill .pers,#p-bill .tplans{grid-template-columns:1fr}}';
+    +'@media(max-width:680px){#p-bill .feats,#p-bill .pers,#p-bill .tplans,#p-bill .ptiers{grid-template-columns:1fr}}';
   var bst=document.createElement('style');bst.textContent=billCss;document.head.appendChild(bst);
 
   function rub(n){ return n.toLocaleString('ru-RU')+' ₽'; }
   /* состояние */
   var billState={ pi:0, pm:'card', promo:0, promoName:'' };
-  BILL.products.forEach(function(p){ p._per=PER_DEF; p._loc=0; p._plan=(p.active||0); p._opts={data:false,mng:false}; p._want=[]; });
+  BILL.products.forEach(function(p){ p._per=PER_DEF; p._loc=(p.planTiers?(p.active||0):0); p._plan=(p.active||0); p._opts={data:false,mng:false,crm:false}; p._want=[]; });
   var ICO='assets/bill/icons/', IMG='assets/bill/images/';
   /* мелкие линейные иконки для правой панели и способов оплаты */
   var SVG={
@@ -211,6 +237,7 @@
   /* цена опции-плитки за месяц для тарифа t. Для pct-опции («Ведение под ключ»)
      берём % от тарифа + цена «Данных на картах», если они выбраны. */
   function optPrice(f,t,p){
+    if(f.fix!=null) return f.fix;
     if(f.pct){ var base=t.m + ((p&&p._opts&&p._opts.data)?t.d:0); return Math.round(base*f.pct); }
     return t.d;
   }
@@ -233,11 +260,23 @@
   function plural(n){ var a=n%10,b=n%100; if(a===1&&b!==11)return 'филиал'; if(a>=2&&a<=4&&(b<10||b>=20))return 'филиала'; return 'филиалов'; }
   function bodyLoc(p){
     var eff=effTier(p), t=p.tiers[eff];
-    var locs = p.tiers.map(function(ti,i){
-      return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
-        + ti.loc+'<small>'+plural(ti.loc)+'</small></button>';
-    }).join('');
-    var tierline='<span class="ti-ic">'+SVG.info+'</span>Подходящий тариф: «<b>'+(t.band||t.name)+'</b>» · '+t.loc+' '+plural(t.loc);
+    var step1;
+    if(p.planTiers){
+      // шаг 1 — выбор тарифа карточками (Бесплатный / Базовый / Стандартный)
+      var ptiers = p.tiers.map(function(ti,i){
+        return '<button class="ptier'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'+(i===p.rec?'<span class="recb">Популярный</span>':'')
+          +'<span class="ptdot"></span><div class="ptn">'+ti.name+'</div>'
+          +'<div class="ptp">'+(ti.m>0?rub(ti.m)+'<span> / мес</span>':'Бесплатно')+'</div></button>';
+      }).join('');
+      step1='<div class="bstep">'+stepHead(1,'Выберите тариф','')+'<div class="ptiers">'+ptiers+'</div></div>';
+    } else {
+      var locs = p.tiers.map(function(ti,i){
+        return '<button class="loc'+(i===p._loc?' on':'')+'" data-loc="'+i+'">'
+          + ti.loc+'<small>'+plural(ti.loc)+'</small></button>';
+      }).join('');
+      var tierline='<span class="ti-ic">'+SVG.info+'</span>Подходящий тариф: «<b>'+(t.band||t.name)+'</b>» · '+t.loc+' '+plural(t.loc);
+      step1='<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>';
+    }
     var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc && !f.opt;    // входит в выбранный пакет филиалов (платная опция — не автоматически)
@@ -250,7 +289,7 @@
       var attr = base ? '' : ' data-feat="'+i+'"';
       return '<div class="'+cls+'"'+attr+'>'+chip+tip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+'</div>';
     }).join('');
-    return '<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>'
+    return step1
       + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div></div>'
       + '<div class="bstep">'+stepHead(3,'Период оплаты','')+'<div class="pers" id="bill-pers"></div></div>';
   }
@@ -320,10 +359,10 @@
     document.getElementById('bill-side').innerHTML = cur
       + '<div class="order"><h3>Ваш заказ</h3>'
         + '<div class="orow"><span>Тариф</span><b>'+name+'</b></div>'
-        + (tier?'<div class="orow"><span>Количество филиалов</span><b>'+tier.loc+'</b></div>':'')
+        + ((tier&&tier.loc!=null)?'<div class="orow"><span>Количество филиалов</span><b>'+tier.loc+'</b></div>':'')
         + (fc?'<div class="orow"><span>Выбранные функции</span><b>'+fc.on+' из '+fc.all+'</b></div>':'')
-        + (tier?'<div class="orow"><span>AI-ответы</span><b>'+(tier.auto==='нет'?'нет':tier.auto+' / мес')+'</b></div>':'')
-        + (tier?'<div class="orow"><span>Удаление негатива</span><b>'+(tier.del==='нет'?'нет':tier.del+' / мес')+'</b></div>':'')
+        + ((tier&&tier.auto!=null)?'<div class="orow"><span>AI-ответы</span><b>'+(tier.auto==='нет'?'нет':tier.auto+' / мес')+'</b></div>':'')
+        + ((tier&&tier.del!=null)?'<div class="orow"><span>Удаление негатива</span><b>'+(tier.del==='нет'?'нет':tier.del+' / мес')+'</b></div>':'')
         + '<div class="orow"><span>Период оплаты</span><b>'+monthsLbl+'</b></div>'
         + (cost?'<div class="calc">'+cost+'</div>':'')
         + '<div class="total"><span class="tl">Итого к оплате</span><span class="tr"><div class="tv">'+(total>0?rub(total):'0 ₽')+'</div>'+(total>0&&months>1?'<div class="tpm">'+rub(permonth)+' в месяц</div>':'')+'</span></div>'
