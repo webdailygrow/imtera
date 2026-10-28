@@ -89,17 +89,17 @@
             tip:['REST API к данным','Интеграции со своими системами','Токены и права доступа','Документация']},
           {ic:'mapdata2.png',  t:'Сквозная аналитика до продаж', d:'От клика до оплаты',     req:0, opt:true, optk:'crm', fix:6400,
             tip:['Связка реклама → заявка → продажа','Данные из CRM и телефонии','Выручка по каналам','Реальный ДРР до денег']},
-          {ic:'adyb.png',      t:'Реклама в Яндекс Бизнес', d:'Ведение под ключ',           req:0, opt:true, optk:'adyb', fix:8800,  promo:true,
+          {ic:'adyb.png',      t:'Реклама в Яндекс Бизнес', d:'Ведение под ключ',           req:0, opt:true, optk:'adyb', fix:8800,
             tip:['Настройка и ведение профиля','Приоритетное размещение на Картах','Акции и спецпредложения','Отчёт по звонкам и переходам']},
-          {ic:'adyd.png',      t:'Реклама в Яндекс Директ', d:'Ведение под ключ',           req:0, opt:true, optk:'adyd', fix:16800, promo:true,
+          {ic:'adyd.png',      t:'Реклама в Яндекс Директ', d:'Ведение под ключ',           req:0, opt:true, optk:'adyd', fix:16800,
             tip:['Поиск и РСЯ','Сбор семантики и минус-слов','Ведение ставок и бюджета','Еженедельная оптимизация']},
-          {ic:'advk.png',      t:'Реклама в ВКонтакте',     d:'Ведение под ключ',           req:0, opt:true, optk:'advk', fix:16800, promo:true,
+          {ic:'advk.png',      t:'Реклама в ВКонтакте',     d:'Ведение под ключ',           req:0, opt:true, optk:'advk', fix:16800,
             tip:['Таргет во ВКонтакте','Настройка аудиторий','Креативы и А/B-тесты','Ведение и оптимизация']},
-          {ic:'adav.png',      t:'Реклама на Авито',        d:'Ведение под ключ',           req:0, opt:true, optk:'adav', fix:16800, promo:true,
+          {ic:'adav.png',      t:'Реклама на Авито',        d:'Ведение под ключ',           req:0, opt:true, optk:'adav', fix:16800,
             tip:['Продвижение объявлений','Оптимизация карточек','Управление ставками','Отчёт по обращениям']},
-          {ic:'collect.png',   t:'SEO продвижение сайта',   d:'Рост позиций в поиске',      req:0, opt:true, optk:'adseo', fix:16800, promo:true,
+          {ic:'support2.png',  t:'SEO продвижение сайта',   d:'Рост позиций в поиске',      req:0, opt:true, optk:'adseo', fix:16800,
             tip:['Технический и контентный SEO','Сбор семантики','Ссылочное продвижение','Ежемесячный отчёт по позициям']},
-          {ic:'support2.png',  t:'Техническая поддержка сайта', d:'Доработки и сопровождение', req:0, opt:true, optk:'adsup', fix:8800, promo:true,
+          {ic:'managed.png',   t:'Техническая поддержка сайта', d:'Доработки и сопровождение', req:0, opt:true, optk:'adsup', fix:8800,
             tip:['Правки и доработки сайта','Обновления и безопасность','Резервные копии','Контроль работоспособности']}
         ]}
     ]
@@ -136,12 +136,6 @@
     +'#p-bill .tierline .ti-ic{flex:0 0 auto;color:var(--b)}#p-bill .tierline .ti-ic svg{width:17px;height:17px;display:block}'
     /* матрица возможностей */
     +'#p-bill .feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}'
-    /* двухколоночная раскладка: слева возможности, справа реклама и услуги */
-    +'#p-bill .feat-split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}'
-    +'#p-bill .fgh{font-size:12px;font-weight:800;color:var(--ik3);text-transform:uppercase;letter-spacing:.03em;margin-bottom:9px}'
-    +'#p-bill .feats-2{grid-template-columns:repeat(2,minmax(0,1fr))}'
-    +'#p-bill .feats-1{grid-template-columns:1fr}'
-    +'@media(max-width:860px){#p-bill .feat-split{grid-template-columns:1fr}#p-bill .feats-2{grid-template-columns:repeat(2,minmax(0,1fr))}}'
     +'#p-bill .feat{border:1px solid var(--ln);border-radius:var(--r2);padding:12px 13px;background:#fff;position:relative;transition:.13s}'
     +'#p-bill .feat.on{background:#f3f9f5;border-color:var(--okbd)}#p-bill .feat.soon{background:var(--warnbg);border-color:var(--warnbd)}'
     +'#p-bill .feat[data-feat]{cursor:pointer}'
@@ -313,7 +307,7 @@
       var tierline='<span class="ti-ic">'+SVG.info+'</span>Подходящий тариф: «<b>'+(t.band||t.name)+'</b>» · '+t.loc+' '+plural(t.loc);
       step1='<div class="bstep">'+stepHead(1,'Количество филиалов','')+'<div class="bsub">Выберите, для скольких филиалов будет работать сервис</div><div class="locs">'+locs+'</div><div class="tierline">'+tierline+'</div></div>';
     }
-    function featHtml(f,i){
+    var feats = p.feats.map(function(f,i){
       if(f.soon) return '<div class="feat soon"><span class="fchip soon">Скоро</span><img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div></div>';
       var base = f.req<=p._loc && !f.opt;    // входит в выбранный пакет (платная опция — не автоматически)
       var on   = f.opt ? p._opts[f.optk] : (f.req<=eff);
@@ -324,22 +318,9 @@
       var tip = f.tip ? '<span class="finfo">'+SVG.info+'<span class="ftip"><b>'+f.t+'</b><ul>'+f.tip.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></span></span>' : '';
       var attr = base ? '' : ' data-feat="'+i+'"';
       return '<div class="'+cls+'"'+attr+'>'+chip+tip+'<img class="fi" src="'+ICO+f.ic+'" alt=""><div class="ft">'+f.t+'</div><div class="fd">'+f.d+'</div>'+priceline+'</div>';
-    }
-    var hasPromo = p.feats.some(function(f){return f.promo;});
-    var step2;
-    if(hasPromo){
-      // слева — возможности по тарифам, справа — рекламные каналы и услуги
-      var mainF = p.feats.map(function(f,i){return f.promo?'':featHtml(f,i);}).join('');
-      var promoF = p.feats.map(function(f,i){return f.promo?featHtml(f,i):'';}).join('');
-      step2 = '<div class="bstep">'+stepHead(2,'Возможности тарифа','')
-        + '<div class="feat-split">'
-          + '<div class="fcol"><div class="fgh">Аналитика и аудит</div><div class="feats feats-2">'+mainF+'</div></div>'
-          + '<div class="fcol"><div class="fgh">Реклама и услуги</div><div class="feats feats-1">'+promoF+'</div></div>'
-        + '</div></div>';
-    } else {
-      step2 = '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+p.feats.map(featHtml).join('')+'</div></div>';
-    }
-    return step1 + step2
+    }).join('');
+    return step1
+      + '<div class="bstep">'+stepHead(2,'Возможности тарифа','')+'<div class="feats">'+feats+'</div></div>'
       + '<div class="bstep">'+stepHead(3,'Период оплаты','')+'<div class="pers" id="bill-pers"></div></div>';
   }
 
