@@ -6,6 +6,8 @@ window.DG = (function(){
   function page(id, init){ pages[id] = init; }
 
   function go(id){
+    // не прячем текущую страницу, если такой страницы нет (иначе пустой экран)
+    if(!document.querySelector('[data-page="'+id+'"]')) return;
     var found = false;
     document.querySelectorAll('[data-page]').forEach(function(s){
       var on = s.getAttribute('data-page') === id;
@@ -72,5 +74,15 @@ window.DG = (function(){
     });
   }
 
-  return { page:page, go:go, boot:boot, stars:stars, fmt:fmt, money:money, plural:plural, esc:esc, toast:toast };
+  // метрика «Данные» (0–100): балл заполнения карточки филиала на площадках.
+  // Берём b.data, если задан; иначе детерминированный демо-скор из признаков филиала.
+  function dataScore(b){
+    if(!b) return 0;
+    if(b.data!=null) return b.data;
+    var s = 35 + (b.site>0?12:0) + (b.verif?18:0) + (b.gis!=null?8:0) + Math.min(25, Math.round((b.views||0)/250));
+    return Math.max(8, Math.min(100, s));
+  }
+  function scoreColor(s){ return s>=80?'#16a34a':s>=50?'#d97706':'#dc2626'; }
+
+  return { page:page, go:go, boot:boot, stars:stars, fmt:fmt, money:money, plural:plural, esc:esc, toast:toast, dataScore:dataScore, scoreColor:scoreColor };
 })();

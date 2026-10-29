@@ -85,7 +85,7 @@ DG.page('mapdata/analytics', function(root){
   // ---- Сортировка таблицы филиалов ----
   var sortState={ reviews:{key:null,dir:null}, data:{key:null,dir:null} };
   var REV_KEYS={ avg:function(f){return parseFloat(f.avg);}, total:function(f){return f.total;}, neu:function(f){return f.neu;}, ans:function(f){return f.ans;} };
-  var DAT_KEYS={ rating:function(b){return b.rating==null?-1:b.rating;}, views:function(b){return b.views;}, routes:function(b){return b.routes;}, calls:function(b){return b.calls;}, site:function(b){return b.site;} };
+  var DAT_KEYS={ rating:function(b){return DG.dataScore(b);}, views:function(b){return b.views;}, routes:function(b){return b.routes;}, calls:function(b){return b.calls;}, site:function(b){return b.site;} };
   function sortRows(base, mode){
     var st=sortState[mode]; if(!st.key) return base;
     var acc=(mode==='data'?DAT_KEYS:REV_KEYS)[st.key]; if(!acc) return base;
@@ -142,9 +142,11 @@ DG.page('mapdata/analytics', function(root){
     var mut='<span class="mut">—</span>';
     var body=sortRows(window.DGDATA.branches,'data').map(function(b){
       var d=DYN[b.name]; var noData=(d==null);
-      var rating = b.rating!=null ? b.rating.toFixed(1)+rBadge(b.d) : mut;
+      var sc=DG.dataScore(b), sCol=DG.scoreColor(sc);
+      var dataTd='<td><div style="display:flex;align-items:center;gap:8px;min-width:116px"><b style="width:26px;color:'+sCol+'">'+sc+'</b>'
+        +'<div style="flex:1;max-width:80px;height:5px;background:#e6e9f2;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:'+sc+'%;background:'+sCol+'"></i></div></div></td>';
       return '<tr><td class="td-name"><a class="fil-link" data-fil="'+DG.esc(b.name)+'">'+DG.esc(b.name)+'</a></td>'
-        +'<td class="td-rating">'+rating+'</td>'
+        +dataTd
         +'<td>'+(noData?mut:DG.fmt(b.views)+dBadge(d[0]))+'</td>'
         +'<td>'+(noData?mut:b.routes+dBadge(d[1]))+'</td>'
         +'<td>'+(noData?mut:b.calls+dBadge(d[2]))+'</td>'

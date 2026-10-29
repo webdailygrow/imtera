@@ -3,7 +3,7 @@
   <div class="page-sub">Измените информацию один раз — она обновится на Яндекс, 2ГИС и Google</div></div>
 </div>
 
-<!-- ===== СПИСОК ФИЛИАЛОВ (как «Организации» в Яндекс Бизнес) ===== -->
+<!-- ===== СПИСОК ФИЛИАЛОВ ===== -->
 <div id="card-list-view">
   <div class="row" style="gap:10px;margin-bottom:14px;flex-wrap:wrap">
     <div class="org-search">
@@ -16,7 +16,7 @@
     <div class="table-wrap">
       <table class="org-table">
         <thead><tr>
-          <th>Название и адрес</th><th>Отзывы / Фото</th><th>Данные</th><th>Продвижение</th><th>Статус</th>
+          <th>Филиал</th><th>Данные</th><th>Рейтинг</th><th>Фото</th><th>Просмотры</th><th>Маршруты</th><th>Звонки</th><th>Сайт</th><th>Верификация</th>
         </tr></thead>
         <tbody id="org-rows"></tbody>
       </table>
@@ -24,35 +24,328 @@
   </div>
 </div>
 
-<!-- ===== РЕДАКТИРОВАНИЕ КАРТОЧКИ ФИЛИАЛА ===== -->
+<!-- ===== РЕДАКТИРОВАНИЕ КАРТОЧКИ (перенос 1:1 из dailygrow_data.html) ===== -->
 <div id="card-edit-view" hidden>
   <button class="btn" id="card-back" style="margin-bottom:12px;padding:6px 12px">← К списку филиалов</button>
-  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-    <div style="font-size:13px;color:var(--ink3)">Филиал</div>
-    <div class="row" style="gap:12px"><span class="update-note" style="margin:0">Данные с площадок обновлены 2 дня назад</span><button class="btn">Обновить</button></div>
-  </div>
-  <div class="fil-picker" id="fil-picker"></div>
-  <div class="grid cols2" style="align-items:start;grid-template-columns:1fr 300px">
-    <div class="grid" style="gap:16px">
-      <div class="card">
-        <div class="card-title">Основные данные</div>
-        <div class="field"><label>Название организации</label><input type="text" value="Точно Сочно"></div>
-        <div class="row" style="gap:12px">
-          <div class="field" style="flex:1"><label>Телефон</label><input type="text" value="+7 (343) 219-58-88"></div>
-          <div class="field" style="flex:1"><label>Сайт</label><input type="text" value="http://tochnosochno.ru/"></div>
-        </div>
-        <div class="field"><label>Адрес</label><input type="text" id="card-addr" value="Екатеринбург, улица Владимира Высоцкого"></div>
+  <!-- scoped дизайн-система редактора «Данные на картах» -->
+  <style>
+  .ddc{--accent:#5B6CF9;--accent-h:#4A5BE8;--accent-bg:#F0F1FE;--accent-bg2:#EEEFFE;--green:#22C55E;--green-bg:#DCFCE7;--green-t:#166534;--red:#EF4444;--red-bg:#FEF2F2;--amber:#F59E0B;--amber-bg:#FEF3C7;--amber-t:#92400E;--card:#FFFFFF;--inner:#F8F9FC;--border:#E5E9F2;--border-in:#F0F2F8;--t:#1E2740;--t2:#64748B;--t3:#7C879E;color:var(--t);font-size:14px}
+  .ddc *,.ddc *::before,.ddc *::after{box-sizing:border-box}
+  .ddc .card{background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:12px}
+  .ddc .card-head{padding:12px 16px;border-bottom:1px solid var(--border-in);display:flex;align-items:center;gap:8px}
+  .ddc .card-title{font-size:13px;font-weight:600;color:var(--t)}
+  .ddc .card-body{padding:16px}
+  .ddc .badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .ddc .b-green{background:var(--green-bg);color:var(--green-t)}.ddc .b-red{background:var(--red-bg);color:var(--red)}.ddc .b-amber{background:var(--amber-bg);color:var(--amber-t)}.ddc .b-blue{background:var(--accent-bg);color:var(--accent)}
+  .ddc .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:inherit;transition:background .12s;white-space:nowrap}
+  .ddc .btn-primary{background:var(--accent);color:#fff}.ddc .btn-primary:hover{background:var(--accent-h)}.ddc .btn-primary:disabled{opacity:.45;cursor:default}
+  .ddc .btn-ghost{background:var(--card);color:var(--t2);border:1px solid var(--border)}.ddc .btn-ghost:hover{border-color:#CDD3E6}
+  .ddc .btn-sm{padding:5px 11px;font-size:12px}
+  .ddc .form-row{margin-bottom:14px}
+  .ddc .form-label{font-size:12px;font-weight:500;color:var(--t2);margin-bottom:5px;display:flex;align-items:center;gap:6px}
+  .ddc .form-input{width:100%;height:36px;border:1px solid var(--border);border-radius:7px;padding:0 11px;font-size:13px;color:var(--t);font-family:inherit;background:var(--card);outline:none;transition:border-color .15s}
+  .ddc .form-input:focus{border-color:var(--accent)}.ddc .form-input::placeholder{color:var(--t3)}
+  .ddc .form-textarea{width:100%;border:1px solid var(--border);border-radius:7px;padding:10px 11px;font-size:13px;color:var(--t);font-family:inherit;background:var(--card);outline:none;resize:vertical;min-height:90px;line-height:1.65;transition:border-color .15s}
+  .ddc .form-textarea:focus{border-color:var(--accent)}
+  .ddc .form-hint{font-size:11.5px;color:var(--t3);margin-top:4px}
+  .ddc .form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ddc .form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .ddc .editor-layout{display:grid;grid-template-columns:1fr 260px;gap:16px;align-items:start}
+  .ddc .platform-status{display:flex;flex-direction:column;gap:8px}
+  .ddc .pstat-card{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:12px 14px}
+  .ddc .pstat-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ddc .pstat-name{font-size:13px;font-weight:600;color:var(--t)}.ddc .pstat-head-right{margin-left:auto}
+  .ddc .pstat-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border-in);font-size:12px}.ddc .pstat-row:last-child{border-bottom:none}
+  .ddc .pstat-field{color:var(--t2)}.ddc .pstat-val{color:var(--t3);font-size:11.5px;display:flex;align-items:center;gap:4px}
+  .ddc .pstat-ok{color:var(--green)}.ddc .pstat-warn{color:var(--amber)}.ddc .pstat-miss{color:var(--red)}
+  .ddc .quality-bar-wrap{margin-top:10px}.ddc .quality-bar-label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--t3);margin-bottom:4px}
+  .ddc .quality-bar-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}.ddc .quality-bar-fill{height:100%;border-radius:3px;transition:width .5s ease}
+  .ddc .ai-bar{display:flex;align-items:center;gap:6px;padding:9px 14px;border-bottom:1px solid var(--border-in);background:var(--inner)}
+  .ddc .ai-icon{font-size:14px;flex-shrink:0}.ddc .ai-label{font-size:12.5px;font-weight:500;color:var(--t2);white-space:nowrap}
+  .ddc .ai-reasons{display:flex;gap:4px;flex-wrap:wrap}.ddc .ai-reason{font-size:11px;font-weight:500;color:var(--accent);background:var(--accent-bg2);border-radius:4px;padding:2px 7px}
+  .ddc .ai-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .ddc .ai-link{font-size:12px;color:var(--t3);background:none;border:none;cursor:pointer;font-family:inherit;padding:0;display:flex;align-items:center;gap:3px;transition:color .15s}.ddc .ai-link:hover{color:var(--accent)}
+  .ddc .ai-regen{font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;font-family:inherit;padding:0;display:flex;align-items:center;gap:3px}.ddc .ai-regen:disabled{color:var(--t3);cursor:default}
+  .ddc .skel-wrap{padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+  .ddc .skel{height:13px;background:linear-gradient(90deg,#E5E9F2 25%,#F0F2F8 50%,#E5E9F2 75%);background-size:200% 100%;border-radius:4px;animation:ddc-shimmer 1.4s infinite}
+  @keyframes ddc-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  @keyframes ddc-pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .ddc .prompt-block{display:none;margin:0 16px 12px;background:var(--inner);border:1px solid var(--border-in);border-radius:7px;padding:10px 12px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--t2);line-height:1.6;white-space:pre-wrap;max-height:130px;overflow-y:auto}.ddc .prompt-block.visible{display:block}
+  .ddc .hours-grid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 10px;align-items:center}
+  .ddc .hours-day{font-size:12.5px;color:var(--t2);font-weight:500}.ddc .hours-input{height:32px;border:1px solid var(--border);border-radius:6px;padding:0 9px;font-size:13px;color:var(--t);font-family:inherit;outline:none;width:100%}.ddc .hours-input:focus{border-color:var(--accent)}
+  .ddc .hours-alert{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px 12px;background:var(--amber-bg);border-radius:7px;font-size:12.5px;color:var(--amber-t);line-height:1.5}
+  .ddc .sup{margin-left:auto;font-size:10.5px;color:var(--t3);font-weight:600}.ddc .sup b{color:var(--accent);font-weight:700}
+  .ddc .pay-grid{display:flex;flex-wrap:wrap;gap:8px 16px}.ddc .pay-grid label,.ddc .attr-lbl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--t2);cursor:pointer}.ddc .pay-grid input,.ddc .attr-lbl input{accent-color:var(--accent)}
+  .ddc .divider{height:1px;background:var(--border-in);margin:16px 0}
+  .ddc .cat-current{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .ddc .cat-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12.5px;font-weight:500;background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-bg2)}
+  .ddc .cat-chip-del{cursor:pointer;opacity:.6;font-size:13px;line-height:1}.ddc .cat-chip-del:hover{opacity:1}
+  .ddc .ai-cats{background:var(--inner);border:1px solid var(--border-in);border-radius:8px;padding:12px;margin-top:4px}
+  .ddc .ai-cats-title{font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+  .ddc .ai-cat-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-in)}.ddc .ai-cat-row:last-child{border-bottom:none}
+  .ddc .ai-cat-name{font-size:13px;color:var(--t);flex:1}.ddc .ai-cat-conf{display:flex;align-items:center;gap:6px}
+  .ddc .ai-cat-bar{width:60px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}.ddc .ai-cat-fill{height:100%;border-radius:2px;background:var(--accent)}
+  .ddc .ai-cat-pct{font-size:11.5px;color:var(--t3);font-weight:600;width:28px;text-align:right}
+  .ddc .ai-cat-add{font-size:12px;color:var(--accent);background:none;border:1px solid var(--accent-bg2);border-radius:5px;padding:2px 8px;cursor:pointer;font-family:inherit;white-space:nowrap}.ddc .ai-cat-add:hover{background:var(--accent-bg)}.ddc .ai-cat-add.added{color:var(--green);border-color:var(--green-bg);background:var(--green-bg);cursor:default}
+  .ddc .pub-dot{width:6px;height:6px;border-radius:50%;background:var(--t3);flex-shrink:0}.ddc .pub-dot.publishing{background:var(--amber);animation:ddc-pulse 1.2s infinite}.ddc .pub-dot.ok{background:var(--green)}
+  .ddc .plat-tabs{display:flex;gap:2px;background:var(--inner);border:1px solid var(--border);border-radius:8px;padding:3px;width:fit-content}
+  .ddc .plat-tab{padding:6px 14px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--t3);cursor:pointer;border:none;background:transparent;font-family:inherit;transition:background .1s,color .1s;display:flex;align-items:center;gap:5px}
+  .ddc .plat-tab.active{background:var(--card);color:var(--t);box-shadow:0 1px 3px rgba(0,0,0,.07)}
+  .ddc .plat-dot-ya{width:7px;height:7px;border-radius:50%;background:#FC3F1D}.ddc .plat-dot-2g{width:7px;height:7px;border-radius:50%;background:#009B3A}.ddc .plat-dot-go{width:7px;height:7px;border-radius:50%;background:#4285F4}
+  .ddc .branch-select{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid #CDD3E6;border-radius:8px;padding:0 8px;height:34px;color:var(--accent);font-weight:600}.ddc .branch-select svg{color:var(--accent);flex-shrink:0}
+  .ddc .branch-select select{border:none;background:transparent;font-family:inherit;font-size:13px;font-weight:600;color:var(--t);outline:none;cursor:pointer}
+  .ddc .verify-badge{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;font-size:11.5px}
+  @media(max-width:900px){.ddc .editor-layout{grid-template-columns:1fr}.ddc .form-grid-2,.ddc .form-grid-3{grid-template-columns:1fr}}
+  </style>
+
+  <div class="ddc">
+    <!-- Branch selector + Platform tabs -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <div class="branch-select">
+        <svg width="12" height="12" fill="none" viewBox="0 0 12 12"><path d="M6 1.5a3 3 0 013 3c0 2-3 5.5-3 5.5S3 6.5 3 4.5a3 3 0 013-3z" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="4.5" r="1" stroke="currentColor" stroke-width="1.1"/></svg>
+        <select id="editor-branch" onchange="setEditorBranch(this.value)"></select>
       </div>
-      <div class="card">
-        <div class="card-title">Часы работы</div>
-        <div id="card-hours"></div>
+      <div class="plat-tabs">
+        <button class="plat-tab active" onclick="setPlat(this)"><span class="plat-dot-ya"></span>Яндекс</button>
+        <button class="plat-tab" onclick="setPlat(this)"><span class="plat-dot-2g"></span>2ГИС</button>
+        <button class="plat-tab" onclick="setPlat(this)"><span class="plat-dot-go"></span>Google</button>
       </div>
-      <div class="card">
-        <div class="card-title">Категории и атрибуты</div>
-        <div style="margin-bottom:12px"><span class="chip">Быстрое питание · основная</span> <span class="chip">Кафе</span> <span class="chip" style="color:var(--brand);border-color:var(--brand-bd)">+ Добавить рубрику</span></div>
-        <div class="row" style="flex-wrap:wrap;gap:14px;font-size:13px" id="card-attrs"></div>
+      <div id="sync-bar" style="display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--t3)">
+        <span class="pub-dot ok" style="flex:none"></span>
+        <span>Данные с площадок обновлены <span id="sync-ago">12 мин</span> назад</span>
+        <button class="btn btn-sm btn-ghost" style="padding:4px 10px" onclick="refreshSync(this)">
+          <svg width="12" height="12" fill="none" viewBox="0 0 12 12"><path d="M10 6a4 4 0 11-1.2-2.8M10 1.5V4H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Обновить</button>
       </div>
     </div>
-    <div class="grid" style="gap:16px" id="card-status"></div>
+
+    <div class="editor-layout">
+      <!-- LEFT: form -->
+      <div>
+        <!-- Основные данные -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1.5" y="2" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5h6M4 7.5h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <span class="card-title">Основные данные</span>
+            <span class="badge b-green" style="margin-left:auto;font-size:10.5px">Сохранено</span>
+          </div>
+          <div class="card-body">
+            <div class="form-row"><div class="form-label">Название организации</div><input class="form-input" id="ed-name" value="Точно Сочно"></div>
+            <div class="form-grid-2">
+              <div class="form-row"><div class="form-label">Телефон</div><input class="form-input" id="ed-phone" value="+7 (343) 123-45-67"></div>
+              <div class="form-row"><div class="form-label">Сайт</div><input class="form-input" value="tochno-sochno.ru"></div>
+            </div>
+            <div class="form-row"><div class="form-label">Адрес</div><input class="form-input" id="ed-address" value="Екатеринбург, ул. 8 Марта, 145/3">
+              <div class="form-hint">Начните вводить — подскажем через Dadata</div></div>
+          </div>
+        </div>
+
+        <!-- Описание с AI -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1.5" y="2" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 5h6M4 7h6M4 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <span class="card-title">Описание</span>
+            <span class="badge b-amber" style="margin-left:auto;font-size:10.5px">⚠ 47 симв. — мало</span>
+          </div>
+          <div class="ai-bar">
+            <span class="ai-icon">✨</span><span class="ai-label">AI-помощник</span>
+            <div class="ai-reasons"><span class="ai-reason">вкусно</span><span class="ai-reason">быстрое обслуживание</span><span class="ai-reason">уютно</span></div>
+            <div class="ai-actions">
+              <button class="ai-regen" id="desc-regen" onclick="genDescription()">✦ Улучшить с AI</button>
+              <button class="ai-link" onclick="togglePromptBlock('desc-prompt', this)">Показать промпт</button>
+            </div>
+          </div>
+          <div class="prompt-block" id="desc-prompt">Ты SEO-специалист. Напиши описание для карточки «{org}» на {source}.
+Используй ключевые слова из отзывов клиентов: {keywords}.
+Категория бизнеса: {category}.
+Ограничение: {limit} символов.
+Стиль: живой, без штампов. Без эмодзи.
+Верни только текст описания.</div>
+          <div class="skel-wrap" id="desc-skel" style="display:none">
+            <div class="skel" style="width:92%"></div><div class="skel" style="width:78%"></div><div class="skel" style="width:96%"></div><div class="skel" style="width:65%"></div>
+          </div>
+          <div class="card-body" style="padding-top:0;border-top:1px solid var(--border-in)">
+            <textarea class="form-textarea" id="desc-text" style="min-height:110px;border:none;border-radius:0;padding:14px 0;margin:0" oninput="updateDescCounter()">Кафе домашней кухни на 8 Марта.</textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+              <div class="form-hint" id="desc-keywords-hint" style="display:none">AI нашёл в отзывах: <strong>вкусно</strong>, <strong>быстрое обслуживание</strong>, <strong>уютно</strong> — добавлены в описание</div>
+              <div class="form-hint" style="margin-left:auto" id="desc-counter">31 из 250 симв. (Яндекс)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Категории с AI -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M2 2h4v4H2zM8 2h4v4H8zM2 8h4v4H2zM8 8h4v4H8z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            <span class="card-title">Категории и атрибуты</span>
+          </div>
+          <div class="card-body">
+            <div class="form-label" style="margin-bottom:8px">Текущие категории</div>
+            <div class="cat-current" id="cat-list"><div class="cat-chip">Кафе <span class="cat-chip-del" onclick="removeChip(this)">×</span></div></div>
+            <div class="ai-cats">
+              <div class="ai-cats-title"><span>✨</span> AI рекомендует добавить</div>
+              <div class="ai-cat-row"><div class="ai-cat-name">Столовая</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:90%"></div></div><div class="ai-cat-pct">90%</div></div><button class="ai-cat-add" id="cat-add-1" onclick="addCat('Столовая','cat-add-1')">+ Добавить</button></div>
+              <div class="ai-cat-row"><div class="ai-cat-name">Доставка еды</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:72%"></div></div><div class="ai-cat-pct">72%</div></div><button class="ai-cat-add" id="cat-add-2" onclick="addCat('Доставка еды','cat-add-2')">+ Добавить</button></div>
+              <div class="ai-cat-row"><div class="ai-cat-name">Бизнес-ланчи</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:64%"></div></div><div class="ai-cat-pct">64%</div></div><button class="ai-cat-add" id="cat-add-3" onclick="addCat('Бизнес-ланчи','cat-add-3')">+ Добавить</button></div>
+            </div>
+            <div class="divider"></div>
+            <div class="form-label" style="margin-bottom:8px">Атрибуты</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <label class="attr-lbl"><input type="checkbox" checked> Wi-Fi</label>
+              <label class="attr-lbl"><input type="checkbox" checked> Парковка</label>
+              <label class="attr-lbl"><input type="checkbox" checked> Оплата картой</label>
+              <label class="attr-lbl"><input type="checkbox"> Детские места</label>
+              <label class="attr-lbl"><input type="checkbox" checked> Доставка</label>
+              <label class="attr-lbl"><input type="checkbox"> Веранда / летник</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Часы работы -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.2"/><path d="M7 4v3.5l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <span class="card-title">Часы работы</span>
+            <span class="badge b-amber" style="margin-left:auto;font-size:10.5px">⚠ AI-алерт</span>
+          </div>
+          <div class="card-body">
+            <div class="hours-grid">
+              <div class="hours-day">Пн–Пт</div><div><input class="hours-input" value="09:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="22:00"></div>
+              <div class="hours-day">Сб</div><div><input class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="23:00"></div>
+              <div class="hours-day">Вс</div><div><input class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="22:00"></div>
+            </div>
+            <div class="hours-alert">
+              <span style="flex-shrink:0;font-size:16px">⚠️</span>
+              <div><strong style="display:block;margin-bottom:3px">AI нашёл несоответствие в отзывах</strong>
+              23 отзыва упоминают закрытую дверь между 21:00 и 22:00 — клиенты не успевают. Рассмотрите закрытие в 21:30 по будням или уточните последний вход.
+              <div style="margin-top:6px;display:flex;gap:8px"><button class="btn btn-sm" style="background:var(--amber);color:#fff">Посмотреть отзывы</button><button class="btn btn-sm btn-ghost">Игнорировать</button></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Контакты и ссылки -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M3 2.5h2l1 3-1.5 1a7 7 0 004 4l1-1.5 3 1v2.5C11 13 2 8 3 2.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            <span class="card-title">Контакты и ссылки</span><span class="sup"><b>Я</b> · <b>2Г</b> · <b>G</b></span>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+              <div class="form-row"><div class="form-label">Доп. телефон</div><input class="form-input" placeholder="+7 (___) ___-__-__"></div>
+              <div class="form-row"><div class="form-label">E-mail</div><input class="form-input" value="hello@tochno-sochno.ru"></div>
+            </div>
+            <div class="form-grid-3">
+              <div class="form-row"><div class="form-label">ВКонтакте</div><input class="form-input" value="vk.com/tochnosochno"></div>
+              <div class="form-row"><div class="form-label">Telegram</div><input class="form-input" value="@tochno_sochno"></div>
+              <div class="form-row"><div class="form-label">WhatsApp</div><input class="form-input" placeholder="номер"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Адрес и навигация -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 1.5a4 4 0 014 4c0 3-4 7-4 7s-4-4-4-7a4 4 0 014-4z" stroke="currentColor" stroke-width="1.2"/><circle cx="7" cy="5.5" r="1.3" stroke="currentColor" stroke-width="1.2"/></svg>
+            <span class="card-title">Адрес и навигация</span><span class="sup"><b>Я</b> · <b>2Г</b></span>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+              <div class="form-row"><div class="form-label">Этаж / помещение</div><input class="form-input" value="1 этаж"></div>
+              <div class="form-row"><div class="form-label">Как найти вход</div><input class="form-input" value="отдельный вход со двора"></div>
+            </div>
+            <div class="form-row"><div class="form-label">Ориентир</div><input class="form-input" value="рядом с остановкой, напротив сквера"></div>
+            <div class="attr-lbl" style="margin-top:4px"><input type="checkbox"> Поставить точку входа на карте вручную</div>
+          </div>
+        </div>
+
+        <!-- Способы оплаты -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1.5" y="3" width="11" height="8" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 6h11" stroke="currentColor" stroke-width="1.2"/></svg>
+            <span class="card-title">Способы оплаты</span><span class="sup"><b>Я</b> · <b>2Г</b> · <b>G</b></span>
+          </div>
+          <div class="card-body"><div class="pay-grid">
+            <label><input type="checkbox" checked> Наличные</label><label><input type="checkbox" checked> Банковские карты</label><label><input type="checkbox" checked> СБП / QR</label>
+            <label><input type="checkbox"> Оплата онлайн</label><label><input type="checkbox"> Безнал для юрлиц</label><label><input type="checkbox"> Чаевые по QR</label>
+          </div></div>
+        </div>
+
+        <!-- Меню, товары и цены -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="2" y="1.5" width="10" height="11" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 4.5h5M4.5 6.5h5M4.5 8.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <span class="card-title">Меню, товары и цены</span><span class="sup"><b>Я</b> · <b>2Г</b> · <b>G</b></span>
+          </div>
+          <div class="card-body">
+            <div class="form-row"><div class="form-label">Ссылка на меню (PDF / сайт)</div><input class="form-input" value="tochno-sochno.ru/menu"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--inner);border:1px solid var(--border-in);border-radius:8px;padding:10px 12px">
+              <div style="font-size:12.5px;color:var(--t2)">Загружено позиций: <strong style="color:var(--t)">18</strong> — с фото и ценами, витрина на всех площадках</div>
+              <button class="btn btn-sm btn-ghost">Управлять товарами</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Реквизиты и верификация -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 1.5l4.5 2v3c0 3-2 5-4.5 6-2.5-1-4.5-3-4.5-6v-3l4.5-2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 7l1.5 1.5L9.5 5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="card-title">Реквизиты и верификация</span><span class="verify-badge" style="margin-left:auto">✓ синяя галочка Яндекс</span>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-3">
+              <div class="form-row"><div class="form-label">ИНН</div><input class="form-input" value="6670000000"></div>
+              <div class="form-row"><div class="form-label">ОГРН</div><input class="form-input" value="1156600000000"></div>
+              <div class="form-row"><div class="form-label">Юр. название</div><input class="form-input" value="ООО «Точно Сочно»"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;background:var(--accent-bg);border:1px solid var(--accent-bg2);border-radius:8px;padding:10px 12px;margin-top:4px">
+              <span style="font-size:16px">🔵</span>
+              <div style="flex:1;font-size:12.5px;color:var(--t2)">Верификация в Яндекс Бизнес подтверждена — карточка получает синюю галочку и приоритет в выдаче. 2ГИС — на модерации.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Publish footer -->
+        <div style="display:flex;gap:10px;align-items:center;margin-top:4px">
+          <button class="btn btn-ghost">Отменить</button><span style="margin-left:auto"></span>
+          <button class="btn btn-ghost" onclick="saveDraft(this)">
+            <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M2.5 2h6l2.5 2.5V11h-8.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 2v3h4V2" stroke="currentColor" stroke-width="1.2"/></svg>Сохранить</button>
+          <button class="btn btn-primary" onclick="publishCard()">
+            <svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M2 7l3.5 3.5L11 3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Опубликовать</button>
+        </div>
+        <div id="pub-result" style="display:none;margin-top:10px"></div>
+      </div>
+
+      <!-- RIGHT: platform status -->
+      <div class="platform-status">
+        <div class="pstat-card">
+          <div class="pstat-head"><span class="plat-dot-ya"></span><span class="pstat-name">Яндекс Карты</span><div class="pstat-head-right"><span class="badge b-green" style="font-size:10.5px">Опубл.</span></div></div>
+          <div class="pstat-row"><span class="pstat-field">Название</span><span class="pstat-val pstat-ok">✓</span></div>
+          <div class="pstat-row"><span class="pstat-field">Адрес</span><span class="pstat-val pstat-ok">✓</span></div>
+          <div class="pstat-row"><span class="pstat-field">Телефон</span><span class="pstat-val pstat-ok">✓</span></div>
+          <div class="pstat-row"><span class="pstat-field">Описание</span><span class="pstat-val pstat-warn">⚠ 31 симв.</span></div>
+          <div class="pstat-row"><span class="pstat-field">Фото</span><span class="pstat-val pstat-warn">⚠ 4 из 5</span></div>
+          <div class="pstat-row"><span class="pstat-field">Верификация</span><span class="pstat-val verify-badge">✓ синяя галочка</span></div>
+          <div class="quality-bar-wrap"><div class="quality-bar-label"><span>Заполнение</span><span>78%</span></div><div class="quality-bar-track"><div class="quality-bar-fill" style="width:78%;background:var(--amber)"></div></div></div>
+        </div>
+        <div class="pstat-card">
+          <div class="pstat-head"><span class="plat-dot-2g"></span><span class="pstat-name">2ГИС</span><div class="pstat-head-right"><span class="badge b-red" style="font-size:10.5px">Проблемы</span></div></div>
+          <div class="pstat-row"><span class="pstat-field">Название</span><span class="pstat-val pstat-ok">✓</span></div>
+          <div class="pstat-row"><span class="pstat-field">Адрес</span><span class="pstat-val pstat-ok">✓</span></div>
+          <div class="pstat-row"><span class="pstat-field">Телефон</span><span class="pstat-val pstat-miss">✗ нет</span></div>
+          <div class="pstat-row"><span class="pstat-field">Сайт</span><span class="pstat-val pstat-miss">✗ нет</span></div>
+          <div class="pstat-row"><span class="pstat-field">Фото</span><span class="pstat-val pstat-warn">⚠ 2 из 5</span></div>
+          <div class="quality-bar-wrap"><div class="quality-bar-label"><span>Заполнение</span><span>58%</span></div><div class="quality-bar-track"><div class="quality-bar-fill" style="width:58%;background:var(--red)"></div></div></div>
+        </div>
+        <div class="pstat-card">
+          <div class="pstat-head"><span class="plat-dot-go"></span><span class="pstat-name">Google Maps</span><div class="pstat-head-right"><span class="badge b-green" style="font-size:10.5px">Опубл.</span></div></div>
+          <div class="pstat-row"><span class="pstat-field">Название</span><span class="pstat-val pstat-ok">✓</span></div>
+          <div class="pstat-row"><span class="pstat-field">Описание</span><span class="pstat-val pstat-ok">✓</span></div>
+          <div class="pstat-row"><span class="pstat-field">Фото</span><span class="pstat-val pstat-ok">✓ 9</span></div>
+          <div class="pstat-row"><span class="pstat-field">Атрибуты</span><span class="pstat-val pstat-miss">✗ нет</span></div>
+          <div class="quality-bar-wrap"><div class="quality-bar-label"><span>Заполнение</span><span>84%</span></div><div class="quality-bar-track"><div class="quality-bar-fill" style="width:84%;background:var(--green)"></div></div></div>
+        </div>
+        <div style="background:var(--accent-bg);border:1px solid var(--accent-bg2);border-radius:9px;padding:12px 14px">
+          <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">✨ AI-совет</div>
+          <div style="font-size:12.5px;color:var(--t2);line-height:1.6">Заполните описание 100+ символов с ключевыми словами — <strong style="color:var(--t)">+28%</strong> к CTR карточки на Яндекс по данным похожих заведений.</div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>

@@ -359,7 +359,15 @@
         +'.subnav a:hover{background:var(--card-2)}'
         +'.subnav a.on{color:var(--brand-600);background:var(--brand-050);font-weight:600}'
         +'.snav .chev{margin-left:8px;transition:transform .15s;font-size:10px;color:var(--ink-3)}'
-        +'.snav.exp .chev{transform:rotate(180deg)}';
+        +'.snav.exp .chev{transform:rotate(180deg)}'
+        /* мобильный: подменю — нижний «лист» над баром (бар с z=90 перекрывает нижнюю зону) */
+        +'@media(max-width:900px){'
+        +'.side .subnav.open{position:fixed;left:0;right:0;bottom:0;z-index:85;display:flex;'
+        +'background:var(--card);box-shadow:0 -12px 30px rgba(0,0,0,.16);border-radius:16px 16px 0 0;'
+        +'padding:12px 10px calc(74px + env(safe-area-inset-bottom,0px));max-height:70vh;overflow:auto;gap:2px}'
+        +'.side .subnav a{padding:13px 16px;font-size:14.5px;border-radius:11px}'
+        +'.side .subnav .subgrp{padding:10px 16px 4px}'
+        +'}';
       var scst=document.createElement('style');scst.id='sv-subnav-css';scst.textContent=subCss;document.head.appendChild(scst);
     }
     var SUBS=[];
@@ -408,8 +416,7 @@
       }
       /* подменю: группы Отзывы / Данные */
       var GROUPS=[
-        {t:'Данные',items:[['mapdata/analytics','Аналитика'],['mapdata/card','Данные карточки'],['mapdata/photos','Фото и видео']]},
-        {t:'',items:[['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
+        {t:'',items:[['mapdata/analytics','Аналитика'],['reviews/list','Отзывы'],['mapdata/card','Данные'],['mapdata/photos','Фото и видео'],['reviews/widgets','Виджеты'],['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
       ];
       var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';revNav.appendChild(chev);
       var sub=document.createElement('div');sub.className='subnav';var links=[];
@@ -440,6 +447,12 @@
     });}
     /* по умолчанию все подменю свёрнуты */
     SUBS.forEach(function(en){en.sub.classList.remove('open');en.nav.classList.remove('exp');});
+    /* мобильный: выбор пункта подменю закрывает «лист», чтобы вернуться к контенту */
+    if(side&&!side.__subClose){side.__subClose=1;side.addEventListener('click',function(e){
+      if(e.target.closest('.subnav a') && window.matchMedia('(max-width:900px)').matches){
+        SUBS.forEach(function(en){en.sub.classList.remove('open');en.nav.classList.remove('exp');});
+      }
+    });}
   }
   function widgetSettingsHTML(){
     var SV=['Забронировать корт','Корт с тренером','Тренировка','Кэмп / выезд'];

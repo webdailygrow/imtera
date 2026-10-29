@@ -370,6 +370,10 @@ textarea{resize:vertical;min-height:80px}
 .verif-wrap{display:inline-flex;gap:6px;align-items:center}
 .verif-ico{width:18px;height:18px;border-radius:5px;object-fit:cover;vertical-align:middle}
 .verif-ico.off{filter:grayscale(1);opacity:.3}
+/* кликабельные ячейки в списке филиалов (Фото → раздел Фото, Рейтинг → Отзывы) */
+.org-table .cell-link{cursor:pointer;color:var(--brand);white-space:nowrap}
+.org-table .cell-link:hover{text-decoration:underline;background:var(--brand-weak)}
+.ph-new{color:#16a34a;font-weight:700;font-size:11px}
 
 /* Выбор филиала плитками на странице «Данные карточки» */
 .fil-picker{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px}
