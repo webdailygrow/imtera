@@ -24,6 +24,20 @@ DG.page('mapdata/card', function(root){
   function photosOf(b){ return Math.max(3, Math.round((b.views||0)/180)); }
   function newPhotos(b){ return (b.nw||0)>5?2:((b.nw||0)>0?1:0); }
 
+  /* сортировка списка по столбцам (как в дашборде) */
+  var sortState={ key:null, dir:-1 };
+  function sortVal(b,key){
+    switch(key){
+      case 'data':   return DG.dataScore(b);
+      case 'rating': return b.rating!=null?b.rating:-1;
+      case 'photos': return photosOf(b);
+      case 'views':  return b.views||0;
+      case 'routes': return b.routes||0;
+      case 'calls':  return b.calls||0;
+      case 'site':   return b.site||0;
+      default:       return 0;
+    }
+  }
   function renderOrgRows(q){
     if(!orgBody) return;
     q = (q||'').toLowerCase().trim();
@@ -31,6 +45,9 @@ DG.page('mapdata/card', function(root){
     var rows = branches.map(function(b,i){ return {b:b,i:i}; }).filter(function(x){
       return !q || (x.b.name+' '+x.b.addr).toLowerCase().indexOf(q)>=0;
     });
+    if(sortState.key){
+      rows.sort(function(a,c){ return (sortVal(a.b,sortState.key)-sortVal(c.b,sortState.key))*sortState.dir; });
+    }
     orgBody.innerHTML = rows.length ? rows.map(function(x){
       var b=x.b, d=DYN[b.name], noData=(d==null);
       var rating = b.rating!=null ? '<b>'+b.rating.toFixed(1)+'</b> <span class="mut">('+(b.total||0)+')</span>' : mut;
@@ -58,6 +75,19 @@ DG.page('mapdata/card', function(root){
   }
   var orgSearch = root.querySelector('#org-search');
   if(orgSearch) orgSearch.addEventListener('input', function(){ renderOrgRows(orgSearch.value); });
+  var orgHead = root.querySelector('#org-head');
+  if(orgHead){
+    orgHead.querySelectorAll('th.th-sort').forEach(function(th){
+      th.addEventListener('click', function(){
+        var key=th.getAttribute('data-sort');
+        if(sortState.key===key){ sortState.dir=-sortState.dir; }
+        else { sortState.key=key; sortState.dir=-1; }
+        orgHead.querySelectorAll('th.th-sort').forEach(function(t){ t.classList.remove('asc','desc'); });
+        th.classList.add(sortState.dir>0?'asc':'desc');
+        renderOrgRows(orgSearch?orgSearch.value:'');
+      });
+    });
+  }
   renderOrgRows('');
 
   /* ---------- редактор: данные филиалов для селектора ---------- */
@@ -87,17 +117,83 @@ DG.page('mapdata/card', function(root){
   /* ===== JS редактора (перенос 1:1 из dailygrow_data.html) ===== */
   var GENERATED_DESC = 'Кафе домашней кухни рядом с центром. Готовим из свежих продуктов, бизнес-ланчи, выпечка и кофе навынос. Быстрое обслуживание и уютный зал. Доставка и еда навынос. Работаем каждый день.';
 
+  /* ---------- площадки: своя версия карточки на Яндекс / 2ГИС / Google ---------- */
+  var PLAT='ya';
+  var CONFIRM_REASON={
+    ya:'Яндекс требует подтверждать данные раз в 3 месяца кнопкой «Данные актуальны». Нажмём за вас.',
+    gis:'2ГИС просит подтвердить: данные не проверялись больше 3 месяцев. Нажмём кнопку «Данные верны» за вас.',
+    go:'Google просит подтвердить актуальность данных карточки.'
+  };
+  // демо-профиль: где Яндекс только для просмотра (аккаунт dailygrowteam не добавлен)
+  // и где площадка просит подтвердить актуальность
+  var BRANCH_META={
+    'Столовая Ремарк':        { yaLock:true, confirm:{gis:true} },
+    'Навертели, Сулимова,46': { yaLock:true },
+    'Дацюк Арена':            { yaLock:true },
+    'Навертели Высоцкого':    { confirm:{gis:true} },
+    'Точно-сочно Высоцкого':  { confirm:{gis:true} }
+  };
+  var confirmed={};
+  function platValues(b, plat){
+    var slug='tochnosochno.ru';
+    if(plat==='gis') return { name:b.name+', гриль-маркет', site:'https://'+slug, addr:b.address, cats:['Быстрое питание','Доставка еды'], rubric:'2ГИС' };
+    if(plat==='go')  return { name:b.name, site:'https://'+slug, addr:b.address, cats:['Fast food restaurant','Cafe'], rubric:'Google' };
+    return { name:b.name, site:'http://'+slug, addr:b.address, cats:['Быстрое питание','Кафе'], rubric:'Яндекс' };
+  }
+  function curBranch(){ return editorBranches[+(sel?sel.value:0)]||editorBranches[0]; }
+  function setLeftDisabled(on){
+    var left=document.getElementById('ed-left'); if(!left) return;
+    left.style.opacity = on?'.6':'';
+    left.querySelectorAll('input,textarea,button,select').forEach(function(el){ el.disabled=on; });
+  }
+  function highlightPstat(plat){
+    document.querySelectorAll('.ddc .pstat-card[data-plat]').forEach(function(c){
+      var on=c.getAttribute('data-plat')===plat;
+      c.style.outline = on?'2px solid var(--accent)':'';
+      c.style.outlineOffset = on?'1px':'';
+    });
+  }
+  function applyPlatform(plat){
+    PLAT=plat; var b=curBranch(); if(!b) return;
+    var meta=BRANCH_META[b.name]||{}, v=platValues(b, plat);
+    var set=function(id,val){ var el=document.getElementById(id); if(el) el.value=val; };
+    set('ed-name', v.name); set('ed-site', v.site); set('ed-address', v.addr);
+    var cl=document.getElementById('cat-list');
+    if(cl) cl.innerHTML=v.cats.map(function(c){ return '<div class="cat-chip">'+DG.esc(c)+' <span class="cat-chip-del" onclick="removeChip(this)">×</span></div>'; }).join('');
+    // Яндекс — только просмотр, если нет доступа
+    var locked=(plat==='ya' && !!meta.yaLock);
+    var lock=document.getElementById('ya-lock'); if(lock) lock.style.display=locked?'flex':'none';
+    setLeftDisabled(locked);
+    // кнопка «Подтвердить актуальность» — только если площадка сама просит
+    var cb=document.getElementById('confirm-actual');
+    if(cb){
+      var needs = !!(meta.confirm && meta.confirm[plat]) && !confirmed[b.name+'|'+plat];
+      cb.style.display = needs?'inline-flex':'none';
+      if(needs){ cb.disabled=false; cb.title=CONFIRM_REASON[plat]; }
+    }
+    highlightPstat(plat);
+  }
+  window.confirmActuality = function(btn){
+    var b=curBranch(); confirmed[b.name+'|'+PLAT]=true; btn.disabled=true;
+    btn.innerHTML='✓ Актуальность подтверждена';
+    setTimeout(function(){ btn.style.display='none'; btn.disabled=false; }, 1500);
+  };
   window.setEditorBranch = function(idx){
     var b = editorBranches[+idx]; if(!b) return;
     var set=function(id,v){ var el=document.getElementById(id); if(el) el.value=v; };
-    set('ed-name', b.name); set('ed-phone', b.phone); set('ed-address', b.address);
+    set('ed-phone', b.phone);
     var dt=document.getElementById('desc-text'); if(dt){ dt.value=b.desc; window.updateDescCounter&&window.updateDescCounter(); }
+    // сброс на вкладку Яндекс
+    document.querySelectorAll('.ddc .plat-tabs .plat-tab').forEach(function(t,i){ t.classList.toggle('active', i===0); });
+    applyPlatform('ya');
     var res=document.getElementById('pub-result');
     if(res){ res.style.display='block'; res.innerHTML='<div style="display:flex;align-items:center;gap:8px;background:var(--accent-bg);border:1px solid var(--accent-bg2);border-radius:8px;padding:9px 13px;font-size:12.5px;color:var(--t2)">↻ Загружены данные филиала: <strong style="color:var(--t)">'+DG.esc(b.address)+'</strong></div>'; }
   };
   window.setPlat = function(el){
     el.closest('.plat-tabs').querySelectorAll('.plat-tab').forEach(function(t){ t.classList.remove('active'); });
     el.classList.add('active');
+    var plat = el.querySelector('.plat-dot-ya')?'ya':(el.querySelector('.plat-dot-2g')?'gis':'go');
+    applyPlatform(plat);
   };
   window.genDescription = function(){
     var regen=document.getElementById('desc-regen'), skel=document.getElementById('desc-skel'),

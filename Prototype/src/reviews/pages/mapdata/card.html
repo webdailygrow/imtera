@@ -15,8 +15,16 @@
   <div class="card" style="padding:0;overflow:hidden">
     <div class="table-wrap">
       <table class="org-table">
-        <thead><tr>
-          <th>Филиал</th><th>Данные</th><th>Рейтинг</th><th>Фото</th><th>Просмотры</th><th>Маршруты</th><th>Звонки</th><th>Сайт</th><th>Верификация</th>
+        <thead><tr id="org-head">
+          <th>Филиал</th>
+          <th class="th-sort" data-sort="data">Данные</th>
+          <th class="th-sort" data-sort="rating">Рейтинг</th>
+          <th class="th-sort" data-sort="photos">Фото</th>
+          <th class="th-sort" data-sort="views">Просмотры</th>
+          <th class="th-sort" data-sort="routes">Маршруты</th>
+          <th class="th-sort" data-sort="calls">Звонки</th>
+          <th class="th-sort" data-sort="site">Сайт</th>
+          <th>Верификация</th>
         </tr></thead>
         <tbody id="org-rows"></tbody>
       </table>
@@ -109,6 +117,9 @@
         <button class="plat-tab" onclick="setPlat(this)"><span class="plat-dot-go"></span>Google</button>
       </div>
       <div id="sync-bar" style="display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--t3)">
+        <button id="confirm-actual" class="btn btn-sm" style="display:none;background:var(--amber);color:#fff;padding:5px 12px" onclick="confirmActuality(this)">
+          <svg width="12" height="12" fill="none" viewBox="0 0 12 12"><path d="M2 6l2.5 2.5L10 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Подтвердить актуальность</button>
         <span class="pub-dot ok" style="flex:none"></span>
         <span>Данные с площадок обновлены <span id="sync-ago">12 мин</span> назад</span>
         <button class="btn btn-sm btn-ghost" style="padding:4px 10px" onclick="refreshSync(this)">
@@ -116,9 +127,19 @@
       </div>
     </div>
 
+    <!-- Плашка: нет доступа к Яндексу (аккаунт dailygrowteam не добавлен представителем) -->
+    <div id="ya-lock" style="display:none;align-items:flex-start;gap:10px;background:var(--amber-bg);border:1px solid #FDE68A;border-radius:9px;padding:12px 14px;margin-bottom:14px">
+      <span style="font-size:17px;flex-shrink:0">⚠️</span>
+      <div style="flex:1;font-size:12.5px;color:var(--amber-t);line-height:1.5">
+        <strong style="display:block;margin-bottom:2px">Нет доступа к карточке в Яндекс Бизнесе — форма только для просмотра</strong>
+        Чтобы править данные, фото и подтверждать актуальность, добавьте аккаунт <b>dailygrowteam</b> представителем организации в Яндекс Бизнесе.
+        <div style="margin-top:7px"><button class="btn btn-sm" style="background:var(--amber);color:#fff" onclick="DG.go('reviews/form')">Как добавить доступ →</button></div>
+      </div>
+    </div>
+
     <div class="editor-layout">
       <!-- LEFT: form -->
-      <div>
+      <div id="ed-left">
         <!-- Основные данные -->
         <div class="card">
           <div class="card-head">
@@ -130,10 +151,29 @@
             <div class="form-row"><div class="form-label">Название организации</div><input class="form-input" id="ed-name" value="Точно Сочно"></div>
             <div class="form-grid-2">
               <div class="form-row"><div class="form-label">Телефон</div><input class="form-input" id="ed-phone" value="+7 (343) 123-45-67"></div>
-              <div class="form-row"><div class="form-label">Сайт</div><input class="form-input" value="tochno-sochno.ru"></div>
+              <div class="form-row"><div class="form-label">Сайт</div><input class="form-input" id="ed-site" value="tochno-sochno.ru"></div>
             </div>
             <div class="form-row"><div class="form-label">Адрес</div><input class="form-input" id="ed-address" value="Екатеринбург, ул. 8 Марта, 145/3">
               <div class="form-hint">Начните вводить — подскажем через Dadata</div></div>
+          </div>
+        </div>
+
+        <!-- Контакты и ссылки -->
+        <div class="card">
+          <div class="card-head">
+            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M3 2.5h2l1 3-1.5 1a7 7 0 004 4l1-1.5 3 1v2.5C11 13 2 8 3 2.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            <span class="card-title">Контакты и ссылки</span>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+              <div class="form-row"><div class="form-label">Доп. телефон</div><input class="form-input" placeholder="+7 (___) ___-__-__"></div>
+              <div class="form-row"><div class="form-label">E-mail</div><input class="form-input" value="hello@tochno-sochno.ru"></div>
+            </div>
+            <div class="form-grid-3">
+              <div class="form-row"><div class="form-label">ВКонтакте</div><input class="form-input" value="vk.com/tochnosochno"></div>
+              <div class="form-row"><div class="form-label">Telegram</div><input class="form-input" value="@tochno_sochno"></div>
+              <div class="form-row"><div class="form-label">WhatsApp</div><input class="form-input" placeholder="номер"></div>
+            </div>
           </div>
         </div>
 
@@ -203,38 +243,12 @@
           <div class="card-head">
             <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.2"/><path d="M7 4v3.5l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
             <span class="card-title">Часы работы</span>
-            <span class="badge b-amber" style="margin-left:auto;font-size:10.5px">⚠ AI-алерт</span>
           </div>
           <div class="card-body">
             <div class="hours-grid">
               <div class="hours-day">Пн–Пт</div><div><input class="hours-input" value="09:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="22:00"></div>
               <div class="hours-day">Сб</div><div><input class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="23:00"></div>
               <div class="hours-day">Вс</div><div><input class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="22:00"></div>
-            </div>
-            <div class="hours-alert">
-              <span style="flex-shrink:0;font-size:16px">⚠️</span>
-              <div><strong style="display:block;margin-bottom:3px">AI нашёл несоответствие в отзывах</strong>
-              23 отзыва упоминают закрытую дверь между 21:00 и 22:00 — клиенты не успевают. Рассмотрите закрытие в 21:30 по будням или уточните последний вход.
-              <div style="margin-top:6px;display:flex;gap:8px"><button class="btn btn-sm" style="background:var(--amber);color:#fff">Посмотреть отзывы</button><button class="btn btn-sm btn-ghost">Игнорировать</button></div></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Контакты и ссылки -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M3 2.5h2l1 3-1.5 1a7 7 0 004 4l1-1.5 3 1v2.5C11 13 2 8 3 2.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-            <span class="card-title">Контакты и ссылки</span><span class="sup"><b>Я</b> · <b>2Г</b> · <b>G</b></span>
-          </div>
-          <div class="card-body">
-            <div class="form-grid-2">
-              <div class="form-row"><div class="form-label">Доп. телефон</div><input class="form-input" placeholder="+7 (___) ___-__-__"></div>
-              <div class="form-row"><div class="form-label">E-mail</div><input class="form-input" value="hello@tochno-sochno.ru"></div>
-            </div>
-            <div class="form-grid-3">
-              <div class="form-row"><div class="form-label">ВКонтакте</div><input class="form-input" value="vk.com/tochnosochno"></div>
-              <div class="form-row"><div class="form-label">Telegram</div><input class="form-input" value="@tochno_sochno"></div>
-              <div class="form-row"><div class="form-label">WhatsApp</div><input class="form-input" placeholder="номер"></div>
             </div>
           </div>
         </div>
@@ -243,7 +257,7 @@
         <div class="card">
           <div class="card-head">
             <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 1.5a4 4 0 014 4c0 3-4 7-4 7s-4-4-4-7a4 4 0 014-4z" stroke="currentColor" stroke-width="1.2"/><circle cx="7" cy="5.5" r="1.3" stroke="currentColor" stroke-width="1.2"/></svg>
-            <span class="card-title">Адрес и навигация</span><span class="sup"><b>Я</b> · <b>2Г</b></span>
+            <span class="card-title">Адрес и навигация</span>
           </div>
           <div class="card-body">
             <div class="form-grid-2">
@@ -259,7 +273,7 @@
         <div class="card">
           <div class="card-head">
             <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1.5" y="3" width="11" height="8" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 6h11" stroke="currentColor" stroke-width="1.2"/></svg>
-            <span class="card-title">Способы оплаты</span><span class="sup"><b>Я</b> · <b>2Г</b> · <b>G</b></span>
+            <span class="card-title">Способы оплаты</span>
           </div>
           <div class="card-body"><div class="pay-grid">
             <label><input type="checkbox" checked> Наличные</label><label><input type="checkbox" checked> Банковские карты</label><label><input type="checkbox" checked> СБП / QR</label>
@@ -271,7 +285,7 @@
         <div class="card">
           <div class="card-head">
             <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="2" y="1.5" width="10" height="11" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 4.5h5M4.5 6.5h5M4.5 8.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            <span class="card-title">Меню, товары и цены</span><span class="sup"><b>Я</b> · <b>2Г</b> · <b>G</b></span>
+            <span class="card-title">Меню, товары и цены</span>
           </div>
           <div class="card-body">
             <div class="form-row"><div class="form-label">Ссылка на меню (PDF / сайт)</div><input class="form-input" value="tochno-sochno.ru/menu"></div>
@@ -314,7 +328,7 @@
 
       <!-- RIGHT: platform status -->
       <div class="platform-status">
-        <div class="pstat-card">
+        <div class="pstat-card" data-plat="ya">
           <div class="pstat-head"><span class="plat-dot-ya"></span><span class="pstat-name">Яндекс Карты</span><div class="pstat-head-right"><span class="badge b-green" style="font-size:10.5px">Опубл.</span></div></div>
           <div class="pstat-row"><span class="pstat-field">Название</span><span class="pstat-val pstat-ok">✓</span></div>
           <div class="pstat-row"><span class="pstat-field">Адрес</span><span class="pstat-val pstat-ok">✓</span></div>
@@ -324,7 +338,7 @@
           <div class="pstat-row"><span class="pstat-field">Верификация</span><span class="pstat-val verify-badge">✓ синяя галочка</span></div>
           <div class="quality-bar-wrap"><div class="quality-bar-label"><span>Заполнение</span><span>78%</span></div><div class="quality-bar-track"><div class="quality-bar-fill" style="width:78%;background:var(--amber)"></div></div></div>
         </div>
-        <div class="pstat-card">
+        <div class="pstat-card" data-plat="gis">
           <div class="pstat-head"><span class="plat-dot-2g"></span><span class="pstat-name">2ГИС</span><div class="pstat-head-right"><span class="badge b-red" style="font-size:10.5px">Проблемы</span></div></div>
           <div class="pstat-row"><span class="pstat-field">Название</span><span class="pstat-val pstat-ok">✓</span></div>
           <div class="pstat-row"><span class="pstat-field">Адрес</span><span class="pstat-val pstat-ok">✓</span></div>
@@ -333,7 +347,7 @@
           <div class="pstat-row"><span class="pstat-field">Фото</span><span class="pstat-val pstat-warn">⚠ 2 из 5</span></div>
           <div class="quality-bar-wrap"><div class="quality-bar-label"><span>Заполнение</span><span>58%</span></div><div class="quality-bar-track"><div class="quality-bar-fill" style="width:58%;background:var(--red)"></div></div></div>
         </div>
-        <div class="pstat-card">
+        <div class="pstat-card" data-plat="go">
           <div class="pstat-head"><span class="plat-dot-go"></span><span class="pstat-name">Google Maps</span><div class="pstat-head-right"><span class="badge b-green" style="font-size:10.5px">Опубл.</span></div></div>
           <div class="pstat-row"><span class="pstat-field">Название</span><span class="pstat-val pstat-ok">✓</span></div>
           <div class="pstat-row"><span class="pstat-field">Описание</span><span class="pstat-val pstat-ok">✓</span></div>

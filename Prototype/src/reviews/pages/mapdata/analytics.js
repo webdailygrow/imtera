@@ -143,8 +143,7 @@ DG.page('mapdata/analytics', function(root){
     var body=sortRows(window.DGDATA.branches,'data').map(function(b){
       var d=DYN[b.name]; var noData=(d==null);
       var sc=DG.dataScore(b), sCol=DG.scoreColor(sc);
-      var dataTd='<td><div style="display:flex;align-items:center;gap:8px;min-width:116px"><b style="width:26px;color:'+sCol+'">'+sc+'</b>'
-        +'<div style="flex:1;max-width:80px;height:5px;background:#e6e9f2;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:'+sc+'%;background:'+sCol+'"></i></div></div></td>';
+      var dataTd='<td><b style="color:'+sCol+'">'+sc+'</b></td>';
       return '<tr><td class="td-name"><a class="fil-link" data-fil="'+DG.esc(b.name)+'">'+DG.esc(b.name)+'</a></td>'
         +dataTd
         +'<td>'+(noData?mut:DG.fmt(b.views)+dBadge(d[0]))+'</td>'
