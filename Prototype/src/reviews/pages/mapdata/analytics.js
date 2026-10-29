@@ -82,15 +82,29 @@ DG.page('mapdata/analytics', function(root){
   function ansColor(v){ return v>=90?'#16a34a':v>=60?'#d97706':'#dc2626'; }
   var PLAT_ICO={ ya:'https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp', gis:'https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp', go:'https://raw.githubusercontent.com/webdailygrow/icons/main/gmaps.webp' };
 
+  // ---- Сортировка таблицы филиалов ----
+  var sortState={ reviews:{key:null,dir:null}, data:{key:null,dir:null} };
+  var REV_KEYS={ avg:function(f){return parseFloat(f.avg);}, total:function(f){return f.total;}, neu:function(f){return f.neu;}, ans:function(f){return f.ans;} };
+  var DAT_KEYS={ rating:function(b){return b.rating==null?-1:b.rating;}, views:function(b){return b.views;}, routes:function(b){return b.routes;}, calls:function(b){return b.calls;}, site:function(b){return b.site;} };
+  function sortRows(base, mode){
+    var st=sortState[mode]; if(!st.key) return base;
+    var acc=(mode==='data'?DAT_KEYS:REV_KEYS)[st.key]; if(!acc) return base;
+    return base.slice().sort(function(a,b){ var va=acc(a), vb=acc(b); return st.dir==='asc' ? va-vb : vb-va; });
+  }
+  function ind(mode,key){ var st=sortState[mode]; var d=(st.key===key)?st.dir:null; return '<span class="sort-ind">'+(d==='desc'?'↓':d==='asc'?'↑':'')+'</span>'; }
+  function thS(mode,label,key){ return '<th class="sortable" data-sort="'+key+'">'+label+' '+ind(mode,key)+'</th>'; }
+
   // Таблица филиалов с переключателем «Отзывы / Данные»
   function renderFilialsReviews(){
     var head='<table><thead><tr>'
-      +'<th>Филиал</th><th>Средний рейтинг</th><th>Всего отзывов</th><th>Новые</th><th>Ответы</th>'
+      +'<th>Филиал</th>'
+      +thS('reviews','Средний рейтинг','avg')+thS('reviews','Всего отзывов','total')
+      +thS('reviews','Новые','neu')+thS('reviews','Ответы','ans')
       +'<th><span class="plat-mini"><img src="'+PLAT_ICO.ya+'" alt="">Яндекс</span></th>'
       +'<th><span class="plat-mini"><img src="'+PLAT_ICO.gis+'" alt="">2ГИС</span></th>'
       +'<th><span class="plat-mini"><img src="'+PLAT_ICO.go+'" alt="">Google</span></th>'
       +'</tr></thead><tbody>';
-    var body=FILIALS.map(function(f){
+    var body=sortRows(FILIALS,'reviews').map(function(f){
       return '<tr><td class="td-name">'+f.name+'</td>'
         +'<td class="td-rating">'+f.avg+ratingDelta(f.dlt)+'</td>'
         +'<td>'+f.total+'</td>'
@@ -100,25 +114,69 @@ DG.page('mapdata/analytics', function(root){
     }).join('');
     return head+body+'</tbody></table>';
   }
+  // Динамика по филиалам (% изменения за 30 дней) и верификация по площадкам — демо
+  var DYN={
+    'Дацюк Арена':[6,12,-8,0], 'Дивс':[9,22,4,0], 'Навертели 8 марта':[6,64,12,18],
+    'Навертели Высоцкого':[4,30,10,15], 'Навертели Ясная':[-2,8,-5,6], 'Навертели, Сулимова,46':null,
+    'Столовая Ремарк':[3,5,-4,0], 'Точно Сочно ТК Докер':[7,18,9,12], 'Точно-сочно 8 марта':[5,10,6,8],
+    'Точно-сочно Высоцкого':[6,28,14,22], 'Точно-сочно Ясная':[-3,4,-2,5]
+  };
+  var VERIF={
+    'Дацюк Арена':[1,0], 'Дивс':[0,1], 'Навертели 8 марта':[1,0], 'Навертели Высоцкого':[0,1],
+    'Навертели Ясная':[0,0], 'Навертели, Сулимова,46':[0,0], 'Столовая Ремарк':[1,0],
+    'Точно Сочно ТК Докер':[1,1], 'Точно-сочно 8 марта':[1,1], 'Точно-сочно Высоцкого':[1,1], 'Точно-сочно Ясная':[0,1]
+  };
+  function dBadge(pct){ if(pct==null||pct===0) return ''; var up=pct>0; return ' <span class="stat-delta '+(up?'pos':'neg')+'" style="font-size:11px">'+(up?'↑':'↓')+' '+Math.abs(pct)+'%</span>'; }
+  function rBadge(d){ if(d==null||d===0) return ''; var up=d>0; return ' <span class="stat-delta '+(up?'pos':'neg')+'" style="font-size:11px">'+(up?'↑':'↓')+' '+Math.abs(d).toFixed(2)+'</span>'; }
+  function verifCell(name){
+    var v=VERIF[name]||[0,0];
+    function ico(src,on,t){ return '<img class="verif-ico'+(on?'':' off')+'" src="'+src+'" alt="'+t+'" title="'+t+(on?': подтверждена':': не подтверждена')+'">'; }
+    return '<span class="verif-wrap">'+ico(PLAT_ICO.ya,v[0],'Яндекс')+ico(PLAT_ICO.gis,v[1],'2ГИС')+'</span>';
+  }
   function renderFilialsData(){
     var head='<table><thead><tr>'
-      +'<th>Филиал</th><th>Данные</th><th>Рейтинг</th><th>Просмотры</th><th>Маршруты</th><th>Звонки</th><th>Верификация</th>'
+      +'<th>Филиал</th>'
+      +thS('data','Данные','rating')+thS('data','Просмотры','views')+thS('data','Маршруты','routes')
+      +thS('data','Звонки','calls')+thS('data','Сайт','site')+'<th>Верификация</th>'
       +'</tr></thead><tbody>';
-    var body=window.DGDATA.branches.map(function(b){
-      var data = b.data!=null ? '<span style="color:#16a34a;font-weight:600">'+b.data+'</span>' : '<span class="mut">—</span>';
-      var verif = b.verif ? '<span style="color:#16a34a">✓ есть</span>' : '<span class="mut">—</span>';
-      return '<tr><td class="td-name">'+DG.esc(b.name)+'</td>'
-        +'<td>'+data+'</td>'
-        +'<td class="td-rating">'+(b.rating!=null?b.rating.toFixed(1):'<span class="mut">—</span>')+'</td>'
-        +'<td>'+DG.fmt(b.views)+'</td>'
-        +'<td>'+b.routes+'</td>'
-        +'<td>'+b.calls+'</td>'
-        +'<td>'+verif+'</td></tr>';
+    var mut='<span class="mut">—</span>';
+    var body=sortRows(window.DGDATA.branches,'data').map(function(b){
+      var d=DYN[b.name]; var noData=(d==null);
+      var rating = b.rating!=null ? b.rating.toFixed(1)+rBadge(b.d) : mut;
+      return '<tr><td class="td-name"><a class="fil-link" data-fil="'+DG.esc(b.name)+'">'+DG.esc(b.name)+'</a></td>'
+        +'<td class="td-rating">'+rating+'</td>'
+        +'<td>'+(noData?mut:DG.fmt(b.views)+dBadge(d[0]))+'</td>'
+        +'<td>'+(noData?mut:b.routes+dBadge(d[1]))+'</td>'
+        +'<td>'+(noData?mut:b.calls+dBadge(d[2]))+'</td>'
+        +'<td>'+(noData?mut:b.site+dBadge(d[3]))+'</td>'
+        +'<td>'+verifCell(b.name)+'</td></tr>';
     }).join('');
     return head+body+'</tbody></table>';
   }
-  var filTable=root.querySelector('#fil-table');
-  function renderFilials(mode){ if(filTable) filTable.innerHTML = mode==='data' ? renderFilialsData() : renderFilialsReviews(); }
+  // Переход на страницу редактирования данных конкретного филиала
+  function gotoCard(name){
+    if(window.DG && DG.go) DG.go('mapdata/card');
+    if(name && window.DGCard && DGCard.selectByName) DGCard.selectByName(name);
+  }
+  var filTable=root.querySelector('#fil-table'), curMode='reviews';
+  function renderFilials(mode){
+    if(!filTable) return;
+    curMode=mode;
+    filTable.innerHTML = mode==='data' ? renderFilialsData() : renderFilialsReviews();
+    if(mode==='data') filTable.querySelectorAll('.fil-link').forEach(function(a){
+      a.addEventListener('click', function(){ gotoCard(a.getAttribute('data-fil')); });
+    });
+    // сортировка по клику на заголовок: убывание → возрастание → по умолчанию
+    filTable.querySelectorAll('th.sortable').forEach(function(th){
+      th.addEventListener('click', function(){
+        var key=th.getAttribute('data-sort'), st=sortState[mode];
+        if(st.key!==key){ st.key=key; st.dir='desc'; }
+        else if(st.dir==='desc'){ st.dir='asc'; }
+        else { st.key=null; st.dir=null; }
+        renderFilials(mode);
+      });
+    });
+  }
   renderFilials('reviews');
   root.querySelectorAll('#fil-toggle .seg-btn').forEach(function(b){
     b.addEventListener('click', function(){
@@ -168,7 +226,7 @@ DG.page('mapdata/analytics', function(root){
   // Маршруты и звонки объединены в один виджет; «Переходы на сайт» отключены.
   var dataStats = [
     ['Просмотры', '13 322', '<span class="stat-delta pos">↑ 6%</span>', 'на картах за 30 дней', ''],
-    ['Средний балл', '88', '<span class="stat-delta pos">↑ 3</span>', 'качество карточек', ''],
+    ['Данные на картах', '88', '<span class="stat-delta pos">↑ 3</span>', 'качество карточек', ''],
     ['Маршруты и звонки', '512', '<span class="stat-delta pos">↑ 28%</span>', '439 маршрутов · 73 звонка', ''],
     ['Критичных проблем', '2', '<span class="stat-delta pos">↓ 1</span>', 'нажмите, чтобы исправить', 'crit'],
     ['Верификация', '1<span style="color:#9ca3af;font-size:16px">/11</span>', '<span class="stat-delta pos">↑ 1</span>', '10 филиалов без данных', '']
@@ -217,15 +275,16 @@ DG.page('mapdata/analytics', function(root){
 
   /* ---- Модалка критичных проблем ---- */
   var CRIT=[
-    { branch:'Навертели 8 марта', plat:'Яндекс Карты', problem:'Телефон на карточке не совпадает с CRM — звонки уходят на старый номер' },
-    { branch:'Точно-сочно 8 марта', plat:'2ГИС', problem:'Часы работы устарели: карточка не обновлялась 3 месяца, указано «закрыто»' }
+    { branch:'Навертели 8 марта', plat:'Яндекс', pk:'ya', problem:'Телефон не совпадает с CRM' },
+    { branch:'Точно-сочно 8 марта', plat:'2ГИС', pk:'gis', problem:'Часы работы устарели' }
   ];
   var critModal=root.querySelector('#crit-modal'), critList=root.querySelector('#crit-list');
   if(critList) critList.innerHTML=CRIT.map(function(c,i){
     return '<div class="crit-item">'
-      + '<div class="crit-top"><span class="crit-branch">'+DG.esc(c.branch)+'</span><span class="crit-plat">'+DG.esc(c.plat)+'</span></div>'
-      + '<div class="crit-prob">'+DG.esc(c.problem)+'</div>'
-      + '<button class="btn btn-pri crit-fix" data-fix="'+i+'">Исправить в карточке →</button>'
+      + '<div class="crit-top"><span class="crit-branch">'+DG.esc(c.branch)+'</span>'
+      + '<span class="crit-plat"><img class="crit-plat-ico" src="'+PLAT_ICO[c.pk]+'" alt="">'+DG.esc(c.plat)+'</span></div>'
+      + '<div class="crit-prob" title="'+DG.esc(c.problem)+'">'+DG.esc(c.problem)+'</div>'
+      + '<button class="btn crit-fix" data-fix="'+i+'">Исправить в карточке →</button>'
       + '</div>';
   }).join('');
   function openCrit(){ if(critModal){ critModal.hidden=false; } }
@@ -236,6 +295,6 @@ DG.page('mapdata/analytics', function(root){
   if(critClose) critClose.addEventListener('click', closeCrit);
   if(critModal) critModal.addEventListener('click', function(e){ if(e.target===critModal) closeCrit(); });
   root.querySelectorAll('.crit-fix').forEach(function(btn){
-    btn.addEventListener('click', function(){ closeCrit(); if(window.DG && DG.go) DG.go('mapdata/card'); });
+    btn.addEventListener('click', function(){ var c=CRIT[+btn.getAttribute('data-fix')]; closeCrit(); gotoCard(c&&c.branch); });
   });
 });

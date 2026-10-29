@@ -64,6 +64,12 @@ window.DG = (function(){
     var id = (location.hash||'').replace('#','') || def;
     if(!document.querySelector('[data-page="'+id+'"]')) id = def;
     go(id);
+    // Навигация по смене хэша: нужна для file:// — там кабинет не может
+    // вызвать DG.go() во фрейме (cross-origin), поэтому меняет только #хэш.
+    window.addEventListener('hashchange', function(){
+      var h = (location.hash||'').replace('#','');
+      if(h && document.querySelector('[data-page="'+h+'"]')) go(h);
+    });
   }
 
   return { page:page, go:go, boot:boot, stars:stars, fmt:fmt, money:money, plural:plural, esc:esc, toast:toast };

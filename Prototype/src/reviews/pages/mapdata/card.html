@@ -1,34 +1,58 @@
 <div class="page-head">
-  <div><div class="page-title">Данные карточки</div>
+  <div><div class="page-title" id="card-ph-title">Данные карточки</div>
   <div class="page-sub">Измените информацию один раз — она обновится на Яндекс, 2ГИС и Google</div></div>
 </div>
-<div class="filter-bar">
-  <div class="pill" style="min-width:380px">Точно-сочно Высоцкого · Екатеринбург, улица Владимира Высоцкого
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
-  <span class="spacer"></span>
-  <span class="update-note" style="margin:0">Данные с площадок обновлены 2 дня назад</span>
-  <button class="btn">Обновить</button>
-</div>
-<div class="grid cols2" style="align-items:start;grid-template-columns:1fr 300px">
-  <div class="grid" style="gap:16px">
-    <div class="card">
-      <div class="card-title">Основные данные</div>
-      <div class="field"><label>Название организации</label><input type="text" value="Точно Сочно"></div>
-      <div class="row" style="gap:12px">
-        <div class="field" style="flex:1"><label>Телефон</label><input type="text" value="+7 (343) 219-58-88"></div>
-        <div class="field" style="flex:1"><label>Сайт</label><input type="text" value="http://tochnosochno.ru/"></div>
-      </div>
-      <div class="field"><label>Адрес</label><input type="text" value="Екатеринбург, улица Владимира Высоцкого"></div>
+
+<!-- ===== СПИСОК ФИЛИАЛОВ (как «Организации» в Яндекс Бизнес) ===== -->
+<div id="card-list-view">
+  <div class="row" style="gap:10px;margin-bottom:14px;flex-wrap:wrap">
+    <div class="org-search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="org-search" placeholder="Поиск по адресу, названию или сайту">
     </div>
-    <div class="card">
-      <div class="card-title">Часы работы</div>
-      <div id="card-hours"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">Категории и атрибуты</div>
-      <div style="margin-bottom:12px"><span class="chip">Быстрое питание · основная</span> <span class="chip">Кафе</span> <span class="chip" style="color:var(--brand);border-color:var(--brand-bd)">+ Добавить рубрику</span></div>
-      <div class="row" style="flex-wrap:wrap;gap:14px;font-size:13px" id="card-attrs"></div>
+    <button class="btn btn-pri">+ Добавить филиал</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-wrap">
+      <table class="org-table">
+        <thead><tr>
+          <th>Название и адрес</th><th>Отзывы / Фото</th><th>Данные</th><th>Продвижение</th><th>Статус</th>
+        </tr></thead>
+        <tbody id="org-rows"></tbody>
+      </table>
     </div>
   </div>
-  <div class="grid" style="gap:16px" id="card-status"></div>
+</div>
+
+<!-- ===== РЕДАКТИРОВАНИЕ КАРТОЧКИ ФИЛИАЛА ===== -->
+<div id="card-edit-view" hidden>
+  <button class="btn" id="card-back" style="margin-bottom:12px;padding:6px 12px">← К списку филиалов</button>
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+    <div style="font-size:13px;color:var(--ink3)">Филиал</div>
+    <div class="row" style="gap:12px"><span class="update-note" style="margin:0">Данные с площадок обновлены 2 дня назад</span><button class="btn">Обновить</button></div>
+  </div>
+  <div class="fil-picker" id="fil-picker"></div>
+  <div class="grid cols2" style="align-items:start;grid-template-columns:1fr 300px">
+    <div class="grid" style="gap:16px">
+      <div class="card">
+        <div class="card-title">Основные данные</div>
+        <div class="field"><label>Название организации</label><input type="text" value="Точно Сочно"></div>
+        <div class="row" style="gap:12px">
+          <div class="field" style="flex:1"><label>Телефон</label><input type="text" value="+7 (343) 219-58-88"></div>
+          <div class="field" style="flex:1"><label>Сайт</label><input type="text" value="http://tochnosochno.ru/"></div>
+        </div>
+        <div class="field"><label>Адрес</label><input type="text" id="card-addr" value="Екатеринбург, улица Владимира Высоцкого"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Часы работы</div>
+        <div id="card-hours"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Категории и атрибуты</div>
+        <div style="margin-bottom:12px"><span class="chip">Быстрое питание · основная</span> <span class="chip">Кафе</span> <span class="chip" style="color:var(--brand);border-color:var(--brand-bd)">+ Добавить рубрику</span></div>
+        <div class="row" style="flex-wrap:wrap;gap:14px;font-size:13px" id="card-attrs"></div>
+      </div>
+    </div>
+    <div class="grid" style="gap:16px" id="card-status"></div>
+  </div>
 </div>
