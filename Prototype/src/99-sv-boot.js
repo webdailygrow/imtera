@@ -398,9 +398,9 @@
       /* панель с iframe (грузим сразу, embed-режим прячет шапку/сайдбар самого раздела) */
       var pane=document.createElement('div');pane.className='pane';pane.id='p-reviews-ext';
       var frame=document.createElement('iframe');frame.id='rev-frame';frame.title='Отзывы';
-      frame.src='prototype_reviews.html?embed=1#reviews/overview';
+      frame.src='prototype_reviews.html?embed=1#mapdata/analytics';
       pane.appendChild(frame);main.appendChild(pane);
-      var want='reviews/overview';
+      var want='mapdata/analytics';
       frame.addEventListener('load',function(){try{if(want&&frame.contentWindow.DG)frame.contentWindow.DG.go(want);}catch(e){}});
       function revGo(pid){want=pid;
         try{var w=frame.contentWindow;if(w&&w.DG&&w.DG.go){w.DG.go(pid);return;}}catch(e){}
@@ -408,13 +408,13 @@
       }
       /* подменю: группы Отзывы / Данные */
       var GROUPS=[
-        {t:'Отзывы',items:[['reviews/overview','Обзор'],['reviews/list','Отзывы'],['reviews/form','Настройка формы'],['reviews/widgets','Виджеты'],['reviews/notifications','Уведомления']]},
-        {t:'Данные',items:[['mapdata/analytics','Аналитика'],['mapdata/card','Данные карточки'],['mapdata/photos','Фото и видео'],['mapdata/branches','Настройка филиалов']]}
+        {t:'Данные',items:[['mapdata/analytics','Аналитика'],['mapdata/card','Данные карточки'],['mapdata/photos','Фото и видео']]},
+        {t:'',items:[['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
       ];
       var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';revNav.appendChild(chev);
       var sub=document.createElement('div');sub.className='subnav';var links=[];
       GROUPS.forEach(function(g){
-        var h=document.createElement('div');h.className='subgrp';h.textContent=g.t;sub.appendChild(h);
+        if(g.t){var h=document.createElement('div');h.className='subgrp';h.textContent=g.t;sub.appendChild(h);}
         g.items.forEach(function(it){
           var a=document.createElement('a');a.textContent=it[1];
           if(it[0]===want)a.classList.add('on');

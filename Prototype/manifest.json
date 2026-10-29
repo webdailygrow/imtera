@@ -1,6 +1,6 @@
 {
   "title": "DailyGrow — Отзывы",
-  "default": "reviews/overview",
+  "default": "mapdata/analytics",
   "sections": [
     { "id": "cabinet", "title": "← Записи и кабинет", "group": "Кабинет", "file": "prototype_cabinet.html" },
     { "id": "reviews", "title": "Отзывы", "icon": "star", "group": "Отзывы и карты" },
@@ -12,15 +12,11 @@
     { "id": "mailings/scenarios",    "section": "mailings", "title": "Сценарии" },
     { "id": "mailings/clients",      "section": "mailings", "title": "Клиенты" },
     { "id": "mailings/integrations", "section": "mailings", "title": "Интеграции" },
-    { "id": "reviews/overview",      "section": "reviews", "sub": "Отзывы", "title": "Обзор" },
-    { "id": "reviews/list",          "section": "reviews", "sub": "Отзывы", "title": "Отзывы" },
-    { "id": "reviews/form",          "section": "reviews", "sub": "Отзывы", "title": "Настройка формы" },
-    { "id": "reviews/widgets",       "section": "reviews", "sub": "Отзывы", "title": "Виджеты" },
-    { "id": "reviews/notifications", "section": "reviews", "sub": "Отзывы", "title": "Уведомления" },
     { "id": "mapdata/analytics",     "section": "reviews", "sub": "Данные", "title": "Аналитика" },
     { "id": "mapdata/card",          "section": "reviews", "sub": "Данные", "title": "Данные карточки" },
     { "id": "mapdata/photos",        "section": "reviews", "sub": "Данные", "title": "Фото и видео" },
-    { "id": "mapdata/branches",      "section": "reviews", "sub": "Данные", "title": "Настройка филиалов" },
+    { "id": "reviews/notifications", "section": "reviews", "title": "Уведомления" },
+    { "id": "reviews/form",          "section": "reviews", "title": "Настройки" },
     { "id": "billing/tariffs",       "section": "billing", "title": "Тариф и оплата" }
   ]
 }

@@ -134,8 +134,10 @@ def build_reviews():
         nav_parts, cur_sub = [], None
         for p in pages:
             sub = p.get("sub")
-            if sub and sub != cur_sub:
-                nav_parts.append('<div class="nav-subhead">%s</div>' % sub)
+            if sub != cur_sub:
+                # заголовок подраздела — только когда sub задан; без sub группа закрывается (пункт верхнего уровня)
+                if sub:
+                    nav_parts.append('<div class="nav-subhead">%s</div>' % sub)
                 cur_sub = sub
             nav_parts.append('<a class="nav-item" data-go="%s">%s</a>' % (p["id"], p["title"]))
         nav = "".join(nav_parts)
