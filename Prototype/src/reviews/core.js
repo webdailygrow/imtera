@@ -22,16 +22,12 @@ window.DG = (function(){
       p.__kids = kids; p.classList.add('has-children');
       if(!p.__chev){
         var ch=document.createElement('span'); ch.className='nav-chev'; ch.textContent='▾';
-        ch.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation();
-          var gid=p.getAttribute('data-go');
-          if(p.classList.contains('on') && gid){ go(gid); }   // уже в разделе (напр. открыт редактор) → вернуться к списку
-          else { p.__expanded=!p.__expanded; applyKids(p); }
-        });
+        ch.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); p.__expanded=!p.__expanded; applyKids(p); });
         p.appendChild(ch); p.__chev=ch;
       }
-      var activeHere = p.classList.contains('on') || kids.some(function(k){ return k.classList.contains('on'); });
-      if(activeHere) p.__expanded = true;
-      else if(p.__expanded===undefined) p.__expanded = false;
+      var childActive = kids.some(function(k){ return k.classList.contains('on'); });
+      if(childActive) p.__expanded = true;                              // открыт подпункт — показываем
+      else if(p.__expanded===undefined) p.__expanded = p.classList.contains('on'); // первый вход — раскрыть, далее по воле пользователя
       applyKids(p);
     });
   }

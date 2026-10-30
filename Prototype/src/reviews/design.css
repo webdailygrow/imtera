@@ -405,6 +405,14 @@ textarea{resize:vertical;min-height:80px}
 .org-table th.th-sort::after{content:"\2195";margin-left:4px;font-size:10px;opacity:.35}
 .org-table th.th-sort.asc::after{content:"\2191";opacity:1;color:var(--brand)}
 .org-table th.th-sort.desc::after{content:"\2193";opacity:1;color:var(--brand)}
+/* Настройки — список подключений */
+.form-acc-note{font-size:11.5px;color:var(--ink4)}
+.form-acc-note b{color:var(--ink3);font-weight:600}
+.acc-ok{color:#16a34a;font-size:16px;font-weight:700}
+.acc-no{color:#dc2626;font-size:15px;font-weight:700}
+.acc-mod{color:#d97706;font-size:15px}
+.form-link{color:var(--brand);font-weight:600;cursor:pointer;white-space:nowrap}
+.form-link:hover{text-decoration:underline}
 /* Модальные окна */
 .dg-modal-ov{position:fixed;inset:0;background:rgba(17,20,33,.5);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
 .dg-modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:100%;max-width:420px;padding:22px;animation:dg-pop .14s ease}
@@ -437,9 +445,9 @@ textarea{resize:vertical;min-height:80px}
 /* Фото и видео — единая строка (площадки + вкладки + действия) */
 .ph-topbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .ph-sep{width:1px;height:22px;background:var(--line);margin:0 4px}
-.ph-topbar .ph-tab{padding:8px 14px;border:none;background:transparent;border-radius:8px;font:inherit;font-size:13px;font-weight:600;color:var(--ink3);cursor:pointer}
+.ph-topbar .ph-tab{padding:8px 14px;border:1px solid transparent;background:transparent;border-radius:8px;font:inherit;font-size:13px;font-weight:600;color:var(--ink3);cursor:pointer}
 .ph-topbar .ph-tab:hover{color:var(--ink)}
-.ph-topbar .ph-tab.on{background:var(--brand);color:#fff}
+.ph-topbar .ph-tab.on{background:transparent;color:var(--brand);border-color:var(--brand)}
 /* кнопка удаления на плитке/истории */
 .ph-tile{position:relative}
 .ph-del{position:absolute;top:6px;right:6px;width:26px;height:26px;border:none;border-radius:7px;background:rgba(17,17,17,.6);color:#fff;font-size:13px;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:2}
@@ -493,7 +501,10 @@ textarea{resize:vertical;min-height:80px}
 .prod-ed{cursor:text;border-radius:6px;transition:background .1s}
 .prod-ed:hover{background:var(--brand-weak)}
 .prod-ed .form-input,.prod-ed select.form-input{height:32px;font-size:12.5px}
-.prod-name{display:flex;align-items:center;gap:12px;min-width:0}
+.prod-name{display:flex;align-items:center;gap:10px;min-width:0}
+.prod-drag{flex:none;color:var(--ink4);font-size:15px;cursor:grab;line-height:1}
+.prod-drag:active{cursor:grabbing}
+.prod-row.dragging{opacity:.4;background:var(--brand-weak)}
 .prod-thumb{flex:none;width:42px;height:42px;border-radius:9px;overflow:hidden;background:var(--brand-weak);display:inline-flex;align-items:center;justify-content:center;font-size:20px}
 .prod-nm{font-weight:600;color:var(--ink);white-space:normal;line-height:1.3;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .prod-pop{color:#f59e0b}

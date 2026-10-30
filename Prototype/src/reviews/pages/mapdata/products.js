@@ -26,6 +26,9 @@ DG.page('mapdata/products', function(root){
   var catSel = root.querySelector('#prod-cat');
   var popChk = root.querySelector('#prod-pop');
   var addBtn = root.querySelector('#prod-add');
+  var saveBtn= root.querySelector('#prod-save');
+  function showSave(){ if(saveBtn) saveBtn.style.display=''; }
+  if(saveBtn) saveBtn.addEventListener('click', function(){ saveBtn.style.display='none'; DG.toast('Порядок сохранён и отправлен на площадки'); });
 
   var CAT_EMOJI={ 'Чебурек':'🥟', 'Пирожки':'🥧', 'Суп':'🍲', 'Напитки':'🥤' };
   function uniqCats(){ var a=[]; PRODUCTS.forEach(function(p){ if(a.indexOf(p.cat)<0)a.push(p.cat); }); return a; }
@@ -42,8 +45,8 @@ DG.page('mapdata/products', function(root){
     var list = PRODUCTS.map(function(p,i){ return {p:p,i:i}; }).filter(function(x){ return (c==='Все товары'||x.p.cat===c) && (!pop||x.p.pop); });
     body.innerHTML = list.length ? list.map(function(x){
       var p=x.p, d = p.desc.length>90 ? p.desc.slice(0,90)+'…' : p.desc;
-      return '<tr class="prod-row" data-i="'+x.i+'">'
-        + '<td data-f="name"><div class="prod-name">'+thumb(p)+'<span class="prod-nm">'+DG.esc(p.name)+(p.pop?' <span class="prod-pop">★</span>':'')+'</span></div></td>'
+      return '<tr class="prod-row" draggable="true" data-i="'+x.i+'">'
+        + '<td data-f="name"><div class="prod-name"><span class="prod-drag" title="Перетащите, чтобы изменить порядок">⠿</span>'+thumb(p)+'<span class="prod-nm">'+DG.esc(p.name)+(p.pop?' <span class="prod-pop">★</span>':'')+'</span></div></td>'
         + '<td data-f="price" class="prod-ed"><b>'+DG.fmt(p.price)+' ₽</b></td>'
         + '<td data-f="cat" class="prod-ed"><span class="prod-cat">'+DG.esc(p.cat)+'</span></td>'
         + '<td data-f="desc" class="prod-ed prod-desc">'+DG.esc(d)+'</td>'
@@ -75,7 +78,32 @@ DG.page('mapdata/products', function(root){
     if(f==='cat') el.addEventListener('change', function(){ el.blur(); });
   }
 
+  // перетаскивание строк для изменения порядка (ручка ⠿)
+  var dragRow=null;
+  body.addEventListener('dragstart', function(e){
+    var h=e.target.closest('.prod-drag'), tr=e.target.closest('tr');
+    if(!h || !tr){ e.preventDefault(); return; }
+    dragRow=tr; tr.classList.add('dragging');
+    try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',''); }catch(_){}
+  });
+  body.addEventListener('dragend', function(){ if(dragRow){ dragRow.classList.remove('dragging'); applyRowOrder(); } dragRow=null; });
+  body.addEventListener('dragover', function(e){
+    e.preventDefault(); if(!dragRow) return;
+    var tr=e.target.closest('tr'); if(!tr || tr===dragRow) return;
+    var rc=tr.getBoundingClientRect();
+    body.insertBefore(dragRow, (e.clientY - rc.top) > rc.height/2 ? tr.nextSibling : tr);
+  });
+  function applyRowOrder(){
+    var order=[].slice.call(body.querySelectorAll('tr[data-i]')).map(function(tr){ return +tr.getAttribute('data-i'); });
+    if(!order.length) return;
+    var shown=order.map(function(i){ return PRODUCTS[i]; });
+    var hidden=PRODUCTS.filter(function(p,i){ return order.indexOf(i)<0; });
+    PRODUCTS = shown.concat(hidden);
+    showSave(); render();
+  }
+
   body.addEventListener('click', function(e){
+    if(e.target.closest('.prod-drag')) return;
     var del=e.target.closest('[data-del]');
     if(del){ var tr=del.closest('tr'); var i=+tr.getAttribute('data-i'); var nm=PRODUCTS[i]?PRODUCTS[i].name:'';
       DG.confirm({ title:'Удалить товар?', danger:true, okText:'Удалить', message:'«'+DG.esc(nm)+'» будет удалён из прайса на всех площадках.',

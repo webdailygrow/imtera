@@ -32,7 +32,8 @@ DG.page('mapdata/card', function(root){
   function prodDelta(b){ var p=((b.views||0)%4)+1; return ' <span class="stat-delta pos" style="font-size:11px">↑ '+p+'</span>'; }
 
   /* сортировка списка по столбцам (как в дашборде) */
-  var sortState={ key:null, dir:-1 };
+  // по умолчанию — сортировка по верификации по возрастанию (сначала без верификации)
+  var sortState={ key:'verif', dir:1 };
   function sortVal(b,key){
     switch(key){
       case 'data':   return DG.dataScore(b);
@@ -43,6 +44,7 @@ DG.page('mapdata/card', function(root){
       case 'routes': return b.routes||0;
       case 'calls':  return b.calls||0;
       case 'site':   return b.site||0;
+      case 'verif':  var v=VERIF[b.name]||[0,0]; return v[0]+v[1];
       default:       return 0;
     }
   }

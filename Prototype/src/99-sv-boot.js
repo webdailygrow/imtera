@@ -428,8 +428,8 @@
       function updateTree(){
         links.forEach(function(p){
           if(!p.__kids)return;
-          var active=p.classList.contains('on')||p.__kids.some(function(k){return k.classList.contains('on');});
-          if(active)p.__expanded=true; else if(p.__expanded===undefined)p.__expanded=false;
+          var childActive=p.__kids.some(function(k){return k.classList.contains('on');});
+          if(childActive)p.__expanded=true; else if(p.__expanded===undefined)p.__expanded=p.classList.contains('on');
           applyKids(p);
         });
       }
@@ -455,10 +455,7 @@
         var kids=[]; for(var j=idx+1;j<links.length&&links[j].__child;j++)kids.push(links[j]);
         if(kids.length){a.__kids=kids;a.classList.add('emb-parent');a.style.position='relative';
           var ch=document.createElement('span');ch.className='emb-chev';ch.textContent='▾';
-          ch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
-            if(a.classList.contains('on')){ revGo(a.__pid); }   // уже в разделе → вернуться к списку
-            else { a.__expanded=!a.__expanded; applyKids(a); }
-          });
+          ch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();a.__expanded=!a.__expanded;applyKids(a);});
           a.appendChild(ch);
         }
       });
