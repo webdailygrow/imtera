@@ -100,6 +100,11 @@ DG.page('mapdata/card', function(root){
         renderOrgRows(orgSearch?orgSearch.value:'');
       });
     });
+    // отразить сортировку по умолчанию (верификация, по возрастанию)
+    if(sortState.key){
+      var defTh=orgHead.querySelector('th.th-sort[data-sort="'+sortState.key+'"]');
+      if(defTh) defTh.classList.add(sortState.dir>0?'asc':'desc');
+    }
   }
   renderOrgRows('');
 

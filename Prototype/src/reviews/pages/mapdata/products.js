@@ -81,8 +81,9 @@ DG.page('mapdata/products', function(root){
   // перетаскивание строк для изменения порядка (ручка ⠿)
   var dragRow=null;
   body.addEventListener('dragstart', function(e){
-    var h=e.target.closest('.prod-drag'), tr=e.target.closest('tr');
-    if(!h || !tr){ e.preventDefault(); return; }
+    var tr=e.target.closest('tr');
+    // тащим всю строку, кроме интерактивных элементов (поля ввода, удаление)
+    if(!tr || e.target.closest('input,select,textarea,[data-del]')){ e.preventDefault(); return; }
     dragRow=tr; tr.classList.add('dragging');
     try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',''); }catch(_){}
   });

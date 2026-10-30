@@ -25,13 +25,18 @@ DG.page('reviews/form', function(root){
   function statCell(v){
     if(v===1) return '<td><span class="acc-ok" title="Доступ подтверждён">✓</span></td>';
     if(v===2) return '<td><span class="acc-mod" title="На модерации">◐</span></td>';
-    return '<td><span class="acc-no" title="Доступ не предоставлен">✗</span></td>';
+    return '<td><span class="acc-no" title="Доступ не предоставлен">✓</span></td>';
   }
   function platCell(){
     return '<td><span class="verif-wrap">'
       + '<img class="verif-ico" src="'+ICO.ya+'" alt="Яндекс" title="Яндекс">'
       + '<img class="verif-ico" src="'+ICO.gis+'" alt="2ГИС" title="2ГИС">'
       + '<span class="verif-ico-go" title="Google">G</span></span></td>';
+  }
+
+  function copyLink(url){
+    try{ navigator.clipboard.writeText(url); }catch(_){}
+    DG.toast('Ссылка скопирована');
   }
 
   function showList(){ if(listView)listView.hidden=false; if(editView)editView.hidden=true; if(phTitle)phTitle.textContent='Настройки'; }
@@ -49,12 +54,15 @@ DG.page('reviews/form', function(root){
         + platCell()
         + statCell(a[0])
         + statCell(a[1])
-        + '<td><a class="form-link" data-formlink title="Открыть форму сбора отзывов">app.daily-grow.com/r/'+code(b.name)+'</a></td>'
+        + '<td><span class="form-link-cell"><a class="form-link" data-formlink title="Открыть форму сбора отзывов">app.daily-grow.com/r/'+code(b.name)+'</a>'
+        +   '<button class="form-copy" data-copy="https://app.daily-grow.com/r/'+code(b.name)+'" title="Скопировать ссылку">'
+        +   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span></td>'
         + '</tr>';
     }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink4);padding:28px">Ничего не найдено</td></tr>';
     body.querySelectorAll('.org-row').forEach(function(tr){
       tr.addEventListener('click', function(e){
-        if(e.target.closest('[data-formlink]')){ openEditor(tr.getAttribute('data-name')); return; }
+        var cp=e.target.closest('[data-copy]');
+        if(cp){ copyLink(cp.getAttribute('data-copy')); return; }
         openEditor(tr.getAttribute('data-name'));
       });
     });
@@ -71,6 +79,10 @@ DG.page('reviews/form', function(root){
   if(search) search.addEventListener('input', function(){ render(search.value); });
   var back = root.querySelector('#form-back');
   if(back) back.addEventListener('click', showList);
+  var saveBtn = root.querySelector('#form-save');
+  if(saveBtn) saveBtn.addEventListener('click', function(){ DG.toast('Настройки подключения сохранены'); });
+  var urlCopy = root.querySelector('#form-url-copy');
+  if(urlCopy) urlCopy.addEventListener('click', function(){ var u=root.querySelector('#form-url'); copyLink(u?u.value:''); });
 
   render('');
   showList();

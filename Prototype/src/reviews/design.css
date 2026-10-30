@@ -409,10 +409,17 @@ textarea{resize:vertical;min-height:80px}
 .form-acc-note{font-size:11.5px;color:var(--ink4)}
 .form-acc-note b{color:var(--ink3);font-weight:600}
 .acc-ok{color:#16a34a;font-size:16px;font-weight:700}
-.acc-no{color:#dc2626;font-size:15px;font-weight:700}
+.acc-no{color:#c2c8d2;font-size:16px;font-weight:700}
 .acc-mod{color:#d97706;font-size:15px}
+.form-info{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;color:var(--ink4);font-size:12px;cursor:help;vertical-align:middle}
+.form-info:hover{color:var(--brand)}
+.form-link-cell{display:inline-flex;align-items:center;gap:6px}
+.form-copy{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink3);cursor:pointer;flex:none}
+.form-copy:hover{color:var(--brand);border-color:var(--brand)}
 .form-link{color:var(--brand);font-weight:600;cursor:pointer;white-space:nowrap}
 .form-link:hover{text-decoration:underline}
+.form-prev-tabs{flex-wrap:wrap;gap:4px}
+.form-prev-tabs .tab{padding:6px 10px;font-size:12px}
 /* Модальные окна */
 .dg-modal-ov{position:fixed;inset:0;background:rgba(17,20,33,.5);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
 .dg-modal{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:100%;max-width:420px;padding:22px;animation:dg-pop .14s ease}

@@ -18,7 +18,10 @@
     <div class="table-wrap">
       <table class="org-table">
         <thead><tr>
-          <th>Филиал</th><th>Площадки</th><th>Отзывы</th><th>Данные</th><th>Форма сбора отзывов</th>
+          <th>Филиал</th><th>Площадки</th>
+          <th>Отзывы <span class="form-info" title="Статус доступа тех. аккаунта dailygrow@yandex.ru к отзывам. Серая галочка — доступ ещё не предоставлен.">ⓘ</span></th>
+          <th>Данные <span class="form-info" title="Статус доступа тех. аккаунта dailygrowteam@yandex.ru к данным филиала. Серая галочка — доступ ещё не предоставлен.">ⓘ</span></th>
+          <th>Форма сбора отзывов</th>
         </tr></thead>
         <tbody id="form-rows"></tbody>
       </table>
@@ -28,12 +31,15 @@
 
 <!-- ===== РЕДАКТИРОВАНИЕ ПОДКЛЮЧЕНИЯ ===== -->
 <div id="form-edit-view" hidden>
-  <button class="btn" id="form-back" style="margin-bottom:12px;padding:6px 12px">← К списку филиалов</button>
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
+    <button class="btn" id="form-back" style="padding:6px 12px">← К списку филиалов</button>
+    <button class="btn btn-pri" id="form-save">Сохранить</button>
+  </div>
   <div class="grid cols2" style="align-items:start;grid-template-columns:1fr 360px">
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
         <b id="form-branch-name">Точно-сочно Высоцкого</b>
-        <div class="row" style="gap:8px"><input type="text" value="https://app.daily-grow.com/r/9e2895b" style="width:230px"><button class="btn">Удалить форму</button></div>
+        <div class="row" style="gap:6px"><span class="form-link-cell"><input type="text" id="form-url" value="https://app.daily-grow.com/r/9e2895b" style="width:210px"><button class="form-copy" id="form-url-copy" title="Скопировать ссылку"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span><button class="btn">Удалить форму</button></div>
       </div>
       <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Тип формы</label><select><option>Только оценка</option><option>Оценка + отзыв</option></select></div>
         <div class="field" style="flex:1"><label>Показывать отзывы</label><select><option>Все</option><option>Только 5★</option></select></div></div>
@@ -51,7 +57,7 @@
     </div>
 
     <div class="card" style="position:sticky;top:64px">
-      <div class="tabs" style="margin-bottom:14px"><button class="tab">Оценка</button><button class="tab on">Отзыв</button><button class="tab">Агрегаторы</button><button class="tab">Благодарность</button></div>
+      <div class="tabs form-prev-tabs" style="margin-bottom:14px"><button class="tab">Оценка</button><button class="tab on">Отзыв</button><button class="tab">Агрегаторы</button><button class="tab">Благодарность</button></div>
       <div style="border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center">
         <div style="font-size:12px;color:var(--ink3)">★ 5 Точно Сочно</div>
         <div style="width:90px;height:90px;border-radius:12px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;margin:12px auto;font-weight:800;font-style:italic">Точно<br>Сочно</div>
