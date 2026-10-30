@@ -130,16 +130,11 @@ def build_reviews():
             continue
         sid = s["id"]
         pages = pages_by_section.get(sid, [])
-        # левое меню: плоский список, но если у страниц есть "sub" — группируем с заголовком подраздела
-        nav_parts, cur_sub = [], None
+        # левое меню: страница с "sub" рендерится как вложенный подпункт (с отступом) под предыдущим верхним
+        nav_parts = []
         for p in pages:
-            sub = p.get("sub")
-            if sub != cur_sub:
-                # заголовок подраздела — только когда sub задан; без sub группа закрывается (пункт верхнего уровня)
-                if sub:
-                    nav_parts.append('<div class="nav-subhead">%s</div>' % sub)
-                cur_sub = sub
-            nav_parts.append('<a class="nav-item" data-go="%s">%s</a>' % (p["id"], p["title"]))
+            cls = "nav-item nav-child" if p.get("sub") else "nav-item"
+            nav_parts.append('<a class="%s" data-go="%s">%s</a>' % (cls, p["id"], p["title"]))
         nav = "".join(nav_parts)
         sections_html, page_js = [], []
         for p in pages:

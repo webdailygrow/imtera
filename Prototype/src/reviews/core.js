@@ -1,9 +1,40 @@
 /* ===== Ядро раздела Отзывов: namespace DG, роутер, общие хелперы ===== */
 window.DG = (function(){
-  var pages = {}, inited = {};
+  var pages = {}, inited = {}, shows = {};
 
   // регистрация страницы: init(root) вызывается один раз при первом открытии (ленивый рендер)
   function page(id, init){ pages[id] = init; }
+  // колбэк «страница показана»: вызывается при КАЖДОМ переходе на страницу (не только первом)
+  function onShow(id, fn){ shows[id] = fn; }
+
+  // 3-й уровень меню: подпункты (.nav-child) сворачиваются стрелкой, авто-раскрытие на активном разделе
+  function applyKids(p){
+    (p.__kids||[]).forEach(function(k){ k.hidden = !p.__expanded; });
+    p.classList.toggle('open', !!p.__expanded);
+  }
+  function updateTree(){
+    var list=document.querySelector('.nav-list'); if(!list) return;
+    [].slice.call(list.querySelectorAll('.nav-item')).forEach(function(p){
+      if(p.classList.contains('nav-child')) return;
+      var kids=[], n=p.nextElementSibling;
+      while(n && n.classList && n.classList.contains('nav-child')){ kids.push(n); n=n.nextElementSibling; }
+      if(!kids.length) return;
+      p.__kids = kids; p.classList.add('has-children');
+      if(!p.__chev){
+        var ch=document.createElement('span'); ch.className='nav-chev'; ch.textContent='▾';
+        ch.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation();
+          var gid=p.getAttribute('data-go');
+          if(p.classList.contains('on') && gid){ go(gid); }   // уже в разделе (напр. открыт редактор) → вернуться к списку
+          else { p.__expanded=!p.__expanded; applyKids(p); }
+        });
+        p.appendChild(ch); p.__chev=ch;
+      }
+      var activeHere = p.classList.contains('on') || kids.some(function(k){ return k.classList.contains('on'); });
+      if(activeHere) p.__expanded = true;
+      else if(p.__expanded===undefined) p.__expanded = false;
+      applyKids(p);
+    });
+  }
 
   function go(id){
     // не прячем текущую страницу, если такой страницы нет (иначе пустой экран)
@@ -22,6 +53,8 @@ window.DG = (function(){
       inited[id] = true;
       pages[id](document.querySelector('[data-page="'+id+'"]'));
     }
+    if(shows[id]) shows[id]();
+    updateTree();
     try{ history.replaceState(null,'', '#'+id); }catch(e){}
     document.querySelector('.main').scrollTop = 0;
   }
@@ -84,5 +117,28 @@ window.DG = (function(){
   }
   function scoreColor(s){ return s>=80?'#16a34a':s>=50?'#d97706':'#dc2626'; }
 
-  return { page:page, go:go, boot:boot, stars:stars, fmt:fmt, money:money, plural:plural, esc:esc, toast:toast, dataScore:dataScore, scoreColor:scoreColor };
+  // ----- модальные окна -----
+  function modal(innerHTML, opts){
+    opts = opts || {};
+    var ov = document.createElement('div'); ov.className='dg-modal-ov';
+    var box = document.createElement('div'); box.className='dg-modal'; if(opts.wide) box.classList.add('wide');
+    box.innerHTML = innerHTML; ov.appendChild(box); document.body.appendChild(ov);
+    function close(){ ov.remove(); }
+    ov.addEventListener('click', function(e){ if(e.target===ov) close(); });
+    document.addEventListener('keydown', function esc(e){ if(e.key==='Escape'){ close(); document.removeEventListener('keydown', esc); } });
+    return { ov:ov, box:box, close:close };
+  }
+  function confirmModal(o){
+    o = o || {};
+    var m = modal(
+      '<div class="dg-modal-ttl">'+esc(o.title||'Подтвердите действие')+'</div>'
+      + '<div class="dg-modal-msg">'+(o.message||'')+'</div>'
+      + '<div class="dg-modal-foot"><button class="btn dg-cancel">Отмена</button>'
+      + '<button class="btn '+(o.danger?'dg-danger':'btn-pri')+' dg-ok">'+esc(o.okText||'ОК')+'</button></div>');
+    m.box.querySelector('.dg-cancel').addEventListener('click', m.close);
+    m.box.querySelector('.dg-ok').addEventListener('click', function(){ m.close(); if(o.onOk) o.onOk(); });
+    return m;
+  }
+
+  return { page:page, onShow:onShow, go:go, boot:boot, stars:stars, fmt:fmt, money:money, plural:plural, esc:esc, toast:toast, dataScore:dataScore, scoreColor:scoreColor, modal:modal, confirm:confirmModal };
 })();

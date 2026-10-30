@@ -11,6 +11,8 @@
       <input type="text" id="org-search" placeholder="Поиск по адресу, названию или сайту">
     </div>
     <button class="btn btn-pri">+ Добавить филиал</button>
+    <span class="spacer"></span>
+    <span style="font-size:12px;color:var(--ink4);align-self:center">Динамика — за последние 30 дней</span>
   </div>
   <div class="card" style="padding:0;overflow:hidden">
     <div class="table-wrap">
@@ -20,6 +22,7 @@
           <th class="th-sort" data-sort="data">Данные</th>
           <th class="th-sort" data-sort="rating">Рейтинг</th>
           <th class="th-sort" data-sort="photos">Фото</th>
+          <th class="th-sort" data-sort="products">Товары</th>
           <th class="th-sort" data-sort="views">Просмотры</th>
           <th class="th-sort" data-sort="routes">Маршруты</th>
           <th class="th-sort" data-sort="calls">Звонки</th>
@@ -59,7 +62,8 @@
   .ddc .form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ddc .form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
   .ddc .editor-layout{display:grid;grid-template-columns:1fr 260px;gap:16px;align-items:start}
   .ddc .platform-status{display:flex;flex-direction:column;gap:8px}
-  .ddc .pstat-card{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:12px 14px}
+  .ddc .pstat-card{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:12px 14px;cursor:pointer;transition:box-shadow .12s}
+  .ddc .pstat-card:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
   .ddc .pstat-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ddc .pstat-name{font-size:13px;font-weight:600;color:var(--t)}.ddc .pstat-head-right{margin-left:auto}
   .ddc .pstat-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border-in);font-size:12px}.ddc .pstat-row:last-child{border-bottom:none}
   .ddc .pstat-field{color:var(--t2)}.ddc .pstat-val{color:var(--t3);font-size:11.5px;display:flex;align-items:center;gap:4px}
@@ -132,7 +136,7 @@
       <span style="font-size:17px;flex-shrink:0">⚠️</span>
       <div style="flex:1;font-size:12.5px;color:var(--amber-t);line-height:1.5">
         <strong style="display:block;margin-bottom:2px">Нет доступа к карточке в Яндекс Бизнесе — форма только для просмотра</strong>
-        Чтобы править данные, фото и подтверждать актуальность, добавьте аккаунт <b>dailygrowteam</b> представителем организации в Яндекс Бизнесе.
+        Чтобы править данные, фото и подтверждать актуальность, добавьте аккаунт <b>dailygrowteam@yandex.ru</b> представителем организации в Яндекс Бизнесе.
         <div style="margin-top:7px"><button class="btn btn-sm" style="background:var(--amber);color:#fff" onclick="DG.go('reviews/form')">Как добавить доступ →</button></div>
       </div>
     </div>
@@ -140,177 +144,99 @@
     <div class="editor-layout">
       <!-- LEFT: form -->
       <div id="ed-left">
-        <!-- Основные данные -->
+        <!-- Основные данные + Контакты (2 столбца) -->
         <div class="card">
           <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1.5" y="2" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5h6M4 7.5h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
             <span class="card-title">Основные данные</span>
             <span class="badge b-green" style="margin-left:auto;font-size:10.5px">Сохранено</span>
           </div>
           <div class="card-body">
-            <div class="form-row"><div class="form-label">Название организации</div><input class="form-input" id="ed-name" value="Точно Сочно"></div>
-            <div class="form-grid-2">
-              <div class="form-row"><div class="form-label">Телефон</div><input class="form-input" id="ed-phone" value="+7 (343) 123-45-67"></div>
-              <div class="form-row"><div class="form-label">Сайт</div><input class="form-input" id="ed-site" value="tochno-sochno.ru"></div>
+            <div class="form-grid-2" style="align-items:start;gap:20px">
+              <div>
+                <div class="form-row"><div class="form-label">Название организации</div><input class="form-input" id="ed-name" value="Точно Сочно"></div>
+                <div class="form-row"><div class="form-label">Телефон</div><input class="form-input" id="ed-phone" value="+7 (343) 123-45-67"></div>
+                <div class="form-row"><div class="form-label">Доп. телефон</div><input class="form-input" placeholder="+7 (___) ___-__-__"></div>
+                <div class="form-row"><div class="form-label">Сайт</div><input class="form-input" id="ed-site" value="tochno-sochno.ru"></div>
+                <div class="form-row"><div class="form-label">Адрес</div><input class="form-input" id="ed-address" value="Екатеринбург, ул. 8 Марта, 145/3"></div>
+              </div>
+              <div>
+                <div class="form-label" style="margin-bottom:10px;font-weight:600;color:var(--t)">Контакты и ссылки</div>
+                <div class="form-row"><div class="form-label">E-mail</div><input class="form-input" value="hello@tochno-sochno.ru"></div>
+                <div class="form-row"><div class="form-label">ВКонтакте</div><input class="form-input" value="vk.com/tochnosochno"></div>
+                <div class="form-row"><div class="form-label">Telegram</div><input class="form-input" value="@tochno_sochno"></div>
+                <div class="form-row"><div class="form-label">WhatsApp</div><input class="form-input" placeholder="номер"></div>
+              </div>
             </div>
-            <div class="form-row"><div class="form-label">Адрес</div><input class="form-input" id="ed-address" value="Екатеринбург, ул. 8 Марта, 145/3">
-              <div class="form-hint">Начните вводить — подскажем через Dadata</div></div>
           </div>
         </div>
 
-        <!-- Контакты и ссылки -->
+        <!-- Атрибуты + Часы работы (2 столбца) -->
         <div class="card">
           <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M3 2.5h2l1 3-1.5 1a7 7 0 004 4l1-1.5 3 1v2.5C11 13 2 8 3 2.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-            <span class="card-title">Контакты и ссылки</span>
+            <span class="card-title">Атрибуты и часы работы</span>
           </div>
           <div class="card-body">
-            <div class="form-grid-2">
-              <div class="form-row"><div class="form-label">Доп. телефон</div><input class="form-input" placeholder="+7 (___) ___-__-__"></div>
-              <div class="form-row"><div class="form-label">E-mail</div><input class="form-input" value="hello@tochno-sochno.ru"></div>
-            </div>
-            <div class="form-grid-3">
-              <div class="form-row"><div class="form-label">ВКонтакте</div><input class="form-input" value="vk.com/tochnosochno"></div>
-              <div class="form-row"><div class="form-label">Telegram</div><input class="form-input" value="@tochno_sochno"></div>
-              <div class="form-row"><div class="form-label">WhatsApp</div><input class="form-input" placeholder="номер"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Описание с AI -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1.5" y="2" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4 5h6M4 7h6M4 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            <span class="card-title">Описание</span>
-            <span class="badge b-amber" style="margin-left:auto;font-size:10.5px">⚠ 47 симв. — мало</span>
-          </div>
-          <div class="ai-bar">
-            <span class="ai-icon">✨</span><span class="ai-label">AI-помощник</span>
-            <div class="ai-reasons"><span class="ai-reason">вкусно</span><span class="ai-reason">быстрое обслуживание</span><span class="ai-reason">уютно</span></div>
-            <div class="ai-actions">
-              <button class="ai-regen" id="desc-regen" onclick="genDescription()">✦ Улучшить с AI</button>
-              <button class="ai-link" onclick="togglePromptBlock('desc-prompt', this)">Показать промпт</button>
-            </div>
-          </div>
-          <div class="prompt-block" id="desc-prompt">Ты SEO-специалист. Напиши описание для карточки «{org}» на {source}.
-Используй ключевые слова из отзывов клиентов: {keywords}.
-Категория бизнеса: {category}.
-Ограничение: {limit} символов.
-Стиль: живой, без штампов. Без эмодзи.
-Верни только текст описания.</div>
-          <div class="skel-wrap" id="desc-skel" style="display:none">
-            <div class="skel" style="width:92%"></div><div class="skel" style="width:78%"></div><div class="skel" style="width:96%"></div><div class="skel" style="width:65%"></div>
-          </div>
-          <div class="card-body" style="padding-top:0;border-top:1px solid var(--border-in)">
-            <textarea class="form-textarea" id="desc-text" style="min-height:110px;border:none;border-radius:0;padding:14px 0;margin:0" oninput="updateDescCounter()">Кафе домашней кухни на 8 Марта.</textarea>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
-              <div class="form-hint" id="desc-keywords-hint" style="display:none">AI нашёл в отзывах: <strong>вкусно</strong>, <strong>быстрое обслуживание</strong>, <strong>уютно</strong> — добавлены в описание</div>
-              <div class="form-hint" style="margin-left:auto" id="desc-counter">31 из 250 симв. (Яндекс)</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Категории с AI -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M2 2h4v4H2zM8 2h4v4H8zM2 8h4v4H2zM8 8h4v4H8z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-            <span class="card-title">Категории и атрибуты</span>
-          </div>
-          <div class="card-body">
+            <div class="form-grid-2" style="align-items:start;gap:20px">
+              <div>
             <div class="form-label" style="margin-bottom:8px">Текущие категории</div>
             <div class="cat-current" id="cat-list"><div class="cat-chip">Кафе <span class="cat-chip-del" onclick="removeChip(this)">×</span></div></div>
             <div class="ai-cats">
-              <div class="ai-cats-title"><span>✨</span> AI рекомендует добавить</div>
+              <div class="ai-cats-title"><span>✨</span> AI рекомендует добавить категорию</div>
               <div class="ai-cat-row"><div class="ai-cat-name">Столовая</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:90%"></div></div><div class="ai-cat-pct">90%</div></div><button class="ai-cat-add" id="cat-add-1" onclick="addCat('Столовая','cat-add-1')">+ Добавить</button></div>
               <div class="ai-cat-row"><div class="ai-cat-name">Доставка еды</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:72%"></div></div><div class="ai-cat-pct">72%</div></div><button class="ai-cat-add" id="cat-add-2" onclick="addCat('Доставка еды','cat-add-2')">+ Добавить</button></div>
-              <div class="ai-cat-row"><div class="ai-cat-name">Бизнес-ланчи</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:64%"></div></div><div class="ai-cat-pct">64%</div></div><button class="ai-cat-add" id="cat-add-3" onclick="addCat('Бизнес-ланчи','cat-add-3')">+ Добавить</button></div>
             </div>
+            <div style="margin-top:10px">
+              <select class="form-input" id="cat-select" onchange="addCatFromSel(this)">
+                <option value="">+ Добавить рубрику из списка…</option>
+                <option>Кафе</option><option>Столовая</option><option>Быстрое питание</option>
+                <option>Доставка еды</option><option>Кофейня</option><option>Пекарня</option>
+                <option>Ресторан</option><option>Бар</option><option>Пиццерия</option>
+                <option>Суши-бар</option><option>Кондитерская</option><option>Шаурма</option>
+                <option>Бургерная</option><option>Чайхана</option><option>Бизнес-ланчи</option>
+              </select>
+            </div>
+
             <div class="divider"></div>
             <div class="form-label" style="margin-bottom:8px">Атрибуты</div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px">
-              <label class="attr-lbl"><input type="checkbox" checked> Wi-Fi</label>
-              <label class="attr-lbl"><input type="checkbox" checked> Парковка</label>
-              <label class="attr-lbl"><input type="checkbox" checked> Оплата картой</label>
-              <label class="attr-lbl"><input type="checkbox"> Детские места</label>
-              <label class="attr-lbl"><input type="checkbox" checked> Доставка</label>
-              <label class="attr-lbl"><input type="checkbox"> Веранда / летник</label>
+            <div class="cat-current" id="attr-list">
+              <div class="cat-chip">Парковка <span class="cat-chip-del" onclick="removeChip(this)">×</span></div>
+              <div class="cat-chip">Wi-Fi <span class="cat-chip-del" onclick="removeChip(this)">×</span></div>
+              <div class="cat-chip">Оплата картой <span class="cat-chip-del" onclick="removeChip(this)">×</span></div>
+              <div class="cat-chip">Доставка <span class="cat-chip-del" onclick="removeChip(this)">×</span></div>
             </div>
-          </div>
-        </div>
-
-        <!-- Часы работы -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.2"/><path d="M7 4v3.5l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            <span class="card-title">Часы работы</span>
-          </div>
-          <div class="card-body">
-            <div class="hours-grid">
-              <div class="hours-day">Пн–Пт</div><div><input class="hours-input" value="09:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="22:00"></div>
-              <div class="hours-day">Сб</div><div><input class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="23:00"></div>
-              <div class="hours-day">Вс</div><div><input class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input class="hours-input" value="22:00"></div>
+            <div class="ai-cats">
+              <div class="ai-cats-title"><span>✨</span> AI рекомендует включить</div>
+              <div class="ai-cat-row"><div class="ai-cat-name">Еда навынос</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:88%"></div></div><div class="ai-cat-pct">88%</div></div><button class="ai-cat-add" id="attr-add-1" onclick="addAttrSug('Еда навынос','attr-add-1')">+ Добавить</button></div>
+              <div class="ai-cat-row"><div class="ai-cat-name">Кофе с собой</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:81%"></div></div><div class="ai-cat-pct">81%</div></div><button class="ai-cat-add" id="attr-add-2" onclick="addAttrSug('Кофе с собой','attr-add-2')">+ Добавить</button></div>
+              <div class="ai-cat-row"><div class="ai-cat-name">Питьевая вода</div><div class="ai-cat-conf"><div class="ai-cat-bar"><div class="ai-cat-fill" style="width:74%"></div></div><div class="ai-cat-pct">74%</div></div><button class="ai-cat-add" id="attr-add-3" onclick="addAttrSug('Питьевая вода','attr-add-3')">+ Добавить</button></div>
             </div>
-          </div>
-        </div>
-
-        <!-- Адрес и навигация -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 1.5a4 4 0 014 4c0 3-4 7-4 7s-4-4-4-7a4 4 0 014-4z" stroke="currentColor" stroke-width="1.2"/><circle cx="7" cy="5.5" r="1.3" stroke="currentColor" stroke-width="1.2"/></svg>
-            <span class="card-title">Адрес и навигация</span>
-          </div>
-          <div class="card-body">
-            <div class="form-grid-2">
-              <div class="form-row"><div class="form-label">Этаж / помещение</div><input class="form-input" value="1 этаж"></div>
-              <div class="form-row"><div class="form-label">Как найти вход</div><input class="form-input" value="отдельный вход со двора"></div>
+            <div style="margin-top:12px">
+              <select class="form-input" id="attr-select" onchange="addAttrFromSel(this)">
+                <option value="">+ Добавить атрибут из списка…</option>
+                <option>Велопарковка</option><option>Можно с собакой</option><option>Караоке</option>
+                <option>Детская комната</option><option>Танцпол</option><option>Бильярд</option>
+                <option>Завтрак</option><option>Комната матери и ребёнка</option><option>Летняя веранда</option>
+                <option>Подарочный сертификат</option><option>Бизнес-ланч</option><option>Туалет</option>
+                <option>Предварительная запись</option><option>Спортивные трансляции</option>
+                <option>Кассы самообслуживания</option><option>Крафтовое пиво</option><option>Проектор</option>
+                <option>Детское меню</option><option>Настольные игры</option><option>Предзаказ онлайн</option>
+                <option>Зимняя веранда</option><option>Чай</option><option>Кофе</option>
+                <option>Зарядка для телефона</option><option>Скидка на еду</option><option>WC</option>
+                <option>Халяль</option><option>Кондиционер</option><option>Розетки</option>
+                <option>Автоматическая дверь</option><option>Кнопка вызова персонала</option>
+                <option>Лифт</option><option>Пандус</option><option>Парковка для людей с инвалидностью</option>
+              </select>
             </div>
-            <div class="form-row"><div class="form-label">Ориентир</div><input class="form-input" value="рядом с остановкой, напротив сквера"></div>
-            <div class="attr-lbl" style="margin-top:4px"><input type="checkbox"> Поставить точку входа на карте вручную</div>
-          </div>
-        </div>
-
-        <!-- Способы оплаты -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="1.5" y="3" width="11" height="8" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 6h11" stroke="currentColor" stroke-width="1.2"/></svg>
-            <span class="card-title">Способы оплаты</span>
-          </div>
-          <div class="card-body"><div class="pay-grid">
-            <label><input type="checkbox" checked> Наличные</label><label><input type="checkbox" checked> Банковские карты</label><label><input type="checkbox" checked> СБП / QR</label>
-            <label><input type="checkbox"> Оплата онлайн</label><label><input type="checkbox"> Безнал для юрлиц</label><label><input type="checkbox"> Чаевые по QR</label>
-          </div></div>
-        </div>
-
-        <!-- Меню, товары и цены -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><rect x="2" y="1.5" width="10" height="11" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 4.5h5M4.5 6.5h5M4.5 8.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            <span class="card-title">Меню, товары и цены</span>
-          </div>
-          <div class="card-body">
-            <div class="form-row"><div class="form-label">Ссылка на меню (PDF / сайт)</div><input class="form-input" value="tochno-sochno.ru/menu"></div>
-            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--inner);border:1px solid var(--border-in);border-radius:8px;padding:10px 12px">
-              <div style="font-size:12.5px;color:var(--t2)">Загружено позиций: <strong style="color:var(--t)">18</strong> — с фото и ценами, витрина на всех площадках</div>
-              <button class="btn btn-sm btn-ghost">Управлять товарами</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Реквизиты и верификация -->
-        <div class="card">
-          <div class="card-head">
-            <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 1.5l4.5 2v3c0 3-2 5-4.5 6-2.5-1-4.5-3-4.5-6v-3l4.5-2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M5 7l1.5 1.5L9.5 5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="card-title">Реквизиты и верификация</span><span class="verify-badge" style="margin-left:auto">✓ синяя галочка Яндекс</span>
-          </div>
-          <div class="card-body">
-            <div class="form-grid-3">
-              <div class="form-row"><div class="form-label">ИНН</div><input class="form-input" value="6670000000"></div>
-              <div class="form-row"><div class="form-label">ОГРН</div><input class="form-input" value="1156600000000"></div>
-              <div class="form-row"><div class="form-label">Юр. название</div><input class="form-input" value="ООО «Точно Сочно»"></div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;background:var(--accent-bg);border:1px solid var(--accent-bg2);border-radius:8px;padding:10px 12px;margin-top:4px">
-              <span style="font-size:16px">🔵</span>
-              <div style="flex:1;font-size:12.5px;color:var(--t2)">Верификация в Яндекс Бизнес подтверждена — карточка получает синюю галочку и приоритет в выдаче. 2ГИС — на модерации.</div>
+              </div>
+              <div>
+                <div class="form-label" style="margin-bottom:10px;font-weight:600;color:var(--t)">Часы работы</div>
+                <div class="hours-grid">
+                  <div class="hours-day">Пн–Пт</div><div><input type="time" class="hours-input" value="09:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input type="time" class="hours-input" value="22:00"></div>
+                  <div class="hours-day">Сб</div><div><input type="time" class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input type="time" class="hours-input" value="23:00"></div>
+                  <div class="hours-day">Вс</div><div><input type="time" class="hours-input" value="10:00"></div><div style="text-align:center;color:var(--t3)">—</div><div><input type="time" class="hours-input" value="22:00"></div>
+                </div>
+                <button class="btn btn-sm btn-ghost" style="margin-top:10px">+ Добавить интервал</button>
+              </div>
             </div>
           </div>
         </div>
@@ -354,10 +280,6 @@
           <div class="pstat-row"><span class="pstat-field">Фото</span><span class="pstat-val pstat-ok">✓ 9</span></div>
           <div class="pstat-row"><span class="pstat-field">Атрибуты</span><span class="pstat-val pstat-miss">✗ нет</span></div>
           <div class="quality-bar-wrap"><div class="quality-bar-label"><span>Заполнение</span><span>84%</span></div><div class="quality-bar-track"><div class="quality-bar-fill" style="width:84%;background:var(--green)"></div></div></div>
-        </div>
-        <div style="background:var(--accent-bg);border:1px solid var(--accent-bg2);border-radius:9px;padding:12px 14px">
-          <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">✨ AI-совет</div>
-          <div style="font-size:12.5px;color:var(--t2);line-height:1.6">Заполните описание 100+ символов с ключевыми словами — <strong style="color:var(--t)">+28%</strong> к CTR карточки на Яндекс по данным похожих заведений.</div>
         </div>
       </div>
     </div>

@@ -17,12 +17,19 @@ DG.page('mapdata/card', function(root){
   function dBadge(p){ if(p==null||p===0) return ''; var up=p>0; return ' <span class="stat-delta '+(up?'pos':'neg')+'" style="font-size:11px">'+(up?'↑':'↓')+' '+Math.abs(p)+'%</span>'; }
   function verifCell(name){
     var v=VERIF[name]||[0,0];
-    function ico(src,on,t){ return '<img class="verif-ico'+(on?'':' off')+'" src="'+src+'" alt="'+t+'" title="'+t+(on?': подтверждена':': не подтверждена')+'">'; }
-    return '<span class="verif-wrap">'+ico(PLAT_ICO.ya,v[0],'Яндекс')+ico(PLAT_ICO.gis,v[1],'2ГИС')+'</span>';
+    function ico(src,on,t,plat){ return '<img class="verif-ico'+(on?'':' off')+'" data-navplat="'+plat+'" src="'+src+'" alt="'+t+'" title="Открыть '+t+(on?' · подтверждена':'')+'">'; }
+    return '<span class="verif-wrap">'+ico(PLAT_ICO.ya,v[0],'Яндекс','ya')+ico(PLAT_ICO.gis,v[1],'2ГИС','gis')+'</span>';
   }
-  function dataTd(b){ var s=DG.dataScore(b); return '<td><b style="color:'+DG.scoreColor(s)+'">'+s+'</b></td>'; }
+  function dataTd(b){
+    var s=DG.dataScore(b), d=DYN[b.name];
+    var delta='';
+    if(d!=null){ var p=Math.round(d[0]/4); if(p){ var up=p>0; delta=' <span class="stat-delta '+(up?'pos':'neg')+'" style="font-size:11px">'+(up?'↑':'↓')+' '+Math.abs(p)+'</span>'; } }
+    return '<td><b style="color:var(--ink)">'+s+'</b>'+delta+'</td>';
+  }
   function photosOf(b){ return Math.max(3, Math.round((b.views||0)/180)); }
   function newPhotos(b){ return (b.nw||0)>5?2:((b.nw||0)>0?1:0); }
+  function prodCount(b){ return 12 + ((b.views||0)%41); }
+  function prodDelta(b){ var p=((b.views||0)%4)+1; return ' <span class="stat-delta pos" style="font-size:11px">↑ '+p+'</span>'; }
 
   /* сортировка списка по столбцам (как в дашборде) */
   var sortState={ key:null, dir:-1 };
@@ -31,6 +38,7 @@ DG.page('mapdata/card', function(root){
       case 'data':   return DG.dataScore(b);
       case 'rating': return b.rating!=null?b.rating:-1;
       case 'photos': return photosOf(b);
+      case 'products': return prodCount(b);
       case 'views':  return b.views||0;
       case 'routes': return b.routes||0;
       case 'calls':  return b.calls||0;
@@ -59,16 +67,19 @@ DG.page('mapdata/card', function(root){
         + dataTd(b)
         + '<td class="cell-link" data-nav="reviews" title="Открыть отзывы">'+rating+'</td>'
         + '<td class="cell-link" data-nav="photos" title="Открыть фото">'+photoCell+'</td>'
+        + '<td class="cell-link" data-nav="products" title="Открыть товары и услуги">'+prodCount(b)+prodDelta(b)+'</td>'
         + '<td>'+(noData?mut:DG.fmt(b.views)+dBadge(d[0]))+'</td>'
         + '<td>'+(noData?mut:b.routes+dBadge(d[1]))+'</td>'
         + '<td>'+(noData?mut:b.calls+dBadge(d[2]))+'</td>'
         + '<td>'+(noData?mut:b.site+dBadge(d[3]))+'</td>'
         + '<td>'+verifCell(b.name)+'</td></tr>';
-    }).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--ink4);padding:28px">Ничего не найдено</td></tr>';
+    }).join('') : '<tr><td colspan="10" style="text-align:center;color:var(--ink4);padding:28px">Ничего не найдено</td></tr>';
     orgBody.querySelectorAll('.org-row').forEach(function(tr){
       tr.addEventListener('click', function(e){
+        var navp=e.target.closest('[data-navplat]');
+        if(navp){ openEditor(+tr.getAttribute('data-i'), navp.getAttribute('data-navplat')); return; }
         var nav=e.target.closest('[data-nav]');
-        if(nav){ var t=nav.getAttribute('data-nav'); if(t==='photos'){ DG.go('mapdata/photos'); } else { DG.go('reviews/list'); } return; }
+        if(nav){ var t=nav.getAttribute('data-nav'); if(t==='photos'){ DG.go('mapdata/photos'); } else if(t==='products'){ DG.go('mapdata/products'); } else { DG.go('reviews/list'); } return; }
         openEditor(+tr.getAttribute('data-i'));
       });
     });
@@ -104,15 +115,34 @@ DG.page('mapdata/card', function(root){
     }).join('');
   }
 
-  function openEditor(i){
+  function openEditor(i, plat){
     showEdit();
     if(sel){ sel.value = String(i); }
     if(window.setEditorBranch) window.setEditorBranch(i);
+    if(plat && plat!=='ya'){
+      var idx = plat==='gis'?1:2;
+      var tab=document.querySelectorAll('.ddc .plat-tabs .plat-tab')[idx];
+      if(tab && window.setPlat) window.setPlat(tab);
+    }
   }
   var backBtn = root.querySelector('#card-back');
   if(backBtn) backBtn.addEventListener('click', showList);
   window.DGCard = { selectByName:function(name){ var i=branches.map(function(b){return b.name;}).indexOf(name); if(i>=0) openEditor(i); } };
   showList();
+  // клик по пункту меню «Данные» всегда возвращает к списку филиалов
+  DG.onShow('mapdata/card', showList);
+
+  // клик по карточке площадки справа переключает левый редактор на эту площадку
+  var pstatWrap = root.querySelector('.ddc .platform-status');
+  if(pstatWrap){
+    pstatWrap.addEventListener('click', function(e){
+      var c=e.target.closest('.pstat-card[data-plat]'); if(!c) return;
+      var plat=c.getAttribute('data-plat');
+      var idx = plat==='ya'?0:(plat==='gis'?1:2);
+      var tab=document.querySelectorAll('.ddc .plat-tabs .plat-tab')[idx];
+      if(tab && window.setPlat) window.setPlat(tab);
+    });
+  }
 
   /* ===== JS редактора (перенос 1:1 из dailygrow_data.html) ===== */
   var GENERATED_DESC = 'Кафе домашней кухни рядом с центром. Готовим из свежих продуктов, бизнес-ланчи, выпечка и кофе навынос. Быстрое обслуживание и уютный зал. Доставка и еда навынос. Работаем каждый день.';
@@ -187,7 +217,7 @@ DG.page('mapdata/card', function(root){
     document.querySelectorAll('.ddc .plat-tabs .plat-tab').forEach(function(t,i){ t.classList.toggle('active', i===0); });
     applyPlatform('ya');
     var res=document.getElementById('pub-result');
-    if(res){ res.style.display='block'; res.innerHTML='<div style="display:flex;align-items:center;gap:8px;background:var(--accent-bg);border:1px solid var(--accent-bg2);border-radius:8px;padding:9px 13px;font-size:12.5px;color:var(--t2)">↻ Загружены данные филиала: <strong style="color:var(--t)">'+DG.esc(b.address)+'</strong></div>'; }
+    if(res){ res.style.display='none'; res.innerHTML=''; }
   };
   window.setPlat = function(el){
     el.closest('.plat-tabs').querySelectorAll('.plat-tab').forEach(function(t){ t.classList.remove('active'); });
@@ -214,6 +244,19 @@ DG.page('mapdata/card', function(root){
     document.getElementById('cat-list').appendChild(chip);
   };
   window.removeChip = function(el){ el.closest('.cat-chip').remove(); };
+  function addChip(listId, name){
+    var l=document.getElementById(listId); if(!l) return;
+    var c=document.createElement('div'); c.className='cat-chip';
+    c.innerHTML=DG.esc(name)+' <span class="cat-chip-del" onclick="removeChip(this)">×</span>';
+    l.appendChild(c);
+  }
+  window.addAttrSug = function(name, btnId){
+    var b=document.getElementById(btnId);
+    if(b && !b.classList.contains('added')){ b.textContent='✓ Добавлено'; b.classList.add('added'); }
+    addChip('attr-list', name);
+  };
+  window.addAttrFromSel = function(sel){ if(!sel.value) return; addChip('attr-list', sel.value); sel.selectedIndex=0; };
+  window.addCatFromSel  = function(sel){ if(!sel.value) return; addChip('cat-list',  sel.value); sel.selectedIndex=0; };
   window.saveDraft = function(){
     var r=document.getElementById('pub-result'); r.style.display='block';
     r.innerHTML='<div style="display:flex;align-items:center;gap:8px;background:var(--green-bg);border:1px solid #BBF7D0;border-radius:8px;padding:10px 14px;font-size:13px;color:var(--green-t)"><div class="pub-dot ok"></div>Черновик сохранён в DailyGrow. Изменения не отправлены на площадки — нажмите «Опубликовать», когда будете готовы.</div>';

@@ -1,29 +1,51 @@
 <div class="page-head">
-  <div><div class="page-title">Фото и видео</div>
-  <div class="page-sub">Свои фото и видео на Яндекс, 2ГИС и Google</div></div>
+  <div><div class="page-title">Фото и видео</div></div>
 </div>
-<div class="filter-bar">
-  <div class="pill" style="min-width:360px">Точно-сочно Высоцкого · Екатеринбург, улица Владимира Высоцкого
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+
+<!-- Филиал — над категориями -->
+<div class="ph-branchbar">
+  <span class="ph-branch-lbl">Филиал</span>
+  <select class="group-sel" id="ph-branch" style="max-width:380px"></select>
+</div>
+
+<!-- Единая строка: площадки · вкладки · действия -->
+<div class="ph-topbar" id="ph-topbar">
+  <button class="ph-plat on" data-plat="ya"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс <b id="ph-cnt-ya">50</b></button>
+  <button class="ph-plat" data-plat="gis"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС <b id="ph-cnt-gis">22</b></button>
+  <span class="ph-sep"></span>
+  <button class="ph-tab on" data-tab="photos">Фотографии</button>
+  <button class="ph-tab" data-tab="stories">Истории</button>
+  <button class="ph-tab" data-tab="log">История изменений</button>
   <span class="spacer"></span>
-  <span class="chip"><span style="width:16px;height:16px;border-radius:4px;background:#e5484d;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">Я</span> Яндекс 50</span>
-  <span class="chip"><span style="width:16px;height:16px;border-radius:4px;background:#39b54a;color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">2</span> 2ГИС 22</span>
+  <button class="btn" id="ph-upload">⬆ Загрузить</button>
   <button class="btn">Обновить</button>
+  <button class="btn btn-pri" id="ph-save" style="display:none">Сохранить порядок</button>
 </div>
-<div class="grid cols2" style="align-items:start;grid-template-columns:1fr 280px">
+
+<!-- Фотографии -->
+<div class="ph-panel" data-panel="photos">
   <div class="card">
-    <div class="card-title-row"><div class="card-title">Фото на площадке: 50</div>
-      <div class="row" style="gap:4px"><button class="date-btn active">Все 52</button><button class="date-btn">Фото 50</button><button class="date-btn">Видео 2</button></div>
+    <div class="card-title-row"><div class="card-title" id="ph-grid-title">Фото на Яндекс: 50</div>
+      <span style="font-size:12px;color:var(--ink4)">Перетащите, чтобы изменить порядок</span>
     </div>
     <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:12px" id="ph-grid"></div>
   </div>
+</div>
+
+<!-- Истории -->
+<div class="ph-panel" data-panel="stories" hidden>
   <div class="card">
-    <div class="card-title">Свои фото на все площадки</div>
-    <div class="page-sub" style="margin-bottom:12px">Загрузите фото или видео один раз — DailyGrow разместит его на отмеченных площадках и проверит под требования каждой.</div>
-    <div style="border:2px dashed var(--line);border-radius:12px;padding:26px 14px;text-align:center;color:var(--ink3)">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom:8px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <div>Перетащите фото или видео<br><a style="color:var(--brand);font-weight:600;cursor:pointer">или выберите файл</a></div>
-      <div style="font-size:11px;color:var(--ink4);margin-top:8px">JPEG, PNG, WebP до 10 МБ · MP4, MOV до 30 МБ</div>
-    </div>
+    <div class="card-title-row"><div class="card-title">Истории на площадках</div></div>
+    <div class="page-sub" style="margin-bottom:14px">Короткие вертикальные истории для важных новостей, акций и примеров работ. Публикуются в Яндекс Картах. Перетащите, чтобы изменить порядок.</div>
+    <div class="ph-stories" id="stories-grid"></div>
+  </div>
+</div>
+
+<!-- История изменений -->
+<div class="ph-panel" data-panel="log" hidden>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:4px">На модерации</div>
+    <div class="page-sub" style="margin-bottom:14px">Заявки на изменение фото и данных, отправленные на площадки.</div>
+    <div id="log-list"></div>
   </div>
 </div>

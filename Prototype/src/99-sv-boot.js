@@ -400,6 +400,9 @@
         var css='.main:has(#p-reviews-ext.on){padding:0;max-width:none}'
           +'#rev-frame{display:block;width:100%;height:calc(100vh - 52px);border:0}'
           +'.subnav .subgrp{padding:8px 12px 3px 20px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}'
+          +'.subnav .emb-chev{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;opacity:.55;border-radius:5px;cursor:pointer;transition:transform .15s,background .12s}'
+          +'.subnav .emb-chev:hover{background:rgba(0,0,0,.06);opacity:1}'
+          +'.subnav a.emb-parent.open .emb-chev{transform:translateY(-50%) rotate(180deg)}'
           +'@media(max-width:900px){#rev-frame{height:calc(100vh - 52px - 58px)}}';
         var st=document.createElement('style');st.id='rev-embed-css';st.textContent=css;document.head.appendChild(st);
       }
@@ -416,24 +419,50 @@
       }
       /* подменю: группы Отзывы / Данные */
       var GROUPS=[
-        {t:'',items:[['mapdata/analytics','Аналитика'],['reviews/list','Отзывы'],['mapdata/card','Данные'],['mapdata/photos','Фото и видео'],['reviews/widgets','Виджеты'],['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
+        {t:'',items:[['mapdata/analytics','Аналитика'],['reviews/list','Отзывы'],['mapdata/card','Данные'],['mapdata/photos','Фото и видео',1],['mapdata/products','Товары и услуги',1],['reviews/widgets','Виджеты'],['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
       ];
       var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';revNav.appendChild(chev);
       var sub=document.createElement('div');sub.className='subnav';var links=[];
+      // 3-й уровень: подпункты (it[2]) сворачиваются стрелкой, авто-раскрытие на активном разделе
+      function applyKids(p){ p.__kids.forEach(function(k){k.style.display=p.__expanded?'':'none';}); p.classList.toggle('open',!!p.__expanded); }
+      function updateTree(){
+        links.forEach(function(p){
+          if(!p.__kids)return;
+          var active=p.classList.contains('on')||p.__kids.some(function(k){return k.classList.contains('on');});
+          if(active)p.__expanded=true; else if(p.__expanded===undefined)p.__expanded=false;
+          applyKids(p);
+        });
+      }
       GROUPS.forEach(function(g){
         if(g.t){var h=document.createElement('div');h.className='subgrp';h.textContent=g.t;sub.appendChild(h);}
         g.items.forEach(function(it){
-          var a=document.createElement('a');a.textContent=it[1];
+          var a=document.createElement('a');a.textContent=it[1];a.__child=!!it[2];a.__pid=it[0];
+          if(it[2]){a.style.paddingLeft='44px';a.style.fontSize='13px';}
           if(it[0]===want)a.classList.add('on');
           a.addEventListener('click',function(e){e.preventDefault();
             if(window.go)go('reviews-ext',revNav);
             sub.classList.add('open');revNav.classList.add('exp');
             revGo(it[0]);
             links.forEach(function(x){x.classList.remove('on');});a.classList.add('on');
+            updateTree();
           });
           links.push(a);sub.appendChild(a);
         });
       });
+      // связать родителей с их подпунктами + кликабельная стрелка
+      links.forEach(function(a,idx){
+        if(a.__child)return;
+        var kids=[]; for(var j=idx+1;j<links.length&&links[j].__child;j++)kids.push(links[j]);
+        if(kids.length){a.__kids=kids;a.classList.add('emb-parent');a.style.position='relative';
+          var ch=document.createElement('span');ch.className='emb-chev';ch.textContent='▾';
+          ch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
+            if(a.classList.contains('on')){ revGo(a.__pid); }   // уже в разделе → вернуться к списку
+            else { a.__expanded=!a.__expanded; applyKids(a); }
+          });
+          a.appendChild(ch);
+        }
+      });
+      updateTree();
       revNav.insertAdjacentElement('afterend',sub);
       SUBS.push({nav:revNav,sub:sub});
     })();
