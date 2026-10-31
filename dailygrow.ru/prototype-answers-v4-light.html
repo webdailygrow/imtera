@@ -258,7 +258,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .reveal.in{opacity:1;transform:none}
 .reveal.rd1{transition-delay:.06s}.reveal.rd2{transition-delay:.12s}.reveal.rd3{transition-delay:.18s}.reveal.rd4{transition-delay:.24s}.reveal.rd5{transition-delay:.3s}.reveal.rd6{transition-delay:.36s}
 .dcard .minihead{color:var(--muted);font-size:13px;margin:6px 0 0;min-height:2.9em}
-.minifeed{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:10px;height:var(--animh);overflow:hidden;display:flex;flex-direction:column;gap:8px;justify-content:flex-start}
+.minifeed{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:14px 10px 10px;height:var(--animh);overflow:hidden;display:flex;flex-direction:column;gap:8px;justify-content:flex-start}
 #minifeed{gap:6px;padding-bottom:18px}
 .mrow{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 10px;display:flex;gap:9px;align-items:flex-start;overflow:hidden;max-height:66px;transition:max-height .6s cubic-bezier(.33,1,.68,1),opacity .55s ease,margin-top .6s cubic-bezier(.33,1,.68,1);will-change:max-height,margin-top,opacity}
 .mrow.ins{max-height:0;opacity:0;margin-top:-8px}
@@ -273,7 +273,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .up-ar{color:#1faa6b;font-weight:800}
 .mrow.report{background:#f3f0ff;border-color:#ddd4ff}
 .dsub{color:var(--muted);font-size:13px;margin:6px 0 0;min-height:2.9em}
-.aa{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px;height:var(--animh);display:flex;flex-direction:column;gap:10px;justify-content:center}
+.aa{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:14px 12px 12px;height:var(--animh);display:flex;flex-direction:column;gap:10px;justify-content:flex-start}
 .aa-rev{background:#fff;border:1px solid var(--border);border-radius:11px;padding:11px 12px;transition:opacity .5s ease,transform .5s cubic-bezier(.33,1,.68,1)}
 .aa-rev.in{opacity:0;transform:translateY(-10px)}
 .aa-rev-top{display:flex;align-items:center;gap:8px;font-size:12.5px}
@@ -300,12 +300,12 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .aa-rt b{font-size:12.5px}
 .aa-stars{color:#ffb400;font-size:11px;margin-left:auto;letter-spacing:.5px}
 .aa-rx{font-size:11.5px;color:var(--muted);line-height:1.4;margin:5px 0 0}
-.aa-ans{margin-top:9px;background:#eef8f1;border:1px solid #cfe8d6;border-radius:10px;padding:8px 10px;min-height:54px;opacity:0;transition:opacity .45s ease}
+.aa-ans{margin-top:0;background:#eef8f1;border:1px solid #cfe8d6;border-radius:10px;padding:8px 10px;min-height:54px;opacity:0;transition:opacity .45s ease}
 .aa-ans.show{opacity:1}
 .aa-ans-h{font-size:10.5px;font-weight:700;color:#1f7a4d;margin-bottom:4px}
 .aa-ans-b{font-size:11.5px;color:#2f6b4c;line-height:1.45;min-height:16px}
 .gcaret{display:inline-block;width:2px;height:1em;background:var(--accent);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
-.animbox{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:12px;height:var(--animh);display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.animbox{margin-top:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;padding:14px 12px 12px;height:var(--animh);display:flex;flex-direction:column;gap:10px;overflow:hidden}
 .seobox{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 11px}
 .seo-h{font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
 .seo-txt{font-size:11.5px;color:#3a3a42;line-height:1.55;min-height:54px}
@@ -361,6 +361,92 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 @keyframes delbadge{0%,46%{opacity:0;transform:translateY(5px)}60%{opacity:1;transform:none}92%{opacity:1}100%{opacity:0}}
 @media(max-width:900px){.dgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.dgrid{grid-template-columns:1fr}.diff{padding-block:46px 54px}}
+
+/* ===== Тарифы ===== */
+.psec{padding-block:74px}
+.psec .ph2{font-family:"Manrope",sans-serif;font-size:clamp(26px,3.6vw,38px);font-weight:800;letter-spacing:-.02em;text-align:center;margin:0}
+.pctrl{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:26px}
+.ptoggle{display:inline-flex;background:#fff;border:1px solid var(--border);border-radius:999px;padding:4px;box-shadow:var(--shadow-sm)}
+.ptoggle button{border:none;background:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;color:var(--muted);padding:9px 18px;border-radius:999px;transition:.2s;display:flex;align-items:center;gap:7px}
+.ptoggle button.on{background:var(--accent);color:#fff}
+.ptoggle .save{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#eef8f1;color:#1faa6b}
+.ptoggle button.on .save{background:rgba(255,255,255,.24);color:#fff}
+.pswitch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--fg);background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 15px;box-shadow:var(--shadow-sm)}
+.pswitch .sw{width:40px;height:23px;border-radius:999px;background:#d7d3e4;position:relative;transition:.25s;flex:none}
+.pswitch .sw::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.pswitch.on .sw{background:#1faa6b}.pswitch.on .sw::after{left:19px}
+.pswitch b{color:#1faa6b}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:42px;align-items:stretch}
+.pcard{background:#fff;border:1px solid var(--border);border-radius:20px;padding:30px 26px;display:flex;flex-direction:column;box-shadow:var(--shadow-sm)}
+.pcard.pop{border:2px solid var(--accent);box-shadow:0 26px 60px -30px rgba(108,76,241,.55);position:relative}
+.pcard.pop::before{content:"Популярный";position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(120deg,var(--accent),var(--accent-2));color:#fff;font-size:11.5px;font-weight:800;padding:5px 14px;border-radius:999px;white-space:nowrap}
+.pname{font-family:"Manrope",sans-serif;font-size:22px;font-weight:800}
+.pdesc{color:var(--muted);font-size:13.5px;line-height:1.5;margin:10px 0 0;min-height:60px}
+.pprice{display:flex;align-items:baseline;gap:10px;margin-top:18px;flex-wrap:wrap}
+.pprice .amt{font-family:"Manrope",sans-serif;font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pprice .old{color:#b7b2c4;font-size:16px;text-decoration:line-through;font-weight:600}
+.pper{color:var(--muted);font-size:13px;margin-top:4px}
+.pbadge{align-self:flex-start;margin-top:11px;background:#eef8f1;color:#1faa6b;font-size:12px;font-weight:800;padding:4px 11px;border-radius:999px}
+.pbadge.hide{display:none}
+.pmeta{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px;font-size:13.5px}
+.pmeta div{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+.pmeta b{font-weight:800;color:var(--fg)}
+.pinc{font-size:12.5px;font-weight:800;color:var(--fg);margin:16px 0 2px}
+.pfeat{list-style:none;padding:0;margin:8px 0 24px;display:flex;flex-direction:column;gap:11px}
+.pfeat li{font-size:13.5px;display:flex;gap:9px;align-items:flex-start;line-height:1.4}
+.pfeat li::before{content:"\2713";color:#1faa6b;font-weight:800;flex:none}
+.pbtn{margin-top:auto;display:block;text-align:center;background:var(--accent);color:#fff;border-radius:12px;padding:13px;font-weight:700;font-size:15px;text-decoration:none;transition:.15s;cursor:pointer}
+.pbtn:hover{background:var(--accent-press)}
+.pcard:not(.pop) .pbtn{background:var(--surface-2);color:var(--accent)}
+.pcard:not(.pop) .pbtn:hover{background:#e6e1fb}
+.pnote{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr;max-width:460px;margin-inline:auto}.psec{padding-block:54px}}
+
+/* ===== Общие заголовки секций ===== */
+.sec-h{font-family:"Manrope",sans-serif;font-size:clamp(26px,3.6vw,38px);font-weight:800;letter-spacing:-.02em;text-align:center;margin:0}
+.sec-sub{text-align:center;color:var(--muted);font-size:15px;margin:12px auto 0;max-width:560px}
+/* ===== Как это работает ===== */
+.hiw{padding-block:74px}
+.hiw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:44px}
+.hiw-card{background:#fff;border:1px solid var(--border);border-radius:18px;padding:26px 22px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:8px}
+.hiw-n{width:38px;height:38px;border-radius:11px;background:linear-gradient(120deg,var(--accent),var(--accent-2));color:#fff;font-family:"Manrope",sans-serif;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center}
+.hiw-card h3{font-family:"Manrope",sans-serif;font-size:16px;font-weight:800;margin:8px 0 0;line-height:1.3}
+.hiw-card p{color:var(--muted);font-size:13.5px;line-height:1.5;margin:0}
+@media(max-width:900px){.hiw-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.hiw-grid{grid-template-columns:1fr}.hiw{padding-block:54px}}
+/* ===== FAQ ===== */
+.faq{padding-block:74px}
+.faq-list{max-width:760px;margin:40px auto 0;display:flex;flex-direction:column;gap:12px}
+.faq-item{background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-sm);overflow:hidden}
+.faq-item summary{list-style:none;cursor:pointer;padding:18px 20px;font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:12px}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:600;color:var(--accent);transition:transform .2s;line-height:1}
+.faq-item[open] summary::after{transform:rotate(45deg)}
+.faq-item .faq-a{padding:0 20px 18px;color:var(--muted);font-size:14px;line-height:1.55}
+@media(max-width:560px){.faq{padding-block:54px}}
+/* ===== Финальный CTA ===== */
+.cta{padding-block:20px 84px}
+.cta-box{max-width:900px;margin:0 auto;background:linear-gradient(135deg,var(--accent),var(--accent-2));border-radius:26px;padding:56px 32px;text-align:center;color:#fff;box-shadow:0 30px 70px -34px rgba(108,76,241,.7)}
+.cta-box h2{font-family:"Manrope",sans-serif;font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.2}
+.cta-box p{font-size:15.5px;margin:16px auto 0;max-width:520px;opacity:.92;line-height:1.5}
+.cta-btn{display:inline-block;margin-top:28px;background:#fff;color:var(--accent);font-weight:800;font-size:16px;padding:16px 30px;border-radius:14px;text-decoration:none;transition:.15s;cursor:pointer}
+.cta-btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px -10px rgba(0,0,0,.35)}
+.cta-note{margin-top:18px;font-size:13px;opacity:.85}
+@media(max-width:560px){.cta-box{padding:40px 22px}.cta{padding-block:10px 60px}}
+
+/* ===== Футер ===== */
+.ftr{background:#15121d;color:#cdc9d6;padding:52px 0 30px;margin-top:10px}
+.ftr-top{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:28px}
+.ftr-brand .fl{display:flex;align-items:center;gap:9px;font-family:"Manrope",sans-serif;font-weight:800;font-size:20px;color:#fff}
+.ftr-brand .ftxt{font-size:13.5px;line-height:1.55;margin:14px 0 0;max-width:290px;color:#9a95a8}
+.ftr-brand .fc{margin-top:16px;display:flex;flex-direction:column;gap:7px}
+.ftr-brand .fc a{color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.ftr-col h4{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#7d7890;margin:2px 0 14px}
+.ftr-col a{display:block;color:#cdc9d6;text-decoration:none;font-size:14px;margin-bottom:11px;transition:.15s}
+.ftr-col a:hover{color:#fff}
+.ftr-bot{margin-top:40px;padding-top:22px;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px;color:#7d7890;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(max-width:760px){.ftr-top{grid-template-columns:1fr 1fr}.ftr-brand{grid-column:1/-1}}
+@media(max-width:460px){.ftr-top{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -525,6 +611,15 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 
 
 
+<!-- Как это работает -->
+<section class="hiw" id="how">
+  <div class="wrap">
+    <h2 class="sec-h">Как это работает</h2>
+    <p class="sec-sub">От хаоса к системе за 1 день</p>
+    <div class="hiw-grid"><div class="hiw-card"><div class="hiw-n">1</div><h3>Подключаете площадки</h3><p>Добавляете ссылки на Яндекс Карты, 2ГИС, Google. Подключение за несколько минут - без API и технических знаний.</p></div><div class="hiw-card"><div class="hiw-n">2</div><h3>Все отзывы в одной ленте</h3><p>Платформа собирает отзывы со всех площадок и филиалов в единый поток с уведомлениями о каждом новом.</p></div><div class="hiw-card"><div class="hiw-n">3</div><h3>ИИ анализирует и отвечает</h3><p>Настраиваете промт под ваш бренд - ИИ генерирует уникальные ответы или публикует их автоматически 24/7.</p></div><div class="hiw-card"><div class="hiw-n">4</div><h3>Рейтинг и позиции растут</h3><p>100% покрытие ответами плюс SEO-ключи в них - выше в поиске Яндекс и 2ГИС, больше новых клиентов.</p></div></div>
+  </div>
+</section>
+
 <!-- Чем мы отличаемся -->
 <section class="diff" id="otlichiya">
   <div class="wrap">
@@ -539,6 +634,83 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
     </div>
   </div>
 </section>
+
+<!-- Тарифы -->
+<section class="psec" id="tarify">
+  <div class="wrap">
+    <h2 class="ph2">Тарифы</h2>
+    <div class="pctrl">
+      <div class="ptoggle">
+        <button id="tMonth" class="on">Оплата за месяц</button>
+        <button id="tYear">Оплата за год <span class="save">-20%</span></button>
+      </div>
+    </div>
+    <div class="pgrid"><div class="pcard"><div class="pname">Базовый</div><div class="pdesc">Для одной точки и старта: ИИ отвечает на отзывы и собирает их со всех площадок</div><div class="pprice"><span class="amt" data-base="1200">1 200 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>3</b></div><div><span>Автоответов ИИ</span><b>50</b></div></div><ul class="pfeat"><li>Сбор отзывов с 10+ площадок в одну ленту</li><li>ИИ-ответы на отзывы 24/7 в стиле бренда</li><li>Шаблоны для 5★, 4★, 3★ и негатива</li><li>Уведомления о негативе в Telegram и Макс</li><li>Виджет отзывов с фото на сайт</li></ul><a class="pbtn">Начать бесплатно</a></div><div class="pcard pop"><div class="pname">Стандартный</div><div class="pdesc">Для сетей и растущего бизнеса: SEO в ответах, аналитика и защита от фейков</div><div class="pprice"><span class="amt" data-base="3300">3 300 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>10</b></div><div><span>Автоответов ИИ</span><b>200</b></div></div><div class="pinc">Всё из «Базового», плюс:</div><ul class="pfeat"><li>SEO-ключи и геозапросы в ответах</li><li>AI-анализ тональности и теги по темам</li><li>Автожалобы на фейковые отзывы</li><li>Еженедельный отчёт в Telegram и Макс</li></ul><a class="pbtn">Начать бесплатно</a></div><div class="pcard"><div class="pname">Бизнес</div><div class="pdesc">Для крупных сетей: интеграции, API и приоритетная поддержка</div><div class="pprice"><span class="amt" data-base="6600">6 600 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>20</b></div><div><span>Автоответов ИИ</span><b>500</b></div></div><div class="pinc">Всё из «Стандартного», плюс:</div><ul class="pfeat"><li>Интеграции: Битрикс24, IIKO</li><li>Доступ к API</li><li>Выгрузка отчётов в Excel</li><li>Приоритетная поддержка</li></ul><a class="pbtn">Начать бесплатно</a></div></div>
+    <p class="pnote">Переходите с другого сервиса - дополнительная скидка 20%.</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <h2 class="sec-h">Ответы на вопросы</h2>
+    <div class="faq-list"><details class="faq-item"><summary>Какие площадки поддерживаются?</summary><div class="faq-a">Яндекс Карты, 2ГИС, Google, ПроДокторов, Flamp, Zoon и другие - более 10 площадок. Собираем отзывы и отвечаем на всех сразу.</div></details><details class="faq-item"><summary>Как ИИ понимает тон бренда?</summary><div class="faq-a">Вы настраиваете промт: тон, стиль, акценты и запрещённые фразы. ИИ пишет ответы голосом вашего бренда, с разными шаблонами для 5★, 4★, 3★ и негатива.</div></details><details class="faq-item"><summary>Есть ли тестовый период?</summary><div class="faq-a">Да, 14 дней бесплатно. Без привязки карты, отмена в любой момент.</div></details><details class="faq-item"><summary>Как быстро подключиться?</summary><div class="faq-a">За 1 день. Достаточно ссылок на ваши карточки - без API и технических знаний.</div></details><details class="faq-item"><summary>Автоответы публикуются автоматически?</summary><div class="faq-a">На ваш выбор: полный автопилот или режим ручного подтверждения перед публикацией каждого ответа.</div></details><details class="faq-item"><summary>Работает ли SEO в ответах на практике?</summary><div class="faq-a">Да. Ответы индексируются Яндексом, а ИИ естественно вставляет гео- и ключевые запросы - карточка поднимается в выдаче.</div></details></div>
+  </div>
+</section>
+
+<!-- Финальный CTA -->
+<section class="cta">
+  <div class="wrap">
+    <div class="cta-box">
+      <h2>Рейтинг растёт, пока вы занимаетесь бизнесом</h2>
+      <p>14 дней бесплатно. Подключение за 1 день. Первые результаты - уже через неделю.</p>
+      <a class="cta-btn">Начать бесплатно - 14 дней</a>
+      <div class="cta-note">Без скрытых платежей · Отмена в любой момент · Поддержка в Telegram и Макс</div>
+    </div>
+  </div>
+</section>
+
+<!-- Футер -->
+<footer class="ftr">
+  <div class="wrap">
+    <div class="ftr-top">
+      <div class="ftr-brand">
+        <span class="fl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 9-14 9z" fill="url(#ftg)"/><defs><linearGradient id="ftg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#6c4cf1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs></svg>DailyGrow</span>
+        <div class="ftxt">Платформа для управления отзывами и репутацией бизнеса с помощью ИИ.</div>
+        <div class="fc"><a href="tel:+74994905382">+7 (499) 490-53-82</a><a href="mailto:hello@dailygrow.ru">hello@dailygrow.ru</a></div>
+      </div>
+      <div class="ftr-col"><h4>Продукт</h4><a>Управление отзывами</a><a>ИИ-ответы</a><a>Виджет отзывов</a><a>ИИ-рассылки</a></div>
+      <div class="ftr-col"><h4>Интеграции</h4><a>Яндекс Карты</a><a>2ГИС</a><a>Google</a><a>IIKO / API</a></div>
+      <div class="ftr-col"><h4>Компания</h4><a>Блог</a><a>База знаний</a><a>Оферта</a><a>Конфиденциальность</a></div>
+    </div>
+    <div class="ftr-bot"><span>© 2026 ООО «ИМТЕРА» · ИНН 4345489100 · ОГРН 1194350002220</span><span>Все права защищены</span></div>
+  </div>
+</footer>
+
+
+<script>
+(function(){
+  var sec=document.getElementById("tarify"); if(!sec) return;
+  var tM=document.getElementById("tMonth"),tY=document.getElementById("tYear");
+  var year=false;
+  function fmt(n){return n.toLocaleString("ru-RU");}
+  function r10(n){return Math.round(n/10)*10;}
+  function upd(){
+    var mult=year?0.8:1, disc=Math.round((1-mult)*100);
+    [].forEach.call(sec.querySelectorAll(".pcard"),function(c){
+      var amt=c.querySelector(".amt"),old=c.querySelector(".old"),b=c.querySelector(".pbadge"),per=c.querySelector(".pper");
+      var base=+amt.getAttribute("data-base"), price=r10(base*mult);
+      amt.textContent=fmt(price)+"\u00a0\u20bd";
+      if(mult<1){old.textContent=fmt(base)+"\u00a0\u20bd";old.style.display="";b.textContent="Выгода -"+disc+"%";b.classList.remove("hide");}
+      else{old.textContent="";old.style.display="none";b.classList.add("hide");}
+      per.textContent=year?"в месяц при оплате за год":"в месяц";
+    });
+  }
+  tM.addEventListener("click",function(){year=false;tM.classList.add("on");tY.classList.remove("on");upd();});
+  tY.addEventListener("click",function(){year=true;tY.classList.add("on");tM.classList.remove("on");upd();});
+  upd();
+})();
+</script>
 
 <script>
 (function(){
