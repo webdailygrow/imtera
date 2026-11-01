@@ -1,0 +1,1114 @@
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мониторинг отзывов — получайте уведомления в Telegram, Макс и CRM | DailyGrow</title>
+<meta name="description" content="ИИ следит за отзывами о вашей компании на Яндекс.Картах, 2ГИС, Google Maps и других площадках — и присылает уведомления в Telegram, Макс, Битрикс24 или amoCRM. Подключение за 5 минут. 14 дней бесплатно.">
+<meta name="keywords" content="мониторинг отзывов, уведомления об отзывах, отзывы в Telegram, отзывы в Макс, мониторинг репутации, Яндекс Карты отзывы, 2ГИС отзывы, Google Maps отзывы">
+<meta name="robots" content="index, follow">
+<meta name="author" content="DailyGrow">
+<link rel="canonical" href="https://dailygrow.ru/reviews/">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dailygrow.ru/reviews/">
+<meta property="og:title" content="Мониторинг отзывов — уведомления в Telegram, Макс и CRM | DailyGrow">
+<meta property="og:description" content="ИИ следит за отзывами о вашей компании и присылает уведомления в Telegram, Макс или CRM. Яндекс.Карты, 2ГИС, Google Maps и 50+ площадок. 14 дней бесплатно.">
+<meta property="og:image" content="https://dailygrow.ru/wp-content/uploads/og-reviews.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="DailyGrow">
+<meta property="og:locale" content="ru_RU">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Мониторинг отзывов — уведомления в Telegram, Макс и CRM | DailyGrow">
+<meta name="twitter:description" content="ИИ следит за отзывами о вашей компании и присылает уведомления в Telegram, Макс или CRM. 14 дней бесплатно.">
+<meta name="twitter:image" content="https://dailygrow.ru/wp-content/uploads/og-reviews.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://dailygrow.ru/reviews/#software",
+      "name": "DailyGrow — Мониторинг отзывов",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "description": "Автоматический мониторинг отзывов о компании на Яндекс.Картах, 2ГИС, Google Maps и 50+ других площадках с уведомлениями в Telegram, Макс, Битрикс24 и amoCRM.",
+      "url": "https://dailygrow.ru/reviews/",
+      "screenshot": "https://dailygrow.ru/wp-content/uploads/og-reviews.png",
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Старт",
+          "price": "600",
+          "priceCurrency": "RUB",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "600",
+            "priceCurrency": "RUB",
+            "unitText": "месяц"
+          },
+          "description": "1 филиал, уведомления в Telegram и Макс, 14 дней бесплатно"
+        },
+        {
+          "@type": "Offer",
+          "name": "Базовый",
+          "price": "1300",
+          "priceCurrency": "RUB",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "1300",
+            "priceCurrency": "RUB",
+            "unitText": "месяц"
+          },
+          "description": "До 3 филиалов, CRM-интеграции, автоответы с ИИ, 14 дней бесплатно"
+        },
+        {
+          "@type": "Offer",
+          "name": "Стандартный",
+          "price": "3600",
+          "priceCurrency": "RUB",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "3600",
+            "priceCurrency": "RUB",
+            "unitText": "месяц"
+          },
+          "description": "До 10 филиалов, 200 автоответов с ИИ, API, 14 дней бесплатно"
+        }
+      ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://dailygrow.ru/#organization",
+      "name": "DailyGrow",
+      "legalName": "ООО «ИМТЕРА»",
+      "url": "https://dailygrow.ru",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://dailygrow.ru/wp-content/uploads/logo.png"
+      },
+      "taxID": "4345489100",
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "RU"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+7-499-490-53-82",
+          "contactType": "sales",
+          "availableLanguage": "Russian"
+        },
+        {
+          "@type": "ContactPoint",
+          "url": "https://t.me/dailygrow_bot",
+          "contactType": "customer support",
+          "availableLanguage": "Russian"
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://dailygrow.ru/reviews/#webpage",
+      "url": "https://dailygrow.ru/reviews/",
+      "name": "Мониторинг отзывов — уведомления в Telegram, Макс и CRM | DailyGrow",
+      "description": "ИИ следит за отзывами о вашей компании на Яндекс.Картах, 2ГИС, Google Maps и присылает уведомления в Telegram, Макс или CRM.",
+      "inLanguage": "ru-RU",
+      "isPartOf": { "@id": "https://dailygrow.ru/#website" },
+      "breadcrumb": { "@id": "https://dailygrow.ru/reviews/#breadcrumb" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://dailygrow.ru/reviews/#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://dailygrow.ru" },
+        { "@type": "ListItem", "position": 2, "name": "Мониторинг отзывов", "item": "https://dailygrow.ru/reviews/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "С каких площадок собираете отзывы?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Яндекс.Карты, 2ГИС, Google Maps, Отзовик, Zoon, Flamp, iRecommend, Tripadvisor, App Store, Google Play и 50+ других площадок. Если отзыв доступен публично — мы его найдём." }
+        },
+        {
+          "@type": "Question",
+          "name": "Куда приходят уведомления об отзывах?",
+          "acceptedAnswer": { "@type": "Answer", "text": "В Telegram, Макс, email, Битрикс24, amoCRM или через Webhook в любую систему." }
+        },
+        {
+          "@type": "Question",
+          "name": "Как быстро можно подключить мониторинг отзывов?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Подключение занимает 5 минут: вводите название компании, выбираете площадки и канал уведомлений. Доступы к площадкам не нужны." }
+        },
+        {
+          "@type": "Question",
+          "name": "Есть ли бесплатный период?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Да, 14 дней бесплатно. Карта не нужна, отмена в любой момент." }
+        },
+        {
+          "@type": "Question",
+          "name": "Сколько стоит мониторинг отзывов?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Тариф «Старт» — 600 ₽/мес за 1 филиал. «Базовый» — 1300 ₽/мес до 3 филиалов. «Стандартный» — 3600 ₽/мес до 10 филиалов. Все тарифы включают 14 дней бесплатно." }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли мониторить несколько филиалов?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Да. В тарифах «Базовый» и «Стандартный» поддерживается от 3 до 10 филиалов. Все отзывы приходят в единый канал." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+
+<!-- ═══════════════════════════ HERO ═══════════════════════════ -->
+<section class="rv-hero">
+  <div class="rv-hero-inner">
+
+    <!-- LEFT -->
+    <div class="rv-hero-text">
+      <div class="rv-hero-badge">
+        <span class="rv-badge-dot"></span>
+        14 дней бесплатно · Подключение за 5 минут
+      </div>
+
+      <h1>
+        ИИ находит и<br>
+        отправляет отзывы в<br>
+        <em>Макс, Telegram или CRM</em>
+      </h1>
+
+      <p class="rv-hero-sub">
+        Следим за всеми площадками и присылаем уведомления в удобный мессенджер.
+      </p>
+
+      <!-- Все иконки в одну строку, белый фон, overlap -->
+      <div class="rv-icon-row">
+        <div class="rv-icon-circle">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/telegram.webp" alt="Telegram">
+        </div>
+        <div class="rv-icon-circle">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/max.webp" alt="Макс">
+        </div>
+        <div class="rv-icon-circle">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/bitrix24.webp" alt="Битрикс24">
+        </div>
+        <div class="rv-icon-circle">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/amocrm.webp" alt="amoCRM">
+        </div>
+        <div class="rv-icon-circle">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/gmaps.webp" alt="Google Maps">
+        </div>
+        <div class="rv-icon-circle">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/2gis.webp" alt="2ГИС">
+        </div>
+        <div class="rv-icon-circle">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты">
+        </div>
+      </div>
+
+      <div class="rv-hero-btns">
+        <button class="rv-btn-primary rv-btn-lg" id="hero-cta-btn" type="button">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" aria-hidden="true"><path stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Начать бесплатно
+        </button>
+        <button class="rv-btn-outline rv-btn-lg" id="hero-demo-btn" type="button">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#475569" points="5,3 19,12 5,21"/></svg>
+          Смотреть демо
+        </button>
+      </div>
+
+      <div class="rv-hero-stats">
+        <div class="rv-hero-stat">
+          <div class="rv-hero-stat-num">10+</div>
+          <div class="rv-hero-stat-label">площадок</div>
+        </div>
+        <div class="rv-hero-stat">
+          <div class="rv-hero-stat-num">100%</div>
+          <div class="rv-hero-stat-label">доставка уведомлений</div>
+        </div>
+        <div class="rv-hero-stat">
+          <div class="rv-hero-stat-num">1 день</div>
+          <div class="rv-hero-stat-label">подключение</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: лента отзывов с JS-прокруткой -->
+    <div class="rv-hero-visual">
+      <!-- Рейтинговая карточка — плавает поверх окна -->
+      <div class="rv-hero-rating-badge">
+        <div class="rv-hrb-head">
+          <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты" class="rv-hrb-ico">
+          <span class="rv-hrb-label">Рейтинг · 846 отзывов</span>
+        </div>
+        <div class="rv-hrb-score">5.0 ★</div>
+        <div class="rv-hrb-good">▲ Хорошее место 2026</div>
+      </div>
+
+      <div class="rv-feed-window">
+
+        <div class="rv-feed-topbar">
+          <div class="rv-feed-dots">
+            <span style="background:#ff5f57;"></span>
+            <span style="background:#ffbd2e;"></span>
+            <span style="background:#28c840;"></span>
+          </div>
+          <span class="rv-feed-title">DailyGrow · Лента отзывов</span>
+        </div>
+
+        <!-- Контейнер с overflow:hidden, внутри прокручиваемый список -->
+        <div class="rv-feed-viewport">
+          <div class="rv-feed-scroll" id="rv-feed-scroll">
+
+            <!-- Карточка 1: Яндекс.Карты ★★★★★ -->
+            <div class="rv-card">
+              <div class="rv-card-row1">
+                <div class="rv-card-ava" style="background:linear-gradient(135deg,#7B2FBE,#2563EB);">НК</div>
+                <span class="rv-card-name">Наталья К.</span>
+                <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты" class="rv-card-src-ico">
+                <span class="rv-card-src-name">Яндекс.Карты</span>
+                <div class="rv-card-stars rv-card-stars-inline">★★★★★</div>
+                <span class="rv-card-time">08:05</span>
+              </div>
+              <div class="rv-card-text">Интерьер уютный, рамен наваристый. Коктейль Infinity — мой фаворит!</div>
+            </div>
+
+            <!-- Карточка 2: 2ГИС ★★★★★ -->
+            <div class="rv-card">
+              <div class="rv-card-row1">
+                <div class="rv-card-ava" style="background:linear-gradient(135deg,#16a34a,#0891b2);">АС</div>
+                <span class="rv-card-name">Ася</span>
+                <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/2gis.webp" alt="2ГИС" class="rv-card-src-ico">
+                <span class="rv-card-src-name">2ГИС</span>
+                <div class="rv-card-stars rv-card-stars-inline">★★★★★</div>
+                <span class="rv-card-time">09:18</span>
+              </div>
+              <div class="rv-card-text">Рамен топ! Атмосфера, вежливые официанты, бульон огонь. Сырный Джо обязателен!</div>
+            </div>
+
+            <!-- Карточка 3: Google Maps ★★ — негатив -->
+            <div class="rv-card rv-card-negative">
+              <div class="rv-card-row1">
+                <div class="rv-card-ava" style="background:linear-gradient(135deg,#ef4444,#f97316);">МФ</div>
+                <span class="rv-card-name">Марина Ф.</span>
+                <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/gmaps.webp" alt="Google Maps" class="rv-card-src-ico">
+                <span class="rv-card-src-name">Google Maps</span>
+                <div class="rv-card-stars rv-card-stars-inline" style="color:#ef4444;">★★<span style="color:#d1d5db;">★★★</span></div>
+                <span class="rv-card-time">12:37</span>
+              </div>
+              <div class="rv-card-text">Роллы суховатые, долго ждали заказа.</div>
+              <div class="rv-card-alert">
+                <svg width="10" height="10" fill="none" viewBox="0 0 24 24"><path stroke="#ef4444" stroke-width="2" stroke-linecap="round" d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                Требует ответа
+              </div>
+            </div>
+
+            <!-- Карточка 4: отчёт за неделю -->
+            <div class="rv-card rv-card-report">
+              <div class="rv-card-report-title">📌 Отчёт по отзывам за неделю</div>
+              <div class="rv-card-report-date">Дата: (24.06 — 30.06)</div>
+              <div class="rv-card-report-branches">
+                <div class="rv-crb-row rv-crb-up">
+                  <span class="rv-crb-ico">✅</span>
+                  <span>Кафе Infinity · Тверская: 4.9 (+0.1)</span>
+                </div>
+                <div class="rv-crb-row rv-crb-same">
+                  <span class="rv-crb-ico">☑️</span>
+                  <span>Кафе Infinity · Арбат: 4.7</span>
+                </div>
+                <div class="rv-crb-row rv-crb-down">
+                  <span class="rv-crb-ico">☑️</span>
+                  <span>Кафе Infinity · Пресня: 4.5 (-0.1)</span>
+                </div>
+              </div>
+              <div class="rv-card-report-divider"></div>
+              <div class="rv-card-report-stats">
+                <div>За неделю <strong>16 новых отзывов</strong></div>
+                <div class="rv-rpt-stars-row"><span>⭐⭐⭐⭐⭐</span><span class="rv-rpt-count">— 9 отзывов</span></div>
+                <div class="rv-rpt-stars-row"><span>⭐⭐⭐⭐</span><span class="rv-rpt-count">— 5 отзывов</span></div>
+                <div class="rv-rpt-stars-row"><span>⭐⭐</span><span class="rv-rpt-count">— 2 отзыва</span></div>
+              </div>
+              <div class="rv-card-report-divider"></div>
+              <div class="rv-card-report-footer">Перехвачено: 4 · Ответов: 95% (15 из 16)</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+
+<!-- ═══════════════════════════ HOW IT WORKS ═══════════════════════════ -->
+<section class="rv-section" style="background:#f8fafc;" id="how">
+  <div class="rv-section-inner">
+    <div class="rv-section-label">Как работает</div>
+    <h2 class="rv-section-title">Быстрая настройка</h2>
+    <p class="rv-section-sub">Без доступов к площадкам и сложных интеграций. Подключайте площадки и начинайте получать уведомления уже сегодня.</p>
+
+    <div class="rv-steps rv-fade">
+      <div class="rv-step">
+        <div class="rv-step-num">01</div>
+        <h3>Подключите филиалы</h3>
+        <p>Добавьте площадки, на которых представлена ваша компания. Яндекс.Карты, 2ГИС, Google Maps и другие — в пару кликов.</p>
+      </div>
+      <div class="rv-step">
+        <div class="rv-step-num">02</div>
+        <h3>Выберите канал</h3>
+        <p>Telegram, Макс, Битрикс24, amoCRM или Webhook. Добавьте коллег, все увидят новые отзывы сразу.</p>
+      </div>
+      <div class="rv-step">
+        <div class="rv-step-num">03</div>
+        <h3>Получайте уведомления</h3>
+        <p>Каждый новый отзыв приходит с площадкой, рейтингом и прямой ссылкой, ответить в один клик.</p>
+      </div>
+      <div class="rv-step">
+        <div class="rv-step-num">04</div>
+        <h3>Реагируйте первыми</h3>
+        <p>Отвечайте на негатив до того, как он набрал просмотры. Превращайте каждый отзыв в точку роста.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ DEMO: типы уведомлений ═══════════════════════════ -->
+<section class="rv-section" id="features" style="background:#f8fafc;">
+  <div class="rv-section-inner">
+    <div class="rv-section-label">Как работает сервис</div>
+    <h2 class="rv-section-title">Живое демо — выберите тип уведомления</h2>
+    <p class="rv-section-sub">Нажмите на тип — увидите уведомление, которое придёт в ваш мессенджер.</p>
+
+    <div class="rv-demo-shell">
+
+      <!-- Левая колонка: вкладки -->
+      <div class="rv-demo-tabs">
+        <button class="rv-demo-tab active" id="notif-tab-0" data-notif="0" type="button">
+          <div class="rv-dt-ico-wrap rv-dt-ico-purple rv-dt-ico-emoji">🔔</div>
+          <div class="rv-dt-body">
+            <div class="rv-dt-label">Все уведомления</div>
+            <div class="rv-dt-desc">Микс из разных типов</div>
+          </div>
+        </button>
+        <button class="rv-demo-tab" id="notif-tab-1" data-notif="1" type="button">
+          <div class="rv-dt-ico-wrap rv-dt-ico-green rv-dt-ico-emoji">💬</div>
+          <div class="rv-dt-body">
+            <div class="rv-dt-label">Положительный отзыв</div>
+            <div class="rv-dt-desc">Новый отзыв с высоким рейтингом</div>
+          </div>
+        </button>
+        <button class="rv-demo-tab" id="notif-tab-2" data-notif="2" type="button">
+          <div class="rv-dt-ico-wrap rv-dt-ico-red rv-dt-ico-emoji">💬</div>
+          <div class="rv-dt-body">
+            <div class="rv-dt-label">Отрицательный отзыв</div>
+            <div class="rv-dt-desc">Требует срочного ответа</div>
+          </div>
+        </button>
+        <button class="rv-demo-tab" id="notif-tab-3" data-notif="3" type="button">
+          <div class="rv-dt-ico-wrap rv-dt-ico-purple rv-dt-ico-emoji">⭐</div>
+          <div class="rv-dt-body">
+            <div class="rv-dt-label">Изменение рейтинга</div>
+            <div class="rv-dt-desc">Рост или падение на площадке</div>
+          </div>
+        </button>
+        <button class="rv-demo-tab" id="notif-tab-4" data-notif="4" type="button">
+          <div class="rv-dt-ico-wrap rv-dt-ico-orange rv-dt-ico-emoji">📋</div>
+          <div class="rv-dt-body">
+            <div class="rv-dt-label">Отчёт за неделю</div>
+            <div class="rv-dt-desc">Сводка по всем филиалам</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Правая колонка: окно уведомлений -->
+      <div class="rv-demo-screen">
+
+        <!-- Шапка: светлая, только текст -->
+        <div class="rv-demo-topbar-clean">
+          <span class="rv-demo-topbar-title">Уведомления о новых отзывах</span>
+        </div>
+
+        <!-- Вертикальная лента -->
+        <div class="rv-demo-feed" id="rv-demo-feed">
+
+          <!-- ══ ПАНЕЛЬ 0: Все уведомления — микс ══ -->
+          <div id="notif-panel-0" class="rv-demo-panel-v">
+            <div class="rv-fnotif rv-notif-anim" style="--nd:0.1s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#7B2FBE,#2563EB);">НК</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head"><span class="rv-fnotif-name">Наталья К.</span><img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты" class="rv-fnotif-ico"><span class="rv-fnotif-src">Яндекс.Карты</span><span class="rv-fnotif-stars">★★★★★</span><span class="rv-fnotif-time">08:05</span></div>
+                  <div class="rv-fnotif-text">Интерьер уютный, рамен наваристый. Коктейль Infinity — мой фаворит!</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">😊 атмосфера</span><span class="rv-ai-tag rv-ai-tag-pos">🍜 кухня</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-fnotif-neg rv-notif-anim" style="--nd:0.55s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#ef4444,#f97316);">МФ</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head"><span class="rv-fnotif-name">Марина Ф.</span><img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/gmaps.webp" alt="Google Maps" class="rv-fnotif-ico"><span class="rv-fnotif-src">Google Maps</span><span class="rv-fnotif-stars" style="color:#ef4444;">★★<span style="color:#d1d5db;">★★★</span></span><span class="rv-fnotif-time">10:22</span></div>
+                  <div class="rv-fnotif-text">Роллы суховатые, долго ждали заказа.</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-neg">⚠️ скорость</span><span class="rv-ai-tag rv-ai-tag-neg">😤 сервис</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-notif-anim" style="--nd:1.0s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#16a34a,#0891b2);">2Г</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head"><img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/2gis.webp" alt="2ГИС" class="rv-fnotif-ico"><span class="rv-fnotif-src">2ГИС</span><span class="rv-ai-tag rv-ai-tag-pos" style="font-size:10px;margin-left:4px;">📈 Рост</span><span class="rv-fnotif-time">11:30</span></div>
+                  <div class="rv-fnotif-text"><b>Кафе Infinity · Арбат</b> — Рейтинг: <span class="rv-rating-up">4.7 (+0.1)</span></div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">📊 тренд вверх</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-notif-anim" style="--nd:1.45s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#16a34a,#0891b2);">АС</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head"><span class="rv-fnotif-name">Ася С.</span><img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/2gis.webp" alt="2ГИС" class="rv-fnotif-ico"><span class="rv-fnotif-src">2ГИС</span><span class="rv-fnotif-stars">★★★★★</span><span class="rv-fnotif-time">14:18</span></div>
+                  <div class="rv-fnotif-text">Рамен топ! Атмосфера, вежливые официанты, бульон огонь.</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">🔥 эмоциональный</span><span class="rv-ai-tag rv-ai-tag-pos">🍜 кухня</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-fnotif-report rv-notif-anim" style="--nd:1.9s;">
+              <div class="rv-fnotif-report-head">📌 Отчёт за неделю</div>
+              <div class="rv-fnotif-report-date">Дата: (24.06 — 30.06)</div>
+              <div class="rv-tg-report-branches"><div class="rv-tg-branch rv-branch-up">✅ Тверская: 4.9 (+0.1)</div><div class="rv-tg-branch rv-branch-same">☑️ Арбат: 4.7</div><div class="rv-tg-branch rv-branch-down">☑️ Пресня: 4.5 (-0.1)</div></div>
+              <div class="rv-tg-divider"></div>
+              <div class="rv-fnotif-report-line">16 новых отзывов · Ответов: 95%</div>
+              <div class="rv-ai-tags" style="margin-top:6px;"><span class="rv-ai-tag rv-ai-tag-pos">📈 лучше прошлой недели</span></div>
+            </div>
+          </div>
+
+          <!-- ══ ПАНЕЛЬ 1: Положительные отзывы ══ -->
+          <div id="notif-panel-1" class="rv-demo-panel-v">
+            <div class="rv-fnotif rv-notif-anim" style="--nd:0.1s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#7B2FBE,#2563EB);">НК</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <span class="rv-fnotif-name">Наталья К.</span>
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Яндекс.Карты</span>
+                    <span class="rv-fnotif-stars">★★★★★</span>
+                    <span class="rv-fnotif-time">08:05</span>
+                  </div>
+                  <div class="rv-fnotif-text">Интерьер современный, уютный. Рамен наваристый, официанты улыбаются. Коктейль Infinity — мой фаворит!</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">😊 атмосфера</span><span class="rv-ai-tag rv-ai-tag-pos">🍜 кухня</span><span class="rv-ai-tag rv-ai-tag-pos">🔄 вернётся</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-notif-anim" style="--nd:0.55s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#16a34a,#0891b2);">АС</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <span class="rv-fnotif-name">Ася С.</span>
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/2gis.webp" alt="2ГИС" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">2ГИС</span>
+                    <span class="rv-fnotif-stars">★★★★★</span>
+                    <span class="rv-fnotif-time">09:18</span>
+                  </div>
+                  <div class="rv-fnotif-text">Рамен топ! Атмосфера, вежливые официанты, бульон огонь. Сырный Джо обязателен!</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">🔥 эмоциональный</span><span class="rv-ai-tag rv-ai-tag-pos">🍜 кухня</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-notif-anim" style="--nd:1.0s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#f59e0b,#ef4444);">МТ</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <span class="rv-fnotif-name">Михаил Т.</span>
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/gmaps.webp" alt="Google Maps" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Google Maps</span>
+                    <span class="rv-fnotif-stars">★★★★★</span>
+                    <span class="rv-fnotif-time">11:43</span>
+                  </div>
+                  <div class="rv-fnotif-text">Хорошая атмосфера, вайбовый плейлист, рамен вкусный. Соус просто бомба!</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">🎵 атмосфера</span><span class="rv-ai-tag rv-ai-tag-pos">🍜 кухня</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ ПАНЕЛЬ 1: Отрицательные отзывы ══ -->
+          <div id="notif-panel-2" class="rv-demo-panel-v" style="display:none;">
+            <div class="rv-fnotif rv-fnotif-neg rv-notif-anim" style="--nd:0.1s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#ef4444,#f97316);">МФ</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <span class="rv-fnotif-name">Марина Ф.</span>
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/gmaps.webp" alt="Google Maps" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Google Maps</span>
+                    <span class="rv-fnotif-stars" style="color:#ef4444;">★★<span style="color:#d1d5db;">★★★</span></span>
+                    <span class="rv-fnotif-time">12:37</span>
+                  </div>
+                  <div class="rv-fnotif-text">Роллы суховатые, долго ждали заказа. Администратор даже не извинился.</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-neg">⚠️ скорость</span><span class="rv-ai-tag rv-ai-tag-neg">😤 сервис</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-fnotif-neg rv-notif-anim" style="--nd:0.55s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#7B2FBE,#2563EB);">ИД</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <span class="rv-fnotif-name">Игорь Д.</span>
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Яндекс.Карты</span>
+                    <span class="rv-fnotif-stars" style="color:#ef4444;">★<span style="color:#d1d5db;">★★★★</span></span>
+                    <span class="rv-fnotif-time">14:08</span>
+                  </div>
+                  <div class="rv-fnotif-text">Ждали стол 40 минут, хотя бронь была. Неприятно, особенно с детьми.</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-neg">⏱️ ожидание</span><span class="rv-ai-tag rv-ai-tag-neg">📋 бронирование</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-fnotif-neg rv-notif-anim" style="--nd:1.0s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#f59e0b,#16a34a);">АВ</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <span class="rv-fnotif-name">Анна В.</span>
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/2gis.webp" alt="2ГИС" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">2ГИС</span>
+                    <span class="rv-fnotif-stars" style="color:#ef4444;">★★<span style="color:#d1d5db;">★★★</span></span>
+                    <span class="rv-fnotif-time">16:20</span>
+                  </div>
+                  <div class="rv-fnotif-text">Цены выросли, а порции уменьшились. Жалко, раньше любила это место.</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-neg">💰 цены</span><span class="rv-ai-tag rv-ai-tag-warn">⚡ лояльный клиент</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-fnotif-neg rv-notif-anim" style="--nd:1.45s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#ef4444,#7B2FBE);">ДК</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <span class="rv-fnotif-name">Дмитрий К.</span>
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/gmaps.webp" alt="Google Maps" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Google Maps</span>
+                    <span class="rv-fnotif-stars" style="color:#ef4444;">★★<span style="color:#d1d5db;">★★★</span></span>
+                    <span class="rv-fnotif-time">18:44</span>
+                  </div>
+                  <div class="rv-fnotif-text">Долго ждали официанта, подача холодная. Ожидали большего за такую цену.</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-neg">🍽️ подача</span><span class="rv-ai-tag rv-ai-tag-neg">💰 цены</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ ПАНЕЛЬ 2: Изменение рейтинга ══ -->
+          <div id="notif-panel-3" class="rv-demo-panel-v" style="display:none;">
+            <div class="rv-fnotif rv-notif-anim" style="--nd:0.1s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#16a34a,#0891b2);">ЯК</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Яндекс.Карты</span>
+                    
+                    <span class="rv-fnotif-time">09:00</span>
+                  </div>
+                  <div class="rv-fnotif-text">Кафе Infinity · Тверская<br>Рейтинг: 4.9 (+0.1 за неделю)</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">📊 тренд вверх</span><span class="rv-ai-tag rv-ai-tag-pos">✨ 3 новых отзыва</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-notif-anim" style="--nd:0.55s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#ef4444,#f97316);">2Г</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/2gis.webp" alt="2ГИС" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">2ГИС</span>
+                    
+                    <span class="rv-fnotif-time">10:15</span>
+                  </div>
+                  <div class="rv-fnotif-text">Кафе Infinity · Пресня<br>Рейтинг: 4.5 (-0.1 за неделю)</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-neg">⚠️ требует внимания</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-notif-anim" style="--nd:1.0s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#16a34a,#2563EB);">ГМ</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/gmaps.webp" alt="Google Maps" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Google Maps</span>
+                    
+                    <span class="rv-fnotif-time">11:30</span>
+                  </div>
+                  <div class="rv-fnotif-text">Кафе Infinity · Арбат<br>Рейтинг: 4.7 (+0.2 за месяц)</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">🚀 сильный рост</span><span class="rv-ai-tag rv-ai-tag-pos">✨ 7 отзывов</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="rv-fnotif rv-notif-anim" style="--nd:1.45s;">
+              <div class="rv-fnotif-row">
+                <div class="rv-fnotif-ava" style="background:linear-gradient(135deg,#7B2FBE,#0891b2);">ЯК</div>
+                <div class="rv-fnotif-body">
+                  <div class="rv-fnotif-head">
+                    <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/ymaps.webp" alt="Яндекс.Карты" class="rv-fnotif-ico">
+                    <span class="rv-fnotif-src">Яндекс.Карты</span>
+                    
+                    <span class="rv-fnotif-time">14:00</span>
+                  </div>
+                  <div class="rv-fnotif-text">Кафе Infinity · Арбат<br>Рейтинг: 4.8 (+0.1 за неделю)</div>
+                  <div class="rv-ai-tags"><span class="rv-ai-tag rv-ai-tag-pos">📊 тренд вверх</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ══ ПАНЕЛЬ 3: Отчёты за неделю ══ -->
+          <div id="notif-panel-4" class="rv-demo-panel-v" style="display:none;">
+            <div class="rv-fnotif rv-fnotif-report rv-notif-anim" style="--nd:0.1s;">
+              <div class="rv-fnotif-report-head">📌 Отчёт по отзывам за неделю</div>
+              <div class="rv-fnotif-report-date">Дата: (24.06 — 30.06)</div>
+              <div class="rv-tg-report-branches">
+                <div class="rv-tg-branch rv-branch-up">✅ Тверская: 4.9 (+0.1)</div>
+                <div class="rv-tg-branch rv-branch-same">☑️ Арбат: 4.7</div>
+                <div class="rv-tg-branch rv-branch-down">☑️ Пресня: 4.5 (-0.1)</div>
+              </div>
+              <div class="rv-tg-divider"></div>
+              <div class="rv-fnotif-report-line">За неделю <b>16 новых отзывов</b></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐⭐⭐⭐</span><span class="rv-tg-count">— 9</span></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐⭐⭐</span><span class="rv-tg-count">— 5</span></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐</span><span class="rv-tg-count">— 2</span></div>
+              <div class="rv-tg-divider"></div>
+              <div class="rv-fnotif-report-line">Перехвачено: 4 · Ответов: 95%</div>
+              <div class="rv-ai-tags" style="margin-top:8px;"><span class="rv-ai-tag rv-ai-tag-pos">📈 лучше прошлой недели</span></div>
+            </div>
+            <div class="rv-fnotif rv-fnotif-report rv-notif-anim" style="--nd:0.65s;">
+              <div class="rv-fnotif-report-head">📌 Отчёт по отзывам за неделю</div>
+              <div class="rv-fnotif-report-date">Дата: (17.06 — 23.06)</div>
+              <div class="rv-tg-report-branches">
+                <div class="rv-tg-branch rv-branch-same">☑️ Тверская: 4.8</div>
+                <div class="rv-tg-branch rv-branch-up">✅ Арбат: 4.7 (+0.1)</div>
+                <div class="rv-tg-branch rv-branch-same">☑️ Пресня: 4.6</div>
+              </div>
+              <div class="rv-tg-divider"></div>
+              <div class="rv-fnotif-report-line">За неделю <b>12 новых отзывов</b></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐⭐⭐⭐</span><span class="rv-tg-count">— 7</span></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐⭐⭐</span><span class="rv-tg-count">— 4</span></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐</span><span class="rv-tg-count">— 1</span></div>
+              <div class="rv-tg-divider"></div>
+              <div class="rv-fnotif-report-line">Перехвачено: 2 · Ответов: 100%</div>
+              <div class="rv-ai-tags" style="margin-top:8px;"><span class="rv-ai-tag rv-ai-tag-pos">✨ 100% ответов</span></div>
+            </div>
+            <div class="rv-fnotif rv-fnotif-report rv-notif-anim" style="--nd:1.2s;">
+              <div class="rv-fnotif-report-head">📌 Отчёт по отзывам за неделю</div>
+              <div class="rv-fnotif-report-date">Дата: (10.06 — 16.06)</div>
+              <div class="rv-tg-report-branches">
+                <div class="rv-tg-branch rv-branch-up">✅ Тверская: 4.8 (+0.2)</div>
+                <div class="rv-tg-branch rv-branch-same">☑️ Арбат: 4.6</div>
+                <div class="rv-tg-branch rv-branch-down">☑️ Пресня: 4.6 (-0.1)</div>
+              </div>
+              <div class="rv-tg-divider"></div>
+              <div class="rv-fnotif-report-line">За неделю <b>9 новых отзывов</b></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐⭐⭐⭐</span><span class="rv-tg-count">— 5</span></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐⭐⭐</span><span class="rv-tg-count">— 3</span></div>
+              <div class="rv-tg-stars-row"><span>⭐⭐</span><span class="rv-tg-count">— 1</span></div>
+              <div class="rv-tg-divider"></div>
+              <div class="rv-fnotif-report-line">Перехвачено: 1 · Ответов: 89%</div>
+              <div class="rv-ai-tags" style="margin-top:8px;"><span class="rv-ai-tag rv-ai-tag-warn">⚠️ пропущен 1 ответ</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ PRICING ═══════════════════════════ -->
+<section class="rv-section" style="background:#fff;" id="pricing">
+  <div class="rv-section-inner" style="text-align:center;">
+    <div class="rv-section-label">Тарифы</div>
+    <h2 class="rv-section-title">Прозрачные цены<br>без скрытых платежей</h2>
+
+    <!-- Переключатель За месяц / За год -->
+    <div class="rv-billing-wrap">
+      <div class="rv-billing-toggle">
+        <button class="rv-billing-btn active" id="billing-month" type="button">За месяц</button>
+        <button class="rv-billing-btn" id="billing-year" type="button">За год</button>
+      </div>
+      <div class="rv-billing-discount" id="billing-discount" style="display:none;">Скидка 20% за год</div>
+    </div>
+
+    <div class="rv-pricing-grid rv-fade">
+
+      <!-- Старт -->
+      <div class="rv-plan" data-month="600" data-year="480">
+        <div class="rv-plan-name">СТАРТ</div>
+        <div class="rv-plan-price-wrap">
+          <span class="rv-plan-price-val">600</span>
+          <span class="rv-plan-price-suffix"> ₽/мес</span>
+        </div>
+        <div class="rv-plan-hint">1 филиал</div>
+        <div class="rv-plan-trial">14 дней бесплатно</div>
+        <div class="rv-plan-divider"></div>
+        <ul class="rv-plan-features">
+          <li class="rv-pf-yes">До 1 филиала</li>
+          <li class="rv-pf-yes">Уведомления в Telegram, Макс, CRM</li>
+          <li class="rv-pf-yes">Удаление негативных отзывов</li>
+          <li class="rv-pf-yes">Сбор отзывов в единую ленту</li>
+          <li class="rv-pf-yes">Перехват негативных отзывов</li>
+          <li class="rv-pf-yes">Еженедельный отчёт</li>
+          <li class="rv-pf-no">API и выгрузка отчётов</li>
+          <li class="rv-pf-no">Автоответы с ИИ</li>
+        </ul>
+        <button class="rv-plan-btn rv-plan-btn-outline rv-plan-open-modal" type="button">Попробовать бесплатно</button>
+      </div>
+
+      <!-- Базовый (Популярный) -->
+      <div class="rv-plan rv-plan-popular" data-month="1300" data-year="1040">
+        <div class="rv-plan-badge">Популярный</div>
+        <div class="rv-plan-name">БАЗОВЫЙ</div>
+        <div class="rv-plan-price-wrap">
+          <span class="rv-plan-price-val">1 300</span>
+          <span class="rv-plan-price-suffix"> ₽/мес</span>
+        </div>
+        <div class="rv-plan-hint">до 3 филиалов</div>
+        <div class="rv-plan-trial">14 дней бесплатно</div>
+        <div class="rv-plan-divider"></div>
+        <ul class="rv-plan-features">
+          <li class="rv-pf-yes">До 3 филиалов</li>
+          <li class="rv-pf-yes">Уведомления в Telegram, Макс, CRM</li>
+          <li class="rv-pf-yes">Удаление негативных отзывов</li>
+          <li class="rv-pf-yes">50 автоответов с ИИ в месяц</li>
+          <li class="rv-pf-yes">Сбор отзывов в единую ленту</li>
+          <li class="rv-pf-yes">Ответы на всех площадках</li>
+          <li class="rv-pf-yes">Битрикс24, amoCRM, Webhook</li>
+          <li class="rv-pf-no">SEO-блок в промте</li>
+        </ul>
+        <button class="rv-plan-btn rv-plan-btn-primary rv-plan-open-modal" type="button">Попробовать бесплатно</button>
+      </div>
+
+      <!-- Стандартный -->
+      <div class="rv-plan" data-month="3600" data-year="2880">
+        <div class="rv-plan-name">СТАНДАРТНЫЙ</div>
+        <div class="rv-plan-price-wrap">
+          <span class="rv-plan-price-val">3 600</span>
+          <span class="rv-plan-price-suffix"> ₽/мес</span>
+        </div>
+        <div class="rv-plan-hint">до 10 филиалов</div>
+        <div class="rv-plan-trial">14 дней бесплатно</div>
+        <div class="rv-plan-divider"></div>
+        <ul class="rv-plan-features">
+          <li class="rv-pf-yes">До 10 филиалов</li>
+          <li class="rv-pf-yes">Уведомления в Telegram, Макс, CRM</li>
+          <li class="rv-pf-yes">Удаление негативных отзывов</li>
+          <li class="rv-pf-yes">200 автоответов с ИИ в месяц</li>
+          <li class="rv-pf-yes">Сбор отзывов в единую ленту</li>
+          <li class="rv-pf-yes">Ответы на всех площадках</li>
+          <li class="rv-pf-yes">API и выгрузка отчётов</li>
+          <li class="rv-pf-yes">SEO-блок в промте</li>
+        </ul>
+        <button class="rv-plan-btn rv-plan-btn-outline rv-plan-open-modal" type="button">Попробовать бесплатно</button>
+      </div>
+
+    </div>
+
+    <div class="rv-plan-enterprise rv-fade">
+      Больше 10 филиалов?
+      <button class="rv-link-btn rv-plan-open-modal" type="button">Обсудим индивидуальные условия →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ FAQ ═══════════════════════════ -->
+<section class="rv-section" id="faq">
+  <div class="rv-section-inner rv-faq-wrap">
+    <div>
+      <div class="rv-section-label">FAQ</div>
+      <h2 class="rv-section-title">Частые вопросы</h2>
+    </div>
+
+    <div class="rv-faq-list rv-fade">
+
+      <div class="rv-faq-item">
+        <button class="rv-faq-q" data-faq="0" type="button">
+          С каких площадок собираете отзывы?
+          <span class="rv-faq-arrow">+</span>
+        </button>
+        <div class="rv-faq-a" id="faq-a-0">
+          Яндекс.Карты, Google Maps, 2ГИС, Отзовик, Zoon, Flamp, iRecommend, Tripadvisor, Яндекс Еда, App Store, Google Play, RuStore, Ozon, Wildberries, Avito, HH.ru и сотни нишевых площадок. Если отзыв доступен публично, мы его достанем.
+        </div>
+      </div>
+
+      <div class="rv-faq-item">
+        <button class="rv-faq-q" data-faq="1" type="button">
+          Куда приходят уведомления?
+          <span class="rv-faq-arrow">+</span>
+        </button>
+        <div class="rv-faq-a" id="faq-a-1">
+          В Telegram, Макс, WhatsApp, Битрикс24 или amoCRM. Также можно настроить Webhook, и отзывы попадут в любую вашу систему.
+        </div>
+      </div>
+
+      <div class="rv-faq-item">
+        <button class="rv-faq-q" data-faq="2" type="button">
+          Как быстро можно подключиться?
+          <span class="rv-faq-arrow">+</span>
+        </button>
+        <div class="rv-faq-a" id="faq-a-2">
+          За 5 минут: регистрируетесь, вводите название компании, выбираете площадки и канал уведомлений.
+        </div>
+      </div>
+
+      <div class="rv-faq-item">
+        <button class="rv-faq-q" data-faq="3" type="button">
+          Можно ли мониторить несколько филиалов?
+          <span class="rv-faq-arrow">+</span>
+        </button>
+        <div class="rv-faq-a" id="faq-a-3">
+          Да. Добавьте все точки, отзывы с каждой будут приходить в общий чат или в отдельные каналы. Удобно для сетей и франшиз.
+        </div>
+      </div>
+
+      <div class="rv-faq-item">
+        <button class="rv-faq-q" data-faq="4" type="button">
+          Что такое перехват отзывов?
+          <span class="rv-faq-arrow">+</span>
+        </button>
+        <div class="rv-faq-a" id="faq-a-4">
+          Перехват — это когда клиент сначала пишет вам в мессенджер до публикации на площадке. Вы отрабатываете негатив до того, как он стал публичным.
+        </div>
+      </div>
+
+      <div class="rv-faq-item">
+        <button class="rv-faq-q" data-faq="5" type="button">
+          Сколько стоит и как считается цена?
+          <span class="rv-faq-arrow">+</span>
+        </button>
+        <div class="rv-faq-a" id="faq-a-5">
+          Тариф «Старт» — 600 руб/мес, 1 филиал. «Базовый» — 1 300 руб/мес, до 3 филиалов. «Стандартный» — 3 600 руб/мес, до 10 филиалов. Все тарифы включают 14 дней бесплатно.
+        </div>
+      </div>
+
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ CTA ═══════════════════════════ -->
+<section class="rv-section rv-cta-dark">
+  <div class="rv-section-inner rv-cta-inner">
+    <h2 class="rv-section-title rv-cta-h2">
+      Рейтинг растёт,<br>
+      пока вы<br>
+      <em>занимаетесь бизнесом</em>
+    </h2>
+    <p class="rv-section-sub" style="color:rgba(255,255,255,0.65);margin:0 auto 32px;">
+      14 дней бесплатно. Подключение за 1 день. Первые результаты — уже через неделю.
+    </p>
+    <div class="rv-cta-btns">
+      <button class="rv-btn-cta-ghost rv-btn-cta-light" type="button" onclick="openSignupModal()">
+        Запросить демо
+      </button>
+      <a href="https://app.daily-grow.com/register"
+         class="rv-btn-primary rv-btn-lg"
+         target="_blank" rel="noopener"
+         onclick="try{ym(87284012,'reachGoal','link_open')}catch(e){}">
+        Попробовать
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+<footer class="rv-footer">
+  <div class="rv-footer-inner">
+    <div class="rv-footer-brand">
+      <a href="https://dailygrow.ru" class="rv-footer-logo">
+        <img src="https://cdn.jsdelivr.net/gh/webdailygrow/icons@main/dailygrow.webp" alt="DailyGrow" width="28" height="28">
+        DailyGrow
+      </a>
+      <p>Платформа для управления репутацией и автоматизации работы с отзывами.</p>
+      <a href="tel:+74994905382" class="rv-footer-phone">+7 (499) 490-53-82</a>
+    </div>
+
+    <div class="rv-footer-col">
+      <h4>Продукт</h4>
+      <a href="/reviews/">Мониторинг отзывов</a>
+      <a href="/answers/">ИИ-ответы</a>
+      <a href="/reviews_widget/">Виджет отзывов</a>
+      <a href="/dailybot/">ИИ-рассылки</a>
+    </div>
+
+    <div class="rv-footer-col">
+      <h4>Интеграции</h4>
+      <a href="#">Telegram</a>
+      <a href="#">Битрикс24</a>
+      <a href="#">amoCRM</a>
+      <a href="#">Webhook / API</a>
+    </div>
+
+    <div class="rv-footer-col">
+      <h4>Компания</h4>
+      <a href="/blog/">Блог</a>
+      <a href="/baza_znaniy/">База знаний</a>
+      <a href="https://dailygrow.ru/oferta.pdf" target="_blank" rel="noopener">Оферта</a>
+      <a href="https://dailygrow.ru/privacy_policy.pdf" target="_blank" rel="noopener">Конфиденциальность</a>
+    </div>
+  </div>
+  <div class="rv-footer-bottom">
+    <span>© 2026 ООО «ИМТЕРА» · ИНН 4345489100 · ОГРН 1194350002220</span>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════ SIGNUP MODAL ═══════════════════════════ -->
+<div id="signup-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s;">
+  <div id="signup-modal-card" style="background:#fff;border-radius:20px;padding:36px 40px;width:100%;max-width:440px;position:relative;">
+    <button onclick="closeSignupModal()" style="position:absolute;top:14px;right:14px;background:rgba(0,0,0,0.06);border:none;width:32px;height:32px;border-radius:8px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#475569;z-index:2;" type="button" aria-label="Закрыть">✕</button>
+    <div style="display:inline-block;background:#f5f0ff;border:1px solid #ddd6fe;color:#7B2FBE;font-size:12px;font-weight:700;padding:5px 14px;border-radius:30px;margin-bottom:14px;">Бесплатный период · 14 дней</div>
+    <h3 style="font-size:20px;font-weight:900;color:#0f172a;margin:0 0 20px;font-family:Geologica,sans-serif;">Подключить мониторинг отзывов</h3>
+
+    <div style="margin-bottom:12px;">
+      <input id="su-name" type="text" placeholder="Ваше имя" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px 16px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:15px;font-family:Geologica,sans-serif;outline:none;transition:border-color .2s;color:#0f172a;">
+    </div>
+    <div style="margin-bottom:12px;">
+      <input id="su-phone" type="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" oninput="phoneMask(this)" style="width:100%;box-sizing:border-box;padding:12px 16px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:15px;font-family:Geologica,sans-serif;outline:none;transition:border-color .2s;color:#0f172a;">
+    </div>
+    <div style="margin-bottom:16px;">
+      <input id="su-email" type="email" placeholder="Email" autocomplete="email" style="width:100%;box-sizing:border-box;padding:12px 16px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:15px;font-family:Geologica,sans-serif;outline:none;transition:border-color .2s;color:#0f172a;">
+    </div>
+
+    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:20px;">
+      <input id="su-agree" type="checkbox" style="margin-top:3px;flex-shrink:0;cursor:pointer;width:16px;height:16px;accent-color:#7B2FBE;">
+      <label id="su-agree-label" for="su-agree" style="font-size:13px;color:#6b7280;line-height:1.5;cursor:pointer;font-family:Geologica,sans-serif;">
+        Нажимая кнопку, вы соглашаетесь с
+        <a href="https://dailygrow.ru/privacy_policy.pdf" target="_blank" rel="noopener" style="color:#7B2FBE;">политикой конфиденциальности</a>
+        и <a href="https://dailygrow.ru/oferta.pdf" target="_blank" rel="noopener" style="color:#7B2FBE;">офертой</a>
+      </label>
+    </div>
+
+    <button id="su-submit-btn" onclick="submitForm()" type="button" style="width:100%;padding:14px;background:linear-gradient(135deg,#7B2FBE,#2563EB);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;font-family:Geologica,sans-serif;cursor:pointer;">
+      Отправить заявку
+    </button>
+  </div>
+</div>
+
+<script>
+function openSignupModal() {
+  var m = document.getElementById('signup-modal');
+  if (!m) return;
+  document.body.style.overflow = 'hidden';
+  m.style.display = 'flex';
+  setTimeout(function() { m.style.opacity = '1'; }, 10);
+}
+function closeSignupModal() {
+  var m = document.getElementById('signup-modal');
+  if (!m) return;
+  m.style.opacity = '0';
+  setTimeout(function() {
+    m.style.display = 'none';
+    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
+  }, 200);
+}
+function phoneMask(input) {
+  var raw = input.value.replace(/\D/g, '');
+  if (!raw) { input.value = ''; return; }
+  if (raw[0] === '7' || raw[0] === '8') raw = raw.slice(1);
+  raw = raw.slice(0, 10);
+  if (!raw) { input.value = '+7 ('; return; }
+  var out = '+7 (' + raw.slice(0, 3);
+  if (raw.length >= 3) out += ') ' + raw.slice(3, 6);
+  if (raw.length >= 6) out += '-' + raw.slice(6, 8);
+  if (raw.length >= 8) out += '-' + raw.slice(8, 10);
+  input.value = out;
+}
+function submitForm() {
+  var nameEl  = document.getElementById('su-name');
+  var phoneEl = document.getElementById('su-phone');
+  var emailEl = document.getElementById('su-email');
+  var agreeEl = document.getElementById('su-agree');
+  var agreeLabel = document.getElementById('su-agree-label');
+
+  var name  = nameEl  ? nameEl.value.trim()  : '';
+  var phone = phoneEl ? phoneEl.value.trim() : '';
+  var email = emailEl ? emailEl.value.trim() : '';
+  var agree = agreeEl ? agreeEl.checked      : false;
+
+  var emailRe     = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var phoneDigits = phone.replace(/\D/g, '');
+
+  function clearErr(el) { if (el) el.style.borderColor = '#e5e7eb'; }
+  function setErr(el)   { if (el) el.style.borderColor = '#ef4444'; }
+  clearErr(nameEl); clearErr(phoneEl); clearErr(emailEl);
+  if (agreeLabel) agreeLabel.style.color = '#6b7280';
+
+  var hasError = false;
+  var first = null;
+  if (!name)                         { setErr(nameEl);  hasError = true; if (!first) first = nameEl; }
+  if (phoneDigits.length < 11)       { setErr(phoneEl); hasError = true; if (!first) first = phoneEl; }
+  if (!email || !emailRe.test(email)){ setErr(emailEl); hasError = true; if (!first) first = emailEl; }
+  if (!agree) { if (agreeLabel) agreeLabel.style.color = '#ef4444'; hasError = true; }
+
+  if (hasError) { if (first) first.focus(); return; }
+
+  var btn = document.getElementById('su-submit-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Отправляем...'; }
+
+  var p = new URLSearchParams(window.location.search);
+  var fields = {
+    TITLE: 'Мониторинг отзывов - ' + name,
+    NAME:  name,
+    PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
+    EMAIL: [{ VALUE: email, VALUE_TYPE: 'WORK' }],
+    SOURCE_ID: 'WEB',
+    COMMENTS: 'Страница: Мониторинг отзывов',
+    ASSIGNED_BY_ID: 621, /* Ирина Старун */
+    UF_CRM_1775922629521: window.location.href,
+    UF_CRM_1724340450: p.get('utm_source')   || '',
+    UF_CRM_1724340474: p.get('utm_medium')   || '',
+    UF_CRM_1724340512: p.get('utm_campaign') || '',
+    UF_CRM_1724340535: p.get('utm_content')  || '',
+    UF_CRM_1724340563: p.get('utm_term')     || '',
+    UF_CRM_1724340595: p.get('yclid')        || ''
+  };
+
+  fetch('https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: fields })
+  }).catch(function() {});
+
+  try { if (typeof ym === 'function') ym(87284012, 'reachGoal', 'form_submit'); } catch(e) {}
+
+  var card = document.getElementById('signup-modal-card');
+  if (card) {
+    card.innerHTML =
+      '<div style="text-align:center;padding:52px 24px;">'
+      + '<div style="font-size:64px;margin-bottom:16px;">✅</div>'
+      + '<div style="font-size:22px;font-weight:900;color:#0f172a;font-family:Geologica,sans-serif;margin-bottom:10px;">Заявка отправлена!</div>'
+      + '<div style="font-size:15px;color:#475569;max-width:280px;margin:0 auto 28px;line-height:1.65;font-family:Geologica,sans-serif;">Свяжемся в течение 30 минут и подключим мониторинг для вашего бизнеса.</div>'
+      + '<button onclick="closeSignupModal()" style="padding:13px 36px;border-radius:12px;border:1.5px solid #e2e8f0;background:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:Geologica,sans-serif;color:#0f172a;">Закрыть</button>'
+      + '</div>';
+  }
+}
+document.addEventListener('click', function(e) {
+  if (e.target.closest('#hero-cta-btn, #cta-main-btn, .rv-plan-open-modal')) openSignupModal();
+});
+</script>

@@ -1,0 +1,622 @@
+/* ═══════════════════════════════════════════════════
+   DailyGrow — Мониторинг отзывов · JS для Flexbe
+   ═══════════════════════════════════════════════════ */
+
+/* ── Яндекс Метрика ── */
+function ym_goal(target) {
+  try { if (typeof ym === 'function') ym(87284012, 'reachGoal', target); } catch(e) {}
+}
+
+/* ── Перехват кликов на кнопки регистрации ── */
+document.addEventListener('click', function(e) {
+  var el = e.target.closest('a, button');
+  if (!el) return;
+  var href    = el.getAttribute('href')    || '';
+  var onclick = el.getAttribute('onclick') || '';
+  var isReg   = href.indexOf('app.daily-grow.com/register') !== -1
+             || onclick.indexOf('link_open') !== -1;
+  if (isReg) ym_goal('link_open');
+});
+
+/* phoneMask определена в inline <script> модалки в HTML */
+
+/* ── SIGNUP MODAL ── */
+/* ── Кнопки, открывающие модал — через делегирование в HTML ── */
+var MODAL_BTN_IDS = ['hero-cta-btn', 'cta-main-btn'];
+
+window.addEventListener('load', function() {
+
+  /* Billing toggle */
+  var btnMonth = document.getElementById('billing-month');
+  var btnYear  = document.getElementById('billing-year');
+  if (btnMonth) btnMonth.addEventListener('click', function() { setBilling('month'); });
+  if (btnYear)  btnYear.addEventListener('click',  function() { setBilling('year'); });
+
+  /* Plan buttons — делегирование */
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.rv-plan-open-modal')) openSignupModal();
+  });
+
+  /* Кнопка "Смотреть демо" — скролл к #features */
+  var demoBtn = document.getElementById('hero-demo-btn');
+  if (demoBtn) {
+    demoBtn.addEventListener('click', function() {
+      var target = document.getElementById('features');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  /* FAQ — делегирование через data-faq */
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-faq]');
+    if (!btn) return;
+    var idx   = btn.getAttribute('data-faq');
+    var ans   = document.getElementById('faq-a-' + idx);
+    var arrow = btn.querySelector('.rv-faq-arrow');
+    var isOpen = ans && ans.style.display === 'block';
+    /* Закрыть все */
+    document.querySelectorAll('.rv-faq-a').forEach(function(el) { el.style.display = 'none'; });
+    document.querySelectorAll('.rv-faq-arrow').forEach(function(el) { el.textContent = '+'; });
+    if (!isOpen && ans) {
+      ans.style.display = 'block';
+      if (arrow) arrow.textContent = '−';
+    }
+  });
+
+  /* IntersectionObserver — scroll-fade-in */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -32px 0px' });
+    document.querySelectorAll('.rv-fade').forEach(function(el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.rv-fade').forEach(function(el) { el.classList.add('visible'); });
+  }
+
+  /* Smooth scroll для якорных ссылок */
+  document.querySelectorAll('a[href^="#"]').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+      var id = a.getAttribute('href').slice(1);
+      var target = document.getElementById(id);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+});
+
+/* submitForm определена в inline <script> модалки в HTML */
+
+/* ── Демо-лента ── */
+(function() {
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('[data-notif]')) {
+      setTimeout(function() {
+        var feed = document.getElementById('rv-demo-feed');
+        if (feed) feed.scrollTop = 0;
+      }, 50);
+    }
+  });
+})();
+
+/* ── Анимация ленты отзывов в Hero ── */
+(function() {
+  function initFeedScroll() {
+    var scroll = document.getElementById('rv-feed-scroll');
+    if (!scroll) return;
+    var cards = scroll.querySelectorAll('.rv-card');
+    if (!cards.length) return;
+
+    cards.forEach(function(c) {
+      c.style.opacity = '0';
+      c.style.transform = 'translateY(10px)';
+      c.style.transition = 'opacity .5s ease, transform .5s ease';
+    });
+
+    var delays = [0.5, 1.6, 2.7, 3.8];
+
+    cards.forEach(function(card, i) {
+      setTimeout(function() {
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+      }, delays[i] * 1000);
+    });
+
+    setTimeout(function() {
+      var viewport = scroll.parentElement;
+      var shift = Math.max(0, scroll.scrollHeight - viewport.offsetHeight + 12);
+      if (shift > 0) {
+        scroll.style.transform = 'translateY(-' + shift + 'px)';
+      }
+    }, (delays[delays.length - 1] + 1.3) * 1000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFeedScroll);
+  } else {
+    setTimeout(initFeedScroll, 100);
+  }
+})();
+
+/* ── Демо: переключение вкладок ── */
+(function() {
+  function initNotifDemo() {
+    var tabs = document.querySelectorAll('.rv-demo-tab');
+    if (!tabs.length) return;
+
+    document.addEventListener('click', function(e) {
+      var node = e.target;
+      for (var d = 0; d < 6 && node && node.tagName !== 'BODY'; d++) {
+        var notif = node.getAttribute && node.getAttribute('data-notif');
+        if (notif !== null && notif !== undefined) {
+          showNotifPanel(parseInt(notif, 10));
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+  }
+
+  function showNotifPanel(idx) {
+    var tabs = document.querySelectorAll('.rv-demo-tab');
+    tabs.forEach(function(t, i) { t.classList.toggle('active', i === idx); });
+
+    for (var i = 0; i < 5; i++) {
+      var panel = document.getElementById('notif-panel-' + i);
+      if (panel) panel.style.display = (i === idx) ? 'flex' : 'none';
+    }
+
+    var activePanel = document.getElementById('notif-panel-' + idx);
+    if (activePanel) {
+      var anims = activePanel.querySelectorAll('.rv-notif-anim');
+      anims.forEach(function(el) {
+        el.style.animation = 'none';
+        void el.offsetHeight;
+        el.style.animation = '';
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initNotifDemo);
+  } else {
+    initNotifDemo();
+  }
+})();
+
+/* ── Typewriter для ИИ-ответов в демо v2 ── */
+(function() {
+  var REPLIES = {
+    'p1-typed-v2': 'Марина, приносим извинения за ситуацию. Передадим обратную связь команде — такое недопустимо. Будем рады видеть вас снова и исправить впечатление 🙏'
+  };
+
+  function startTyping(elId, delay) {
+    var el = document.getElementById(elId);
+    if (!el) return;
+    var text = REPLIES[elId] || '';
+    var i = 0;
+    el.textContent = '';
+    var cursor = el.nextElementSibling;
+
+    setTimeout(function() {
+      var t = setInterval(function() {
+        if (i < text.length) {
+          el.textContent += text[i++];
+          var feed = document.getElementById('rv-demo-feed');
+        } else {
+          clearInterval(t);
+          if (cursor) cursor.style.display = 'none';
+        }
+      }, 22);
+    }, delay * 1000);
+  }
+
+  var _origShow = window.showNotifPanel;
+  window.showNotifPanel = function(idx) {
+    var tabs = document.querySelectorAll('.rv-demo-tab');
+    tabs.forEach(function(t, i) { t.classList.toggle('active', i === idx); });
+    for (var i = 0; i < 4; i++) {
+      var panel = document.getElementById('notif-panel-' + i);
+      if (panel) panel.style.display = (i === idx) ? 'flex' : 'none';
+    }
+    var activePanel = document.getElementById('notif-panel-' + idx);
+    if (activePanel) {
+      activePanel.querySelectorAll('.rv-notif-anim').forEach(function(el) {
+        el.style.animation = 'none';
+        void el.offsetHeight;
+        el.style.animation = '';
+      });
+      activePanel.querySelectorAll('.rv-typing-cursor').forEach(function(c) { c.style.display = ''; });
+    }
+    var feed = document.getElementById('rv-demo-feed');
+
+    if (idx === 0) startTyping('p0-typed-v2', 2.4);
+    if (idx === 1) startTyping('p1-typed-v2', 2.4);
+  };
+
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      var feed = document.getElementById('rv-demo-feed');
+      startTyping('p0-typed-v2', 2.4);
+    }, 300);
+  });
+})();
+
+/* ── Billing toggle: месяц / год ── */
+function setBilling(period) {
+  var btnM = document.getElementById('billing-month');
+  var btnY = document.getElementById('billing-year');
+  var disc = document.getElementById('billing-discount');
+  if (btnM) btnM.classList.toggle('active', period === 'month');
+  if (btnY) btnY.classList.toggle('active', period === 'year');
+  if (disc) disc.style.display = period === 'year' ? 'block' : 'none';
+
+  document.querySelectorAll('.rv-plan[data-month]').forEach(function(plan) {
+    var priceEl = plan.querySelector('.rv-plan-price-val');
+    if (!priceEl) return;
+    var raw = period === 'year'
+      ? parseInt(plan.getAttribute('data-year'), 10)
+      : parseInt(plan.getAttribute('data-month'), 10);
+    priceEl.textContent = raw.toLocaleString('ru-RU');
+  });
+}
+
+/* ── Hero: анимация флоу удаления ── */
+(function() {
+  var flowTimer = null;
+
+  function setFlowStep(idx) {
+    for (var i = 0; i < 4; i++) {
+      var item = document.getElementById('rv-flow-' + i);
+      var icon = document.getElementById('rv-flow-icon-' + i);
+      if (!item || !icon) continue;
+      if (i < idx) {
+        item.style.opacity = '1';
+        icon.className = 'rv-flow-icon rv-flow-icon-done';
+        icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
+      } else if (i === idx) {
+        item.style.opacity = '1';
+        icon.className = 'rv-flow-icon rv-flow-icon-active';
+        if (i < 3) {
+          icon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="rv-ai-spin"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg>';
+        }
+      } else {
+        item.style.opacity = '0.35';
+        icon.className = 'rv-flow-icon';
+      }
+    }
+  }
+
+  function flowCycle() {
+    setFlowStep(0);
+    flowTimer = setTimeout(function() { setFlowStep(1);
+      flowTimer = setTimeout(function() { setFlowStep(2);
+        flowTimer = setTimeout(function() {
+          setFlowStep(3);
+          var i3 = document.getElementById('rv-flow-icon-3');
+          if (i3) i3.className = 'rv-flow-icon rv-flow-icon-done';
+          flowTimer = setTimeout(flowCycle, 3500);
+        }, 2000);
+      }, 2000);
+    }, 1800);
+  }
+
+  window.addEventListener('load', function() {
+    if (document.getElementById('rv-hero-flow')) {
+      setTimeout(flowCycle, 1000);
+    }
+  });
+})();
+
+/* ── Панель 0: полностью автоматическая анимация ── */
+(function() {
+  var COMPLAINT = 'В отзыве от 21.06.2026 содержатся признаки нарушения п. 5.1 Правил Яндекс Карт: вымогательство. Автор прямо указывает: «Пиццу и смузи должны убрать из счёта. За это добавлю звезду» — это прямое условие изменения оценки в обмен на материальную выгоду (списание блюд), что классифицируется как шантаж. Кроме того, текст содержит рекламу стороннего заведения с положительной оценкой, что нарушает п. 3.2 Правил. Прошу удалить отзыв как нарушающий п. 3.2 и п. 5.1 Правил публикации Яндекс Карт.';
+  var gTimer = null;
+
+  function el(id) { return document.getElementById(id); }
+
+  function resetAll() {
+    clearTimeout(gTimer);
+    var scan = el('p0-scan-1'); if (scan) scan.style.display = 'none';
+    var bar  = el('p0-scan-bar-1');
+    if (bar)  { bar.style.transition='none'; bar.style.width='0'; void bar.offsetWidth; bar.style.transition='width 1.2s ease'; }
+    var tags = el('p0-tags-1'); if (tags) tags.style.display = 'none';
+    var acts = el('p0-actions-1'); if (acts) acts.style.display = 'none';
+    var btn = el('p0-complaint-btn');
+    if (btn) { btn.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;font-weight:600;color:#374151;cursor:pointer;'; }
+    var gen = el('p0-gen-block'); if (gen) gen.style.display = 'none';
+    var typed = el('p0-typed-v2'); if (typed) typed.textContent = '';
+    var cur   = el('p1-cursor');   if (cur)   cur.style.display = 'none';
+    var send  = el('p1-send-btn');
+    if (send) { send.style.display='none'; send.style.background='#374151'; send.textContent='Отправить →'; }
+    var sentOk = el('p1-sent-ok'); if (sentOk) sentOk.style.display = 'none';
+    var cc = el('p1-charcount');   if (cc) cc.textContent = '';
+    var spin = el('p0-gen-spinner'); if (spin) spin.style.display = 'flex';
+  }
+
+  function runCycle() {
+    if (el('notif-panel-0') && el('notif-panel-0').style.display === 'none') {
+      gTimer = setTimeout(runCycle, 500);
+      return;
+    }
+    resetAll();
+
+    gTimer = setTimeout(function() {
+      var scan = el('p0-scan-1'); if (scan) scan.style.display = 'block';
+      var bar  = el('p0-scan-bar-1');
+      if (bar) setTimeout(function() { bar.style.width = '100%'; }, 40);
+      var txt = el('p0-scan-text-1'); if (txt) txt.textContent = 'ИИ анализирует отзыв…';
+      setTimeout(function() { if (txt) txt.textContent = 'Нарушения найдены — подготавливаю жалобу…'; }, 800);
+
+      gTimer = setTimeout(function() {
+        var scan2 = el('p0-scan-1'); if (scan2) scan2.style.display = 'none';
+        var tags = el('p0-tags-1');
+        if (tags) {
+          tags.style.display = 'flex';
+          var tagEls = tags.querySelectorAll('span');
+          tagEls.forEach(function(t) { t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; });
+        }
+
+        gTimer = setTimeout(function() {
+          var acts = el('p0-actions-1'); if (acts) acts.style.display = 'flex';
+
+          gTimer = setTimeout(function() {
+            var btn = el('p0-complaint-btn');
+            if (btn) {
+              btn.style.transition = 'background .25s, box-shadow .25s, color .25s, border-color .25s';
+              btn.style.background = '#f5f0ff';
+              btn.style.borderColor = '#7B2FBE';
+              btn.style.color = '#7B2FBE';
+              btn.style.boxShadow = '0 0 0 3px rgba(123,47,190,.18)';
+            }
+
+            gTimer = setTimeout(function() {
+              var btn2 = el('p0-complaint-btn');
+              if (btn2) {
+                btn2.style.background = '#7B2FBE';
+                btn2.style.color = '#fff';
+                btn2.style.boxShadow = '0 0 0 4px rgba(123,47,190,.25)';
+              }
+
+              var gen = el('p0-gen-block'); if (gen) gen.style.display = 'block';
+              if (btn2) { gTimer = setTimeout(function() { btn2.style.display = 'none'; }, 300); }
+
+              gTimer = setTimeout(function() {
+                var spin = el('p0-gen-spinner'); if (spin) spin.style.display = 'none';
+                var typed = el('p0-typed-v2');
+                var cur   = el('p1-cursor'); if (cur) cur.style.display = 'inline-block';
+                if (!typed) return;
+                var i = 0;
+                var t = setInterval(function() {
+                  if (i < COMPLAINT.length) { typed.textContent += COMPLAINT[i++]; }
+                  else {
+                    clearInterval(t);
+                    if (cur) cur.style.display = 'none';
+                    var cc = el('p1-charcount'); if (cc) cc.textContent = COMPLAINT.length + ' / 2000';
+
+                    gTimer = setTimeout(function() {
+                      var send = el('p1-send-btn'); if (send) send.style.display = 'block';
+
+                      gTimer = setTimeout(function() {
+                        var send2 = el('p1-send-btn');
+                        if (send2) { send2.style.background = '#16a34a'; send2.textContent = 'Отправляю…'; }
+
+                        gTimer = setTimeout(function() {
+                          var send3 = el('p1-send-btn'); if (send3) send3.style.display = 'none';
+
+                          var ok = el('p1-sent-ok');
+                          if (ok) {
+                            ok.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                              ' Жалоба отправлена · Яндекс Карты · рассмотрение 3–14 дней';
+                            ok.style.display = 'flex';
+                          }
+
+                          gTimer = setTimeout(function() {
+                            var rv1 = el('p0-rv-1');
+                            if (rv1) {
+                              rv1.style.transition = 'opacity .4s';
+                              rv1.style.opacity = '0';
+                              setTimeout(function() {
+                                rv1.style.display = 'none';
+                                if (typeof window.startCycle2 === 'function') { window.startCycle2(); }
+                              }, 400);
+                            }
+                          }, 2000);
+                        }, 600);
+                      }, 1200);
+                    }, 500);
+                  }
+                }, 22);
+              }, 700);
+            }, 700);
+          }, 1000);
+        }, 1200);
+      }, 1600);
+    }, 800);
+  }
+
+  var _orig = window.showNotifPanel;
+  window.showNotifPanel = function(idx) {
+    clearTimeout(gTimer);
+    if (_orig) _orig(idx);
+    if (idx === 0) {
+      gTimer = setTimeout(runCycle, 600);
+    }
+  };
+
+  window.addEventListener('load', function() {
+    gTimer = setTimeout(runCycle, 1200);
+  });
+})();
+
+/* ── Панель 0: второй отзыв ── */
+(function() {
+  var COMPLAINT_2 = 'Отзыв пользователя от 10.07.2026 (оценка 2 звезды) нарушает п. 3.4 правил 2ГИС из-за отсутствия деталей посещения. Фраза «майонез во всём что можно» не содержит конкретных блюд, даты визита или обстоятельств заказа, что делает невозможной проверку достоверности. Это субъективное мнение без фактического обоснования. Прошу удалить отзыв как не соответствующий требованиям к детализации согласно п. 3.4 Правил публикации 2ГИС.';
+  var g2Timer = null;
+
+  function el(id) { return document.getElementById(id); }
+
+  function resetRv2() {
+    clearTimeout(g2Timer);
+    var scan   = el('p0-scan-2');    if (scan)   scan.style.display   = 'none';
+    var bar    = el('p0-scan-bar-2');
+    if (bar)   { bar.style.transition='none'; bar.style.width='0'; void bar.offsetWidth; bar.style.transition='width 1.2s ease'; }
+    var tags   = el('p0-tags-2');    if (tags)   tags.style.display   = 'none';
+    var acts   = el('p0-actions-2'); if (acts)   acts.style.display   = 'none';
+    var btn    = el('p0-complaint-btn-2');
+    if (btn) { btn.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:7px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:14px;font-weight:600;color:#374151;cursor:pointer;'; }
+    var gen    = el('p0-gen-block-2');  if (gen)    gen.style.display    = 'none';
+    var typed  = el('p0-typed-2');      if (typed)  typed.textContent    = '';
+    var cur    = el('p1-cursor-2');     if (cur)    cur.style.display    = 'none';
+    var send   = el('p1-send-btn-2');
+    if (send) { send.style.display='none'; send.style.background='#374151'; send.textContent='Отправить →'; }
+    var ok     = el('p1-sent-ok-2');    if (ok)     ok.style.display     = 'none';
+    var cc     = el('p1-charcount-2');  if (cc)     cc.textContent       = '';
+    var spin   = el('p0-gen-spinner-2'); if (spin)  spin.style.display   = 'flex';
+    var badge  = el('p0-rv-deleted-badge-2'); if (badge) badge.style.display = 'none';
+    var rvText = el('p0-rv-text-2');
+    if (rvText) { rvText.style.textDecoration = ''; rvText.style.color = '#374151'; }
+  }
+
+  window.startCycle2 = function() {
+    resetRv2();
+
+    g2Timer = setTimeout(function() {
+      var scan = el('p0-scan-2'); if (scan) scan.style.display = 'block';
+      var bar  = el('p0-scan-bar-2');
+      if (bar) setTimeout(function() { bar.style.width = '100%'; }, 40);
+      var txt = el('p0-scan-text-2'); if (txt) txt.textContent = 'ИИ проверяет отзыв на нарушения…';
+      setTimeout(function() { if (txt) txt.textContent = 'Нарушения найдены — подготавливаю жалобу…'; }, 800);
+
+      g2Timer = setTimeout(function() {
+        var scan2 = el('p0-scan-2'); if (scan2) scan2.style.display = 'none';
+        var tags = el('p0-tags-2');
+        if (tags) {
+          tags.style.display = 'flex';
+          var tagEls = tags.querySelectorAll('span');
+          tagEls.forEach(function(t) { t.style.animation='none'; void t.offsetWidth; t.style.animation=''; });
+        }
+
+        g2Timer = setTimeout(function() {
+          var acts = el('p0-actions-2'); if (acts) acts.style.display = 'flex';
+
+          g2Timer = setTimeout(function() {
+            var btn = el('p0-complaint-btn-2');
+            if (btn) {
+              btn.style.transition = 'background .25s, box-shadow .25s, color .25s, border-color .25s';
+              btn.style.background = '#f5f0ff';
+              btn.style.borderColor = '#7B2FBE';
+              btn.style.color = '#7B2FBE';
+              btn.style.boxShadow = '0 0 0 3px rgba(123,47,190,.18)';
+            }
+
+            g2Timer = setTimeout(function() {
+              var btn2 = el('p0-complaint-btn-2');
+              if (btn2) { btn2.style.background='#7B2FBE'; btn2.style.color='#fff'; btn2.style.boxShadow='0 0 0 4px rgba(123,47,190,.25)'; }
+              var gen = el('p0-gen-block-2'); if (gen) gen.style.display = 'block';
+              if (btn2) { g2Timer = setTimeout(function() { btn2.style.display='none'; }, 300); }
+
+              g2Timer = setTimeout(function() {
+                var spin = el('p0-gen-spinner-2'); if (spin) spin.style.display = 'none';
+                var typed = el('p0-typed-2');
+                var cur   = el('p1-cursor-2'); if (cur) cur.style.display = 'inline-block';
+                if (!typed) return;
+                var i = 0;
+                var t = setInterval(function() {
+                  if (i < COMPLAINT_2.length) { typed.textContent += COMPLAINT_2[i++]; }
+                  else {
+                    clearInterval(t);
+                    if (cur) cur.style.display = 'none';
+                    var cc = el('p1-charcount-2'); if (cc) cc.textContent = COMPLAINT_2.length + ' / 2000';
+
+                    g2Timer = setTimeout(function() {
+                      var send = el('p1-send-btn-2'); if (send) send.style.display = 'block';
+
+                      g2Timer = setTimeout(function() {
+                        var send2 = el('p1-send-btn-2');
+                        if (send2) { send2.style.background='#16a34a'; send2.textContent='Отправляю…'; }
+
+                        g2Timer = setTimeout(function() {
+                          var send3 = el('p1-send-btn-2'); if (send3) send3.style.display = 'none';
+                          var ok = el('p1-sent-ok-2'); if (ok) ok.style.display = 'flex';
+
+                          g2Timer = setTimeout(function() {
+                            resetRv2();
+                            var rv1 = el('p0-rv-1');
+                            if (rv1) { rv1.style.display = 'block'; rv1.style.opacity = '1'; }
+                            var rvText1 = el('p0-rv-text-1');
+                            if (rvText1) { rvText1.style.textDecoration=''; rvText1.style.color='#374151'; }
+                            var badge1 = el('p0-rv-deleted-badge'); if (badge1) badge1.style.display='none';
+                            if (typeof runCycle === 'function') { runCycle(); }
+                          }, 3500);
+                        }, 600);
+                      }, 1200);
+                    }, 500);
+                  }
+                }, 22);
+              }, 700);
+            }, 700);
+          }, 1000);
+        }, 1200);
+      }, 1600);
+    }, 600);
+  };
+})();
+
+/* ── Вместо формы заявки — переход на регистрацию ── */
+(function(){
+  var REG_URL = "https://app.daily-grow.com/register";
+  function goReg(){ try { ym_goal("form_open"); } catch(e){} window.open(REG_URL, "_blank", "noopener"); }
+  window.openSignupModal = goReg;
+  document.addEventListener("click", function(e){
+    if (!e.target || !e.target.closest) return;
+    /* Корпоративный CTA «Больше N филиалов» — выбор мессенджера */
+    if (e.target.closest(".rv-plan-enterprise .rv-plan-open-modal, .rv-plan-enterprise .rv-link-btn")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (window.dgOpenContactModal) window.dgOpenContactModal();
+      return;
+    }
+    var el = e.target.closest("#hero-cta-btn, #cta-main-btn, .rv-plan-open-modal, [onclick*=\"openSignupModal\"]");
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    goReg();
+  }, true);
+})();
+
+/* Удаляем из DOM старую форму заявки (больше не используется) */
+window.addEventListener("load", function(){
+  var m = document.getElementById("signup-modal");
+  if (m && m.parentNode) m.parentNode.removeChild(m);
+});
+
+/* Модалка выбора мессенджера для корпоративного CTA (Max / Telegram) */
+(function(){
+  var MAX_URL = "https://max.ru/id4345489100_bot";
+  var TG_URL  = "https://telegram.me/dailygrow_bot";
+  var modal = null;
+  function metr(){ try { if (typeof ym_goal === 'function') ym_goal('contact_open'); else if (typeof ymGoal === 'function') ymGoal('contact_open'); } catch(e){} }
+  function hide(){ if (modal) modal.style.display = 'none'; document.body.style.overflow = ''; }
+  function build(){
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'dg-contact-modal';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:34px 28px 30px;text-align:center;font-family:Geologica,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.25);position:relative;box-sizing:border-box;">' + '<button type="button" id="dg-contact-close" aria-label="Закрыть" style="position:absolute;top:12px;right:16px;background:none;border:none;font-size:26px;line-height:1;color:#9CA3AF;cursor:pointer;font-family:inherit;">&times;</button>' + '<div style="font-size:20px;font-weight:800;color:#0f172a;margin-bottom:8px;">Обсудим индивидуальные условия</div>' + '<div style="font-size:14px;color:#475569;line-height:1.55;margin-bottom:24px;">Напишите нам в удобный мессенджер — ответим и подберём условия под вашу сеть.</div>' + '<a href="' + MAX_URL + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;width:100%;padding:14px;border-radius:12px;background:linear-gradient(135deg,#7B2FBE,#2563EB);color:#fff;font-size:15px;font-weight:700;text-decoration:none;margin-bottom:12px;box-sizing:border-box;">Написать в Max</a>' + '<a href="' + TG_URL + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;width:100%;padding:14px;border-radius:12px;background:#229ED9;color:#fff;font-size:15px;font-weight:700;text-decoration:none;box-sizing:border-box;">Написать в Telegram</a>' + '</div>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function(e){ if (e.target === modal) hide(); });
+    var cl = modal.querySelector('#dg-contact-close'); if (cl) cl.addEventListener('click', hide);
+    return modal;
+  }
+  function show(){ build(); modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; metr(); }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') hide(); });
+  window.dgOpenContactModal = show;
+})();

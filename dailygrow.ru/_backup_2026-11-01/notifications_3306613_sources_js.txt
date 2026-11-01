@@ -1,0 +1,432 @@
+/* ═══════════════════════════════════════════════════
+   DailyGrow — Мониторинг отзывов · JS для Flexbe
+   ═══════════════════════════════════════════════════ */
+
+/* ── Яндекс Метрика ── */
+function ym_goal(target) {
+  try { if (typeof ym === 'function') ym(87284012, 'reachGoal', target); } catch(e) {}
+}
+
+/* ── Перехват кликов на кнопки регистрации ── */
+document.addEventListener('click', function(e) {
+  var el = e.target.closest('a, button');
+  if (!el) return;
+  var href    = el.getAttribute('href')    || '';
+  var onclick = el.getAttribute('onclick') || '';
+  var isReg   = href.indexOf('app.daily-grow.com/register') !== -1
+             || onclick.indexOf('link_open') !== -1;
+  if (isReg) ym_goal('link_open');
+});
+
+/* ── Телефонная маска ── */
+function phoneMask(input) {
+  var raw = input.value.replace(/\D/g, '');
+  if (!raw) { input.value = ''; return; }
+  if (raw[0] === '7' || raw[0] === '8') raw = raw.slice(1);
+  raw = raw.slice(0, 10);
+  if (!raw) { input.value = '+7 ('; return; }
+  var out = '+7 (';
+  out += raw.slice(0, 3);
+  if (raw.length >= 3) out += ') ' + raw.slice(3, 6);
+  if (raw.length >= 6) out += '-' + raw.slice(6, 8);
+  if (raw.length >= 8) out += '-' + raw.slice(8, 10);
+  input.value = out;
+}
+
+/* ── SIGNUP MODAL ── */
+/* ── Кнопки, открывающие модал — через делегирование в HTML ── */
+var MODAL_BTN_IDS = ['hero-cta-btn', 'cta-main-btn'];
+
+window.addEventListener('load', function() {
+
+  /* Billing toggle */
+  var btnMonth = document.getElementById('billing-month');
+  var btnYear  = document.getElementById('billing-year');
+  if (btnMonth) btnMonth.addEventListener('click', function() { setBilling('month'); });
+  if (btnYear)  btnYear.addEventListener('click',  function() { setBilling('year'); });
+
+  /* Plan buttons — делегирование */
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('.rv-plan-open-modal')) openSignupModal();
+  });
+
+  /* Кнопка "Смотреть демо" — скролл к #features */
+  var demoBtn = document.getElementById('hero-demo-btn');
+  if (demoBtn) {
+    demoBtn.addEventListener('click', function() {
+      var target = document.getElementById('features');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  /* FAQ — делегирование через data-faq */
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-faq]');
+    if (!btn) return;
+    var idx   = btn.getAttribute('data-faq');
+    var ans   = document.getElementById('faq-a-' + idx);
+    var arrow = btn.querySelector('.rv-faq-arrow');
+    var isOpen = ans && ans.style.display === 'block';
+    /* Закрыть все */
+    document.querySelectorAll('.rv-faq-a').forEach(function(el) { el.style.display = 'none'; });
+    document.querySelectorAll('.rv-faq-arrow').forEach(function(el) { el.textContent = '+'; });
+    if (!isOpen && ans) {
+      ans.style.display = 'block';
+      if (arrow) arrow.textContent = '−';
+    }
+  });
+
+  /* IntersectionObserver — scroll-fade-in */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -32px 0px' });
+    document.querySelectorAll('.rv-fade').forEach(function(el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.rv-fade').forEach(function(el) { el.classList.add('visible'); });
+  }
+
+  /* Smooth scroll для якорных ссылок */
+  document.querySelectorAll('a[href^="#"]').forEach(function(a) {
+    a.addEventListener('click', function(e) {
+      var id = a.getAttribute('href').slice(1);
+      var target = document.getElementById(id);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+});
+
+/* ── Отправка формы в Битрикс24 ── */
+function submitForm() {
+  var nameEl  = document.getElementById('su-name');
+  var phoneEl = document.getElementById('su-phone');
+  var emailEl = document.getElementById('su-email');
+  var agreeEl = document.getElementById('su-agree');
+
+  var name  = nameEl  ? nameEl.value.trim()  : '';
+  var phone = phoneEl ? phoneEl.value.trim() : '';
+  var email = emailEl ? emailEl.value.trim() : '';
+  var agree = agreeEl ? agreeEl.checked      : false;
+
+  var emailRe     = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var phoneDigits = phone.replace(/\D/g, '');
+
+  [nameEl, phoneEl, emailEl].forEach(function(el) {
+    if (el) el.classList.remove('rv-field-error');
+  });
+  var agreeLabel = document.querySelector('label[for="su-agree"]');
+  if (agreeLabel) agreeLabel.style.color = '';
+
+  var firstError = null;
+  var hasError   = false;
+
+  if (!name) {
+    if (nameEl) { nameEl.classList.add('rv-field-error'); if (!firstError) firstError = nameEl; }
+    hasError = true;
+  }
+  if (phoneDigits.length < 11) {
+    if (phoneEl) { phoneEl.classList.add('rv-field-error'); if (!firstError) firstError = phoneEl; }
+    hasError = true;
+  }
+  if (!email || !emailRe.test(email)) {
+    if (emailEl) { emailEl.classList.add('rv-field-error'); if (!firstError) firstError = emailEl; }
+    hasError = true;
+  }
+  if (!agree) {
+    if (agreeLabel) agreeLabel.style.color = '#ef4444';
+    hasError = true;
+  }
+
+  if (hasError) {
+    if (firstError) firstError.focus();
+    setTimeout(function() { if (agreeLabel) agreeLabel.style.color = ''; }, 2500);
+    return;
+  }
+
+  var btn = document.getElementById('su-submit-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Отправляем...'; }
+
+  var params      = new URLSearchParams(window.location.search);
+  var utmSource   = params.get('utm_source')   || '';
+  var utmMedium   = params.get('utm_medium')   || '';
+  var utmCampaign = params.get('utm_campaign') || '';
+  var utmContent  = params.get('utm_content')  || '';
+  var utmTerm     = params.get('utm_term')     || '';
+  var yclid       = params.get('yclid')        || '';
+
+  var fields = {
+    TITLE:     'Мониторинг отзывов - ' + name,
+    NAME:      name,
+    PHONE:     [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
+    EMAIL:     [{ VALUE: email, VALUE_TYPE: 'WORK' }],
+    SOURCE_ID: 'WEB',
+    COMMENTS:  'Страница: Мониторинг отзывов',
+    UF_CRM_1775922629521: window.location.href,
+    UF_CRM_1724340450:    utmSource,
+    UF_CRM_1724340474:    utmMedium,
+    UF_CRM_1724340512:    utmCampaign,
+    UF_CRM_1724340535:    utmContent,
+    UF_CRM_1724340563:    utmTerm,
+    UF_CRM_1724340595:    yclid
+  };
+
+  fetch('https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: fields })
+  }).catch(function() {});
+
+  ym_goal('form_submit');
+
+  var card = document.getElementById('signup-modal-card');
+  if (card) {
+    card.innerHTML =
+      '<div style="text-align:center;padding:52px 28px;">'
+      + '<div style="font-size:64px;margin-bottom:18px;">✅</div>'
+      + '<div style="font-size:22px;font-weight:900;margin-bottom:10px;color:#0f172a;font-family:Geologica,sans-serif;">Заявка отправлена!</div>'
+      + '<div style="font-size:15px;color:#475569;max-width:280px;margin:0 auto 28px;line-height:1.65;font-family:Geologica,sans-serif;">Свяжемся в течение 30 минут и подключим мониторинг для вашего бизнеса.</div>'
+      + '<button id="modal-close-success" style="padding:13px 36px;border-radius:12px;border:1.5px solid #e2e8f0;background:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:Geologica,sans-serif;color:#0f172a;">Закрыть</button>'
+      + '</div>';
+    var closeSuccessBtn = document.getElementById('modal-close-success');
+    if (closeSuccessBtn) closeSuccessBtn.addEventListener('click', closeSignupModal);
+  }
+}
+
+document.addEventListener('input', function(e) {
+  if (e.target && e.target.classList) e.target.classList.remove('rv-field-error');
+});
+
+/* ── Демо-лента ── */
+(function() {
+  document.addEventListener('click', function(e) {
+    if (e.target.closest('[data-notif]')) {
+      setTimeout(function() {
+        var feed = document.getElementById('rv-demo-feed');
+        if (feed) feed.scrollTop = 0;
+      }, 50);
+    }
+  });
+})();
+
+/* ── Анимация ленты отзывов в Hero ── */
+(function() {
+  function initFeedScroll() {
+    var scroll = document.getElementById('rv-feed-scroll');
+    if (!scroll) return;
+    var cards = scroll.querySelectorAll('.rv-card');
+    if (!cards.length) return;
+
+    cards.forEach(function(c) {
+      c.style.opacity = '0';
+      c.style.transform = 'translateY(10px)';
+      c.style.transition = 'opacity .5s ease, transform .5s ease';
+    });
+
+    var delays = [0.5, 1.6, 2.7, 3.8];
+
+    cards.forEach(function(card, i) {
+      setTimeout(function() {
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+      }, delays[i] * 1000);
+    });
+
+    setTimeout(function() {
+      var viewport = scroll.parentElement;
+      var shift = Math.max(0, scroll.scrollHeight - viewport.offsetHeight + 12);
+      if (shift > 0) {
+        scroll.style.transform = 'translateY(-' + shift + 'px)';
+      }
+    }, (delays[delays.length - 1] + 1.3) * 1000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFeedScroll);
+  } else {
+    setTimeout(initFeedScroll, 100);
+  }
+})();
+
+/* ── Демо: переключение вкладок ── */
+(function() {
+  function initNotifDemo() {
+    var tabs = document.querySelectorAll('.rv-demo-tab');
+    if (!tabs.length) return;
+
+    document.addEventListener('click', function(e) {
+      var node = e.target;
+      for (var d = 0; d < 6 && node && node.tagName !== 'BODY'; d++) {
+        var notif = node.getAttribute && node.getAttribute('data-notif');
+        if (notif !== null && notif !== undefined) {
+          showNotifPanel(parseInt(notif, 10));
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+  }
+
+  function showNotifPanel(idx) {
+    var tabs = document.querySelectorAll('.rv-demo-tab');
+    tabs.forEach(function(t, i) { t.classList.toggle('active', i === idx); });
+
+    for (var i = 0; i < 5; i++) {
+      var panel = document.getElementById('notif-panel-' + i);
+      if (panel) panel.style.display = (i === idx) ? 'flex' : 'none';
+    }
+
+    var activePanel = document.getElementById('notif-panel-' + idx);
+    if (activePanel) {
+      var anims = activePanel.querySelectorAll('.rv-notif-anim');
+      anims.forEach(function(el) {
+        el.style.animation = 'none';
+        void el.offsetHeight;
+        el.style.animation = '';
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initNotifDemo);
+  } else {
+    initNotifDemo();
+  }
+})();
+
+/* ── Typewriter для ИИ-ответов в демо v2 ── */
+(function() {
+  var REPLIES = {
+    'p0-typed-v2': 'Наталья, спасибо за тёплые слова! Рады, что атмосфера и рамен понравились. Коктейль Infinity — наша гордость! Ждём снова 🍜',
+    'p1-typed-v2': 'Марина, приносим извинения за ситуацию. Передадим обратную связь команде — такое недопустимо. Будем рады видеть вас снова и исправить впечатление 🙏'
+  };
+
+  function startTyping(elId, delay) {
+    var el = document.getElementById(elId);
+    if (!el) return;
+    var text = REPLIES[elId] || '';
+    var i = 0;
+    el.textContent = '';
+    var cursor = el.nextElementSibling;
+
+    setTimeout(function() {
+      var t = setInterval(function() {
+        if (i < text.length) {
+          el.textContent += text[i++];
+          var feed = document.getElementById('rv-demo-feed');
+        } else {
+          clearInterval(t);
+          if (cursor) cursor.style.display = 'none';
+        }
+      }, 22);
+    }, delay * 1000);
+  }
+
+  var _origShow = window.showNotifPanel;
+  window.showNotifPanel = function(idx) {
+    var tabs = document.querySelectorAll('.rv-demo-tab');
+    tabs.forEach(function(t, i) { t.classList.toggle('active', i === idx); });
+    for (var i = 0; i < 4; i++) {
+      var panel = document.getElementById('notif-panel-' + i);
+      if (panel) panel.style.display = (i === idx) ? 'flex' : 'none';
+    }
+    var activePanel = document.getElementById('notif-panel-' + idx);
+    if (activePanel) {
+      activePanel.querySelectorAll('.rv-notif-anim').forEach(function(el) {
+        el.style.animation = 'none';
+        void el.offsetHeight;
+        el.style.animation = '';
+      });
+      activePanel.querySelectorAll('.rv-typing-cursor').forEach(function(c) { c.style.display = ''; });
+    }
+    var feed = document.getElementById('rv-demo-feed');
+
+    if (idx === 0) startTyping('p0-typed-v2', 2.4);
+    if (idx === 1) startTyping('p1-typed-v2', 2.4);
+  };
+
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      var feed = document.getElementById('rv-demo-feed');
+      startTyping('p0-typed-v2', 2.4);
+    }, 300);
+  });
+})();
+
+/* ── Billing toggle: месяц / год ── */
+function setBilling(period) {
+  var btnM = document.getElementById('billing-month');
+  var btnY = document.getElementById('billing-year');
+  var disc = document.getElementById('billing-discount');
+  if (btnM) btnM.classList.toggle('active', period === 'month');
+  if (btnY) btnY.classList.toggle('active', period === 'year');
+  if (disc) disc.style.display = period === 'year' ? 'block' : 'none';
+
+  document.querySelectorAll('.rv-plan[data-month]').forEach(function(plan) {
+    var priceEl = plan.querySelector('.rv-plan-price-val');
+    if (!priceEl) return;
+    var raw = period === 'year'
+      ? parseInt(plan.getAttribute('data-year'), 10)
+      : parseInt(plan.getAttribute('data-month'), 10);
+    priceEl.textContent = raw.toLocaleString('ru-RU');
+  });
+}
+
+/* ── Вместо формы заявки — переход на регистрацию ── */
+(function(){
+  var REG_URL = "https://app.daily-grow.com/register";
+  function goReg(){ try { ym_goal("form_open"); } catch(e){} window.open(REG_URL, "_blank", "noopener"); }
+  window.openSignupModal = goReg;
+  document.addEventListener("click", function(e){
+    if (!e.target || !e.target.closest) return;
+    /* Корпоративный CTA «Больше N филиалов» — выбор мессенджера */
+    if (e.target.closest(".rv-plan-enterprise .rv-plan-open-modal, .rv-plan-enterprise .rv-link-btn")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (window.dgOpenContactModal) window.dgOpenContactModal();
+      return;
+    }
+    var el = e.target.closest("#hero-cta-btn, #cta-main-btn, .rv-plan-open-modal, [onclick*=\"openSignupModal\"]");
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    goReg();
+  }, true);
+})();
+
+/* Удаляем из DOM старую форму заявки (больше не используется) */
+window.addEventListener("load", function(){
+  var m = document.getElementById("signup-modal");
+  if (m && m.parentNode) m.parentNode.removeChild(m);
+});
+
+/* Модалка выбора мессенджера для корпоративного CTA (Max / Telegram) */
+(function(){
+  var MAX_URL = "https://max.ru/id4345489100_bot";
+  var TG_URL  = "https://telegram.me/dailygrow_bot";
+  var modal = null;
+  function metr(){ try { if (typeof ym_goal === 'function') ym_goal('contact_open'); else if (typeof ymGoal === 'function') ymGoal('contact_open'); } catch(e){} }
+  function hide(){ if (modal) modal.style.display = 'none'; document.body.style.overflow = ''; }
+  function build(){
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'dg-contact-modal';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);align-items:center;justify-content:center;padding:16px;';
+    modal.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:34px 28px 30px;text-align:center;font-family:Geologica,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.25);position:relative;box-sizing:border-box;">' + '<button type="button" id="dg-contact-close" aria-label="Закрыть" style="position:absolute;top:12px;right:16px;background:none;border:none;font-size:26px;line-height:1;color:#9CA3AF;cursor:pointer;font-family:inherit;">&times;</button>' + '<div style="font-size:20px;font-weight:800;color:#0f172a;margin-bottom:8px;">Обсудим индивидуальные условия</div>' + '<div style="font-size:14px;color:#475569;line-height:1.55;margin-bottom:24px;">Напишите нам в удобный мессенджер — ответим и подберём условия под вашу сеть.</div>' + '<a href="' + MAX_URL + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;width:100%;padding:14px;border-radius:12px;background:linear-gradient(135deg,#7B2FBE,#2563EB);color:#fff;font-size:15px;font-weight:700;text-decoration:none;margin-bottom:12px;box-sizing:border-box;">Написать в Max</a>' + '<a href="' + TG_URL + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;width:100%;padding:14px;border-radius:12px;background:#229ED9;color:#fff;font-size:15px;font-weight:700;text-decoration:none;box-sizing:border-box;">Написать в Telegram</a>' + '</div>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function(e){ if (e.target === modal) hide(); });
+    var cl = modal.querySelector('#dg-contact-close'); if (cl) cl.addEventListener('click', hide);
+    return modal;
+  }
+  function show(){ build(); modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; metr(); }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') hide(); });
+  window.dgOpenContactModal = show;
+})();
