@@ -16,7 +16,7 @@
    whole feed answered. Click window to pause. Single light theme, no scroll. */
 :root{
   --bg:#f6f5fc;--surface:#ffffff;--surface-2:#f1effb;--fg:#17141f;--muted:#6c6680;--border:#eae7f4;
-  --accent:#6c4cf1;--accent-press:#5a3cd8;--accent-2:#e85fb0;color-scheme:light;--maxw:1200px;
+  --accent:#2f74ee;--accent-press:#1f5ed6;--accent-2:#5a4ff3;color-scheme:light;--maxw:1200px;
   --shadow-sm:0 6px 20px -10px rgba(58,37,120,.22);--winh:856px;--animh:242px;
 }
 *{box-sizing:border-box}
@@ -36,7 +36,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nav-phone{font-weight:600;font-size:14.5px;white-space:nowrap}
 .btn{display:inline-flex;align-items:center;gap:9px;border:none;cursor:pointer;font-family:inherit;font-weight:700;border-radius:12px;text-decoration:none;transition:.15s;font-size:15px}
 .btn:active{transform:translateY(1px)}
-.btn-primary{background:var(--accent);color:#fff;padding:13px 22px;box-shadow:0 10px 24px -10px rgba(108,76,241,.65)}
+.btn-primary{background:var(--accent);color:#fff;padding:13px 22px;box-shadow:0 10px 24px -10px rgba(47,116,238,.65)}
 .btn-primary:hover{background:var(--accent-press)}
 .btn-ghost{background:var(--surface);color:var(--fg);padding:13px 22px;border:1px solid var(--border);box-shadow:var(--shadow-sm)}
 .btn-sm{padding:9px 16px;font-size:14px;border-radius:10px}
@@ -309,7 +309,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .seobox{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 11px}
 .seo-h{font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
 .seo-txt{font-size:11.5px;color:#3a3a42;line-height:1.55;min-height:54px}
-.seo-txt em{font-style:normal;font-weight:700;color:var(--accent);background:rgba(108,76,241,.14);border-radius:4px;padding:0 3px}
+.seo-txt em{font-style:normal;font-weight:700;color:var(--accent);background:rgba(47,116,238,.14);border-radius:4px;padding:0 3px}
 /* Виджет «Посетителей в день» */
 .seo-visit{background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 12px}
 .sv-h{font-size:11px;color:var(--muted);margin-bottom:9px}
@@ -378,7 +378,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .pswitch b{color:#1faa6b}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:42px;align-items:stretch}
 .pcard{background:#fff;border:1px solid var(--border);border-radius:20px;padding:30px 26px;display:flex;flex-direction:column;box-shadow:var(--shadow-sm)}
-.pcard.pop{border:2px solid var(--accent);box-shadow:0 26px 60px -30px rgba(108,76,241,.55);position:relative}
+.pcard.pop{border:2px solid var(--accent);box-shadow:0 26px 60px -30px rgba(47,116,238,.55);position:relative}
 .pcard.pop::before{content:"Популярный";position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(120deg,var(--accent),var(--accent-2));color:#fff;font-size:11.5px;font-weight:800;padding:5px 14px;border-radius:999px;white-space:nowrap}
 .pname{font-family:"Manrope",sans-serif;font-size:22px;font-weight:800}
 .pdesc{color:var(--muted);font-size:13.5px;line-height:1.5;margin:10px 0 0;min-height:60px}
@@ -415,7 +415,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 @media(max-width:900px){.hiw-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.hiw-grid{grid-template-columns:1fr}.hiw{padding-block:54px}}
 /* ===== FAQ ===== */
-.faq{padding-block:74px}
+.faq{padding-block:30px 74px}
 .faq-list{max-width:760px;margin:40px auto 0;display:flex;flex-direction:column;gap:12px}
 .faq-item{background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-sm);overflow:hidden}
 .faq-item summary{list-style:none;cursor:pointer;padding:18px 20px;font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:12px}
@@ -423,10 +423,10 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 .faq-item summary::after{content:"+";margin-left:auto;font-size:22px;font-weight:600;color:var(--accent);transition:transform .2s;line-height:1}
 .faq-item[open] summary::after{transform:rotate(45deg)}
 .faq-item .faq-a{padding:0 20px 18px;color:var(--muted);font-size:14px;line-height:1.55}
-@media(max-width:560px){.faq{padding-block:54px}}
+@media(max-width:560px){.faq{padding-block:22px 54px}}
 /* ===== Финальный CTA ===== */
 .cta{padding-block:20px 84px}
-.cta-box{max-width:900px;margin:0 auto;background:linear-gradient(135deg,var(--accent),var(--accent-2));border-radius:26px;padding:56px 32px;text-align:center;color:#fff;box-shadow:0 30px 70px -34px rgba(108,76,241,.7)}
+.cta-box{max-width:900px;margin:0 auto;background:linear-gradient(135deg,var(--accent),var(--accent-2));border-radius:26px;padding:56px 32px;text-align:center;color:#fff;box-shadow:0 30px 70px -34px rgba(47,116,238,.7)}
 .cta-box h2{font-family:"Manrope",sans-serif;font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.2}
 .cta-box p{font-size:15.5px;margin:16px auto 0;max-width:520px;opacity:.92;line-height:1.5}
 .cta-btn{display:inline-block;margin-top:28px;background:#fff;color:var(--accent);font-weight:800;font-size:16px;padding:16px 30px;border-radius:14px;text-decoration:none;transition:.15s;cursor:pointer}
@@ -645,7 +645,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
         <button id="tYear">Оплата за год <span class="save">-20%</span></button>
       </div>
     </div>
-    <div class="pgrid"><div class="pcard"><div class="pname">Базовый</div><div class="pdesc">Для одной точки и старта: ИИ отвечает на отзывы и собирает их со всех площадок</div><div class="pprice"><span class="amt" data-base="1200">1 200 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>3</b></div><div><span>Автоответов ИИ</span><b>50</b></div></div><ul class="pfeat"><li>Сбор отзывов с 10+ площадок в одну ленту</li><li>ИИ-ответы на отзывы 24/7 в стиле бренда</li><li>Шаблоны для 5★, 4★, 3★ и негатива</li><li>Уведомления о негативе в Telegram и Макс</li><li>Виджет отзывов с фото на сайт</li></ul><a class="pbtn">Начать бесплатно</a></div><div class="pcard pop"><div class="pname">Стандартный</div><div class="pdesc">Для сетей и растущего бизнеса: SEO в ответах, аналитика и защита от фейков</div><div class="pprice"><span class="amt" data-base="3300">3 300 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>10</b></div><div><span>Автоответов ИИ</span><b>200</b></div></div><div class="pinc">Всё из «Базового», плюс:</div><ul class="pfeat"><li>SEO-ключи и геозапросы в ответах</li><li>AI-анализ тональности и теги по темам</li><li>Автожалобы на фейковые отзывы</li><li>Еженедельный отчёт в Telegram и Макс</li></ul><a class="pbtn">Начать бесплатно</a></div><div class="pcard"><div class="pname">Бизнес</div><div class="pdesc">Для крупных сетей: интеграции, API и приоритетная поддержка</div><div class="pprice"><span class="amt" data-base="6600">6 600 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>20</b></div><div><span>Автоответов ИИ</span><b>500</b></div></div><div class="pinc">Всё из «Стандартного», плюс:</div><ul class="pfeat"><li>Интеграции: Битрикс24, IIKO</li><li>Доступ к API</li><li>Выгрузка отчётов в Excel</li><li>Приоритетная поддержка</li></ul><a class="pbtn">Начать бесплатно</a></div></div>
+    <div class="pgrid"><div class="pcard"><div class="pname">Базовый</div><div class="pdesc">Для одной точки и старта: ИИ отвечает на отзывы и собирает их со всех площадок</div><div class="pprice"><span class="amt" data-base="1200">1 200 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>3</b></div><div><span>Автоответов ИИ</span><b>50</b></div><div><span>Удаление негатива</span><b>10</b></div></div><ul class="pfeat"><li>Сбор отзывов с 10+ площадок</li><li>ИИ-ответы на отзывы 24/7</li><li>Обучение ИИ в вашем Tone of Voice</li><li>Уведомления в Макс, Telegram, CRM</li><li>Виджет отзывов с фото на сайт</li></ul><a class="pbtn">Начать бесплатно</a></div><div class="pcard pop"><div class="pname">Стандартный</div><div class="pdesc">Для сетей и растущего бизнеса: SEO в ответах, аналитика и защита от фейков</div><div class="pprice"><span class="amt" data-base="3300">3 300 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>10</b></div><div><span>Автоответов ИИ</span><b>200</b></div><div><span>Удаление негатива</span><b>30</b></div></div><div class="pinc">Всё из «Базового», плюс:</div><ul class="pfeat"><li>SEO-ключи и геозапросы в ответах</li><li>AI-анализ тональности и теги по темам</li><li>Автоудаление негативных отзывов</li><li>Еженедельный отчёт в Макс, Telegram, CRM</li></ul><a class="pbtn">Начать бесплатно</a></div><div class="pcard"><div class="pname">Бизнес</div><div class="pdesc">Для крупных сетей: приоритетный ИИ, API и выделенная поддержка</div><div class="pprice"><span class="amt" data-base="6600">6 600 ₽</span><span class="old"></span></div><div class="pper">в месяц</div><span class="pbadge hide"></span><div class="pmeta"><div><span>Филиалов</span><b>20</b></div><div><span>Автоответов ИИ</span><b>500</b></div><div><span>Удаление негатива</span><b>50</b></div></div><div class="pinc">Всё из «Стандартного», плюс:</div><ul class="pfeat"><li>Приоритетный доступ к ИИ</li><li>Расширенный доступ к API</li><li>Выгрузка отчётов в Excel, CRM</li><li>Выделенная линия поддержки</li></ul><a class="pbtn">Начать бесплатно</a></div></div>
     <p class="pnote">Переходите с другого сервиса - дополнительная скидка 20%.</p>
   </div>
 </section>
@@ -654,7 +654,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
 <section class="faq" id="faq">
   <div class="wrap">
     <h2 class="sec-h">Ответы на вопросы</h2>
-    <div class="faq-list"><details class="faq-item"><summary>Какие площадки поддерживаются?</summary><div class="faq-a">Яндекс Карты, 2ГИС, Google, ПроДокторов, Flamp, Zoon и другие - более 10 площадок. Собираем отзывы и отвечаем на всех сразу.</div></details><details class="faq-item"><summary>Как ИИ понимает тон бренда?</summary><div class="faq-a">Вы настраиваете промт: тон, стиль, акценты и запрещённые фразы. ИИ пишет ответы голосом вашего бренда, с разными шаблонами для 5★, 4★, 3★ и негатива.</div></details><details class="faq-item"><summary>Есть ли тестовый период?</summary><div class="faq-a">Да, 14 дней бесплатно. Без привязки карты, отмена в любой момент.</div></details><details class="faq-item"><summary>Как быстро подключиться?</summary><div class="faq-a">За 1 день. Достаточно ссылок на ваши карточки - без API и технических знаний.</div></details><details class="faq-item"><summary>Автоответы публикуются автоматически?</summary><div class="faq-a">На ваш выбор: полный автопилот или режим ручного подтверждения перед публикацией каждого ответа.</div></details><details class="faq-item"><summary>Работает ли SEO в ответах на практике?</summary><div class="faq-a">Да. Ответы индексируются Яндексом, а ИИ естественно вставляет гео- и ключевые запросы - карточка поднимается в выдаче.</div></details></div>
+    <div class="faq-list"><details class="faq-item"><summary>Какие площадки поддерживаются?</summary><div class="faq-a">Яндекс Карты, 2ГИС, Google, ПроДокторов, Flamp, Zoon и другие - более 10 площадок. Собираем отзывы и отвечаем на всех сразу.</div></details><details class="faq-item"><summary>Как ИИ понимает тон бренда?</summary><div class="faq-a">Вы настраиваете промт: тон, стиль, акценты и запрещённые фразы. ИИ пишет ответы голосом вашего бренда, с разными шаблонами для положительных и негативных отзывов.</div></details><details class="faq-item"><summary>Есть ли тестовый период?</summary><div class="faq-a">Да, 14 дней бесплатно.</div></details><details class="faq-item"><summary>Как быстро подключиться?</summary><div class="faq-a">За 1 день. Достаточно ссылок на ваши карточки.</div></details><details class="faq-item"><summary>Автоответы публикуются автоматически?</summary><div class="faq-a">На ваш выбор: полный автопилот или режим ручного подтверждения перед публикацией каждого ответа.</div></details><details class="faq-item"><summary>Работает ли SEO в ответах на практике?</summary><div class="faq-a">Да. Ответы индексируются Яндексом, а ИИ естественно вставляет гео- и ключевые запросы - карточка поднимается в выдаче.</div></details></div>
   </div>
 </section>
 
@@ -665,7 +665,6 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
       <h2>Рейтинг растёт, пока вы занимаетесь бизнесом</h2>
       <p>14 дней бесплатно. Подключение за 1 день. Первые результаты - уже через неделю.</p>
       <a class="cta-btn">Начать бесплатно - 14 дней</a>
-      <div class="cta-note">Без скрытых платежей · Отмена в любой момент · Поддержка в Telegram и Макс</div>
     </div>
   </div>
 </section>
@@ -675,7 +674,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
   <div class="wrap">
     <div class="ftr-top">
       <div class="ftr-brand">
-        <span class="fl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 9-14 9z" fill="url(#ftg)"/><defs><linearGradient id="ftg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#6c4cf1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs></svg>DailyGrow</span>
+        <span class="fl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3l14 9-14 9z" fill="url(#ftg)"/><defs><linearGradient id="ftg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#2f74ee"/><stop offset="1" stop-color="#5a4ff3"/></linearGradient></defs></svg>DailyGrow</span>
         <div class="ftxt">Платформа для управления отзывами и репутацией бизнеса с помощью ИИ.</div>
         <div class="fc"><a href="tel:+74994905382">+7 (499) 490-53-82</a><a href="mailto:hello@dailygrow.ru">hello@dailygrow.ru</a></div>
       </div>
@@ -823,14 +822,14 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
   }
   // По умолчанию сразу показываем 3 отзыва (без анимации вылета)
   function prefill(){ feed.innerHTML=""; for(var k=0;k<3;k++){ var d=data[i%data.length]; i++; feed.appendChild(makeRow(d,false)); } }
-  function start(){ if(timer||reduce)return; timer=setInterval(add,3400); } // обновление только при наведении
+  function start(){ if(timer||reduce)return; add(); timer=setInterval(add,3400); } // обновление только при наведении
   function stop(){ if(timer){clearInterval(timer);timer=null;} }
   prefill();
   var card=feed.closest(".dcard")||feed;
   card.addEventListener("mouseenter",start);
   card.addEventListener("mouseleave",stop);
   // Автозапуск: один раз добавить пару новых отзывов
-  card.__play=function(){var n=0;(function once(){if(n++>=2||reduce)return;add();setTimeout(once,950);})();};
+  card.__play=function(){var n=0;(function once(){if(n++>=2||reduce)return;add();setTimeout(once,650);})();};
 })();
 
 (function(){
@@ -869,7 +868,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
     } }
   // Снизу — недельный отчёт (отправлен раньше), сверху свежие отзывы
   function prefill(){ feed.innerHTML=""; feed.appendChild(makeRow(nextReview(),false)); feed.appendChild(makeRow(nextReview(),false)); feed.appendChild(makeRow(REPORT,false)); }
-  function start(){ if(timer||reduce)return; timer=setInterval(add,3400); }
+  function start(){ if(timer||reduce)return; add(); timer=setInterval(add,3400); }
   function stop(){ if(timer){clearInterval(timer);timer=null;} }
   prefill();
   var card=feed.closest(".dcard")||feed;
@@ -900,8 +899,8 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
     rev.classList.add("in"); // прячем отзыв, чтобы показать его появление
     requestAnimationFrame(function(){requestAnimationFrame(function(){ rev.classList.remove("in"); });}); // 1) отзыв появляется
     T(function(){ ans.classList.add("show");                                                               // 2) окно ответа
-      T(function(){ type(REPLY,function(){ ansH.textContent="✓ Опубликовано"; if(running)T(cycle,2600); }); },500); // 3) генерация -> опубликовано
-    },1050);
+      T(function(){ type(REPLY,function(){ ansH.textContent="✓ Опубликовано"; if(running)T(cycle,2600); }); },350); // 3) генерация -> опубликовано
+    },400);
   }
   rest(); // по умолчанию показываем готовый результат
   var card=root.closest(".dcard")||root;
@@ -987,7 +986,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
       T(function(){ type(COMPLAINT,function(){
         ansH.textContent="✓ Отзыв удалён"; ans.classList.add("done");  // 3) удалён
         T(function(){ rev.classList.add("removed"); if(running)T(cycle,2800); },600); // отзыв исчезает
-      }); },550);
+      }); },400);
     },1050);
   }
   rest();
@@ -1018,7 +1017,7 @@ h1.title{font-size:clamp(30px,5.2vw,52px);font-weight:800;margin-top:6px}
   var sec=document.querySelector(".diff"); if(!sec)return;
   var cards=[].slice.call(document.querySelectorAll(".diff .dcard"));
   var done=false,io=null;
-  function playAll(){ if(done)return; done=true; if(io)io.disconnect(); cards.forEach(function(c,i){ setTimeout(function(){ if(c.__play)c.__play(); }, i*1500); }); }
+  function playAll(){ if(done)return; done=true; if(io)io.disconnect(); var first=cards[0], rest=cards.slice(1); if(first&&first.__play)first.__play(); setTimeout(function(){ rest.forEach(function(c,i){ setTimeout(function(){ if(c.__play)c.__play(); }, i*1200); }); }, 1400); }
   // Запуск, когда секция реально попадает в зону видимости
   function checkVisible(){ var r=sec.getBoundingClientRect(); if(r.top<innerHeight*0.85&&r.bottom>0) playAll(); }
   if("IntersectionObserver" in window){
