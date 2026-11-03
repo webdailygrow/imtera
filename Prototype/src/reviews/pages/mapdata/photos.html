@@ -10,14 +10,14 @@
     <svg class="ph-combo-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
     <div class="ph-combo-list" id="ph-combo-list" hidden></div>
   </div>
-  <div class="ph-platgrp" id="ph-platgrp">
-    <button class="ph-platb on" data-plat="ya"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс <b id="ph-cnt-ya">50</b></button>
-    <button class="ph-platb" data-plat="gis"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС <b id="ph-cnt-gis">22</b></button>
-  </div>
   <div class="ph-tabsgrp">
     <button class="ph-tab on" data-tab="photos">Фотографии</button>
     <button class="ph-tab" data-tab="stories">Истории</button>
     <button class="ph-tab" data-tab="log">Изменения</button>
+  </div>
+  <div class="ph-platgrp" id="ph-platgrp">
+    <button class="ph-platb on" data-plat="ya"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс <b id="ph-cnt-ya">50</b></button>
+    <button class="ph-platb" data-plat="gis"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС <b id="ph-cnt-gis">22</b></button>
   </div>
   <span class="spacer"></span>
   <button class="btn" id="ph-save">Сохранить</button>
@@ -28,15 +28,12 @@
 <div class="ph-panel" data-panel="photos">
   <div class="card">
     <div class="card-title-row">
-      <div>
-        <div class="card-title" id="ph-grid-title">Медиа на Яндекс: 14</div>
-        <div class="ph-sync" id="ph-sync">Обновлено 2 дня назад · ждут отправки: <b id="ph-pending">3</b></div>
-      </div>
       <div class="ph-typeflt" id="ph-type">
         <button class="date-btn active" data-type="all">Все <b id="ph-t-all">0</b></button>
         <button class="date-btn" data-type="photo">Фото <b id="ph-t-photo">0</b></button>
         <button class="date-btn" data-type="video">Видео <b id="ph-t-video">0</b></button>
       </div>
+      <div class="ph-sync" id="ph-sync">Обновлено 2 дня назад · ждут отправки: <b id="ph-pending">3</b></div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:12px" id="ph-grid"></div>
   </div>

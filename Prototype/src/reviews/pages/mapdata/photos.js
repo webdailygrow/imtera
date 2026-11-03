@@ -111,18 +111,17 @@ DG.page('mapdata/photos', function(root){
     var set=function(id,v){ var e=root.querySelector(id); if(e) e.textContent=v; };
     set('#ph-t-all', ph+vd); set('#ph-t-photo', ph); set('#ph-t-video', vd);
   }
+  // общее число медиа на площадке — в самом фильтре площадок
+  function setPlatCounts(){
+    ['ya','gis'].forEach(function(p){ var e=root.querySelector('#ph-cnt-'+p); if(e) e.textContent = mediaOf(p).length; });
+  }
   function renderGrid(plat){
     curPlat = plat;
     var m = mediaOf(plat).filter(function(it){ return curType==='all' || it.type===curType; });
     if(grid){ grid.innerHTML = m.map(tileHtml).join(''); makeSortable(grid, '.ph-tile'); }
-    var title = root.querySelector('#ph-grid-title');
-    if(title){
-      var plName = plat==='gis'?'2ГИС':'Яндекс';
-      var lbl = curType==='photo' ? 'Фото' : curType==='video' ? 'Видео' : 'Медиа';
-      title.textContent = lbl+' на '+plName+': '+m.length;
-    }
     updTypeCounts(plat);
   }
+  setPlatCounts();
   // переключатель типа контента: Все / Фото / Видео
   var typeFlt = root.querySelector('#ph-type');
   if(typeFlt) typeFlt.addEventListener('click', function(e){
@@ -141,8 +140,9 @@ DG.page('mapdata/photos', function(root){
       DG.confirm({ title: isVideo?'Удалить видео?':'Удалить фотографию?', danger:true, okText:'Удалить',
         message:'Файл будет снят с площадок после модерации. Действие можно отменить только повторной загрузкой.',
         onOk:function(){ tile.remove();
-          var t=root.querySelector('#ph-grid-title');
-          if(t){ var plName=curPlat==='gis'?'2ГИС':'Яндекс'; var lbl=curType==='photo'?'Фото':curType==='video'?'Видео':'Медиа'; t.textContent=lbl+' на '+plName+': '+grid.querySelectorAll('.ph-tile').length; }
+          // уменьшаем счётчики: общий по площадке и по типу
+          var dec=function(id){ var e=root.querySelector(id); if(e) e.textContent=Math.max(0,(+e.textContent||0)-1); };
+          dec('#ph-cnt-'+curPlat); dec('#ph-t-all'); dec(isVideo?'#ph-t-video':'#ph-t-photo');
           markEdit(); DG.toast(isVideo?'Видео удалено':'Фотография удалена'); } });
     });
   }
