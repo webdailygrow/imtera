@@ -437,6 +437,43 @@ textarea{resize:vertical;min-height:80px}
 /* Фото и видео — филиал над категориями */
 .ph-branchbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .ph-branch-lbl{font-size:12px;font-weight:600;color:var(--ink3)}
+/* комбобокс выбора филиала с полнотекстовым поиском */
+.ph-combo{position:relative;flex:1;min-width:280px;max-width:560px;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 10px;height:38px}
+.ph-combo.open{border-color:var(--brand)}
+.ph-combo .ph-combo-pin{color:var(--brand);flex:none}
+.ph-combo input{flex:1;border:0;outline:none;background:transparent;font:inherit;font-size:13px;color:var(--ink);min-width:0}
+.ph-combo .ph-combo-chev{color:var(--ink4);flex:none;transition:transform .15s}
+.ph-combo.open .ph-combo-chev{transform:rotate(180deg)}
+.ph-combo-list{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-pop);max-height:320px;overflow-y:auto;padding:4px}
+.ph-combo-item{padding:8px 10px;border-radius:8px;cursor:pointer}
+.ph-combo-item:hover{background:var(--brand-weak)}
+.ph-combo-item.on{background:var(--brand-weak)}
+.ph-combo-nm{font-size:13px;font-weight:600;color:var(--ink)}
+.ph-combo-ad{font-size:12px;color:var(--ink4);margin-top:1px}
+.ph-combo-empty{padding:14px 10px;text-align:center;color:var(--ink4);font-size:13px}
+/* комбобокс филиала внутри единой строки-тулбара */
+.ph-topbar .ph-combo{flex:1 1 240px;max-width:380px;min-width:220px}
+/* площадки одним блоком-сегментом (как на проде) */
+.ph-platgrp{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);flex:none}
+.ph-platb{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border:0;border-right:1px solid var(--line);background:transparent;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer}
+.ph-platb:last-child{border-right:0}
+.ph-platb img{width:18px;height:18px;border-radius:4px;object-fit:cover}
+.ph-platb b{color:var(--ink)}
+.ph-platb:hover{color:var(--brand)}
+.ph-platb.on{background:var(--brand-weak);color:var(--brand)}
+.ph-platb.on b{color:var(--brand)}
+/* группа вкладок */
+.ph-tabsgrp{display:inline-flex;gap:2px;flex:none}
+/* строка статуса синхронизации */
+.ph-sync{font-size:12px;color:var(--ink4);margin-top:4px}
+.ph-sync b{color:var(--ink2);font-weight:700}
+/* фильтр типа контента (Все/Фото/Видео) */
+.ph-typeflt{display:inline-flex;gap:4px;flex:none}
+.ph-typeflt .date-btn b{margin-left:3px;color:var(--ink4);font-weight:600}
+.ph-typeflt .date-btn.active b{color:var(--brand)}
+/* видео-плитка */
+.ph-tile-type{position:absolute;bottom:6px;left:6px;background:rgba(17,17,17,.66);color:#fff;font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;z-index:1}
+.ph-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:rgba(17,17,17,.55);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;padding-left:3px;z-index:1}
 /* платформенные кнопки с логотипами */
 .ph-plat{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font:inherit;font-size:13px;color:var(--ink2);cursor:pointer}
 .ph-plat img{width:18px;height:18px;border-radius:4px;object-fit:cover}

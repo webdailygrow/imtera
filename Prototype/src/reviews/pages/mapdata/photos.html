@@ -2,31 +2,41 @@
   <div><div class="page-title">Фото и видео</div></div>
 </div>
 
-<!-- Филиал — над категориями -->
-<div class="ph-branchbar">
-  <span class="ph-branch-lbl">Филиал</span>
-  <select class="group-sel" id="ph-branch" style="max-width:380px"></select>
-</div>
-
-<!-- Единая строка: площадки · вкладки · действия -->
+<!-- Единая строка: филиал · площадки · вкладки · действия -->
 <div class="ph-topbar" id="ph-topbar">
-  <button class="ph-plat on" data-plat="ya"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс <b id="ph-cnt-ya">50</b></button>
-  <button class="ph-plat" data-plat="gis"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС <b id="ph-cnt-gis">22</b></button>
-  <span class="ph-sep"></span>
-  <button class="ph-tab on" data-tab="photos">Фотографии</button>
-  <button class="ph-tab" data-tab="stories">Истории</button>
-  <button class="ph-tab" data-tab="log">История изменений</button>
+  <div class="ph-combo" id="ph-combo">
+    <svg class="ph-combo-pin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <input type="text" id="ph-branch-input" placeholder="Поиск по названию или адресу…" autocomplete="off">
+    <svg class="ph-combo-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    <div class="ph-combo-list" id="ph-combo-list" hidden></div>
+  </div>
+  <div class="ph-platgrp" id="ph-platgrp">
+    <button class="ph-platb on" data-plat="ya"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс <b id="ph-cnt-ya">50</b></button>
+    <button class="ph-platb" data-plat="gis"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС <b id="ph-cnt-gis">22</b></button>
+  </div>
+  <div class="ph-tabsgrp">
+    <button class="ph-tab on" data-tab="photos">Фотографии</button>
+    <button class="ph-tab" data-tab="stories">Истории</button>
+    <button class="ph-tab" data-tab="log">Изменения</button>
+  </div>
   <span class="spacer"></span>
-  <button class="btn" id="ph-upload">Загрузить</button>
-  <button class="btn">Обновить</button>
-  <button class="btn btn-pri" id="ph-save" style="display:none">Сохранить</button>
+  <button class="btn" id="ph-save">Сохранить</button>
+  <button class="btn btn-pri" id="ph-update">Обновить</button>
 </div>
 
 <!-- Фотографии -->
 <div class="ph-panel" data-panel="photos">
   <div class="card">
-    <div class="card-title-row"><div class="card-title" id="ph-grid-title">Фото на Яндекс: 50</div>
-      <span style="font-size:12px;color:var(--ink4)">Перетащите, чтобы изменить порядок</span>
+    <div class="card-title-row">
+      <div>
+        <div class="card-title" id="ph-grid-title">Медиа на Яндекс: 14</div>
+        <div class="ph-sync" id="ph-sync">Обновлено 2 дня назад · ждут отправки: <b id="ph-pending">3</b></div>
+      </div>
+      <div class="ph-typeflt" id="ph-type">
+        <button class="date-btn active" data-type="all">Все <b id="ph-t-all">0</b></button>
+        <button class="date-btn" data-type="photo">Фото <b id="ph-t-photo">0</b></button>
+        <button class="date-btn" data-type="video">Видео <b id="ph-t-video">0</b></button>
+      </div>
     </div>
     <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:12px" id="ph-grid"></div>
   </div>

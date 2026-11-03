@@ -2,14 +2,66 @@ DG.page('mapdata/photos', function(root){
   var CDN = 'https://cdn.jsdelivr.net/gh/webdailygrow/reviews@main/';
   function pimg(n){ return CDN + (((n-1)%8)+1) + '.webp'; }
 
+  // Статус синхронизации. Сохранить = в проект (не на площадки), Обновить = отправка на площадки.
+  var pending = 3;    // сохранено в проекте, но ещё не отправлено на площадки
+  var unsaved = 0;    // правки, не сохранённые даже в проекте
+  var lastUpdate = '2 дня назад';
+  var syncEl = root.querySelector('#ph-sync');
+  function updSync(){
+    if(!syncEl) return;
+    var s = 'Обновлено '+lastUpdate+' · ждут отправки: <b id="ph-pending">'+pending+'</b>';
+    if(unsaved>0) s += ' · <span style="color:var(--warn)">не сохранено: '+unsaved+'</span>';
+    syncEl.innerHTML = s;
+  }
+  function markEdit(){ unsaved++; updSync(); }
   var saveBtn = root.querySelector('#ph-save');
-  function markDirty(){ if(saveBtn) saveBtn.style.display=''; }
-  if(saveBtn) saveBtn.addEventListener('click', function(){ saveBtn.style.display='none'; DG.toast('Порядок сохранён и отправлен на площадки'); });
+  var updateBtn = root.querySelector('#ph-update');
+  if(saveBtn) saveBtn.addEventListener('click', function(){
+    if(unsaved===0){ DG.toast('Нет новых изменений для сохранения'); return; }
+    pending += unsaved; unsaved = 0; updSync();
+    DG.toast('Сохранено в проекте. На площадки пока не отправлено');
+  });
+  if(updateBtn) updateBtn.addEventListener('click', function(){
+    var total = pending + unsaved;
+    if(total===0){ DG.toast('Нет изменений для отправки на площадки'); return; }
+    pending = 0; unsaved = 0; lastUpdate = 'только что'; updSync();
+    DG.toast('Данные отправлены на площадки: '+total);
+  });
 
-  /* ---- Филиал ---- */
-  var branches = (window.DGDATA && window.DGDATA.branches) || [{name:'Точно-сочно Высоцкого'}];
-  var brSel = root.querySelector('#ph-branch');
-  if(brSel) brSel.innerHTML = branches.map(function(b){ return '<option>'+DG.esc(b.name)+'</option>'; }).join('');
+  /* ---- Филиал: комбобокс с полнотекстовым поиском по названию и адресу ---- */
+  var branches = (window.DGDATA && window.DGDATA.branches) || [{name:'Точно-сочно Высоцкого', addr:''}];
+  var combo = root.querySelector('#ph-combo');
+  var brInput = root.querySelector('#ph-branch-input');
+  var brList = root.querySelector('#ph-combo-list');
+  var brCur = branches[0];
+  function brLabel(b){ return b.name + (b.addr ? ' · Екатеринбург, '+b.addr : ''); }
+  function renderBrList(q){
+    q = (q||'').toLowerCase().trim();
+    var items = branches.filter(function(b){
+      if(!q) return true;
+      return (b.name+' '+(b.addr||'')).toLowerCase().indexOf(q) >= 0;
+    });
+    brList.innerHTML = items.length ? items.map(function(b){
+      var i = branches.indexOf(b);
+      var cls = 'ph-combo-item' + (b===brCur ? ' on' : '');
+      return '<div class="'+cls+'" data-i="'+i+'"><div class="ph-combo-nm">'+DG.esc(b.name)+'</div>'
+        + (b.addr ? '<div class="ph-combo-ad">Екатеринбург, '+DG.esc(b.addr)+'</div>' : '') + '</div>';
+    }).join('') : '<div class="ph-combo-empty">Ничего не найдено</div>';
+  }
+  function openList(){ renderBrList(brInput.value===brLabel(brCur)?'':brInput.value); brList.hidden=false; combo.classList.add('open'); }
+  function closeList(){ brList.hidden=true; combo.classList.remove('open'); }
+  function pickBranch(b){ brCur=b; brInput.value=brLabel(b); closeList(); }
+  if(combo && brInput && brList){
+    brInput.value = brLabel(brCur);
+    brInput.addEventListener('focus', function(){ brInput.select(); openList(); });
+    brInput.addEventListener('input', function(){ renderBrList(brInput.value); brList.hidden=false; combo.classList.add('open'); });
+    brList.addEventListener('mousedown', function(e){
+      var it = e.target.closest('.ph-combo-item'); if(!it) return;
+      e.preventDefault(); pickBranch(branches[+it.getAttribute('data-i')]);
+    });
+    brInput.addEventListener('blur', function(){ setTimeout(function(){ if(brInput.value.trim()==='' || !branches.some(function(b){return brLabel(b)===brInput.value;})) brInput.value=brLabel(brCur); closeList(); }, 120); });
+    document.addEventListener('click', function(e){ if(combo && !combo.contains(e.target)) closeList(); });
+  }
 
   /* ---- drag-and-drop (перетаскивание для изменения порядка) ---- */
   function makeSortable(container, selector){
@@ -21,7 +73,7 @@ DG.page('mapdata/photos', function(root){
       dragEl = t; t.classList.add('dragging');
       try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',''); }catch(_){}
     });
-    container.addEventListener('dragend', function(){ if(dragEl){ dragEl.classList.remove('dragging'); markDirty(); } dragEl=null; });
+    container.addEventListener('dragend', function(){ if(dragEl){ dragEl.classList.remove('dragging'); markEdit(); } dragEl=null; });
     container.addEventListener('dragover', function(e){
       e.preventDefault(); if(!dragEl) return;
       var t = e.target.closest(selector);
@@ -31,52 +83,87 @@ DG.page('mapdata/photos', function(root){
     });
   }
 
-  /* ---- Фотографии: платформы ---- */
+  /* ---- Фотографии и видео: платформы ---- */
   var PH_COUNT = { ya:50, gis:22 };
   var grid = root.querySelector('#ph-grid');
   var curPlat = 'ya';
+  var curType = 'all';   // all | photo | video
+
+  // состав медиатеки по площадке: фото + несколько видео
+  function mediaOf(plat){
+    var items=[], np = plat==='gis' ? 8 : 12, start = plat==='gis' ? 3 : 1;
+    for(var i=0;i<np;i++) items.push({type:'photo', n:start+i});
+    var nv = plat==='gis' ? 1 : 2;
+    for(var j=0;j<nv;j++) items.push({type:'video', n:start+j});
+    return items;
+  }
+  function tileHtml(it){
+    var vid = it.type==='video';
+    return '<div class="ph-tile'+(vid?' ph-tile-video':'')+'" draggable="true" style="background-image:url('+pimg(it.n)+')">'
+      + '<span class="ph-tile-badge">Опубликовано</span>'
+      + (vid ? '<span class="ph-tile-type">Видео</span><span class="ph-play">▶</span>' : '')
+      + '<button class="ph-del" title="Удалить">🗑</button></div>';
+  }
+  function updTypeCounts(plat){
+    var m = mediaOf(plat);
+    var ph = m.filter(function(x){return x.type==='photo';}).length;
+    var vd = m.filter(function(x){return x.type==='video';}).length;
+    var set=function(id,v){ var e=root.querySelector(id); if(e) e.textContent=v; };
+    set('#ph-t-all', ph+vd); set('#ph-t-photo', ph); set('#ph-t-video', vd);
+  }
   function renderGrid(plat){
     curPlat = plat;
-    var n = plat==='gis' ? 8 : 12, start = plat==='gis' ? 3 : 1, html='';
-    for(var i=0;i<n;i++){
-      html += '<div class="ph-tile" draggable="true" style="background-image:url('+pimg(start+i)+')">'
-        + '<span class="ph-tile-badge">Опубликовано</span>'
-        + '<button class="ph-del" title="Удалить фото">🗑</button></div>';
-    }
-    if(grid){ grid.innerHTML = html; makeSortable(grid, '.ph-tile'); }
+    var m = mediaOf(plat).filter(function(it){ return curType==='all' || it.type===curType; });
+    if(grid){ grid.innerHTML = m.map(tileHtml).join(''); makeSortable(grid, '.ph-tile'); }
     var title = root.querySelector('#ph-grid-title');
-    if(title) title.textContent = 'Фото на '+(plat==='gis'?'2ГИС':'Яндекс')+': '+PH_COUNT[plat];
+    if(title){
+      var plName = plat==='gis'?'2ГИС':'Яндекс';
+      var lbl = curType==='photo' ? 'Фото' : curType==='video' ? 'Видео' : 'Медиа';
+      title.textContent = lbl+' на '+plName+': '+m.length;
+    }
+    updTypeCounts(plat);
   }
+  // переключатель типа контента: Все / Фото / Видео
+  var typeFlt = root.querySelector('#ph-type');
+  if(typeFlt) typeFlt.addEventListener('click', function(e){
+    var b = e.target.closest('.date-btn'); if(!b) return;
+    typeFlt.querySelectorAll('.date-btn').forEach(function(x){ x.classList.remove('active'); });
+    b.classList.add('active');
+    curType = b.getAttribute('data-type');
+    renderGrid(curPlat);
+  });
   renderGrid('ya');
   if(grid){
     grid.addEventListener('click', function(e){
       var del = e.target.closest('.ph-del'); if(!del) return;
       var tile = del.closest('.ph-tile');
-      DG.confirm({ title:'Удалить фотографию?', danger:true, okText:'Удалить',
-        message:'Фотография будет снята с площадок после модерации. Действие можно отменить только повторной загрузкой.',
-        onOk:function(){ tile.remove(); PH_COUNT[curPlat]=Math.max(0,PH_COUNT[curPlat]-1); var t=root.querySelector('#ph-grid-title'); if(t)t.textContent='Фото на '+(curPlat==='gis'?'2ГИС':'Яндекс')+': '+PH_COUNT[curPlat]; DG.toast('Фотография удалена'); } });
+      var isVideo = tile.classList.contains('ph-tile-video');
+      DG.confirm({ title: isVideo?'Удалить видео?':'Удалить фотографию?', danger:true, okText:'Удалить',
+        message:'Файл будет снят с площадок после модерации. Действие можно отменить только повторной загрузкой.',
+        onOk:function(){ tile.remove();
+          var t=root.querySelector('#ph-grid-title');
+          if(t){ var plName=curPlat==='gis'?'2ГИС':'Яндекс'; var lbl=curType==='photo'?'Фото':curType==='video'?'Видео':'Медиа'; t.textContent=lbl+' на '+plName+': '+grid.querySelectorAll('.ph-tile').length; }
+          markEdit(); DG.toast(isVideo?'Видео удалено':'Фотография удалена'); } });
     });
   }
 
-  /* ---- топбар: площадки + вкладки + действия ---- */
+  /* ---- топбар: филиал + площадки + вкладки + действия ---- */
   var topbar = root.querySelector('#ph-topbar');
-  var uploadBtn = root.querySelector('#ph-upload');
+  var platGrp = root.querySelector('#ph-platgrp');
   function setTab(id){
     topbar.querySelectorAll('.ph-tab').forEach(function(t){ t.classList.toggle('on', t.getAttribute('data-tab')===id); });
     root.querySelectorAll('.ph-panel').forEach(function(p){ p.hidden = p.getAttribute('data-panel')!==id; });
-    topbar.querySelectorAll('.ph-plat').forEach(function(b){ b.style.display = id==='photos' ? '' : 'none'; });
-    root.querySelector('.ph-sep').style.display = id==='photos' ? '' : 'none';
-    if(uploadBtn) uploadBtn.style.display = (id==='log') ? 'none' : '';
+    // площадки — только на вкладке «Фотографии»
+    if(platGrp) platGrp.style.display = id==='photos' ? '' : 'none';
   }
   if(topbar){
     topbar.addEventListener('click', function(e){
-      var plat = e.target.closest('.ph-plat');
-      if(plat){ topbar.querySelectorAll('.ph-plat').forEach(function(x){ x.classList.toggle('on', x===plat); }); renderGrid(plat.getAttribute('data-plat')); return; }
+      var plat = e.target.closest('.ph-platb');
+      if(plat){ platGrp.querySelectorAll('.ph-platb').forEach(function(x){ x.classList.toggle('on', x===plat); }); renderGrid(plat.getAttribute('data-plat')); return; }
       var tab = e.target.closest('.ph-tab');
       if(tab){ setTab(tab.getAttribute('data-tab')); }
     });
   }
-  if(uploadBtn) uploadBtn.addEventListener('click', function(){ DG.toast('Выберите фото или видео для загрузки на площадки'); });
 
   /* ---- Истории ---- */
   var STORIES = [
@@ -122,4 +209,5 @@ DG.page('mapdata/photos', function(root){
   }
 
   setTab('photos');
+  updSync();
 });
