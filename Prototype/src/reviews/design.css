@@ -689,3 +689,38 @@ textarea{resize:vertical;min-height:80px}
 .rv-mkcomplaint{width:100%;margin-top:12px;border:0;border-radius:12px;padding:13px;font:inherit;font-size:14px;font-weight:600;color:#fff;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#3b82f6)}
 .rv-mkcomplaint:hover{filter:brightness(1.05)}
 @media(max-width:900px){.rv-filters .rv-f{flex:1 1 44%}}
+
+/* ===================== Раздел «Виджеты» ===================== */
+/* Плашка тарифа */
+.wg-plan{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(90deg,var(--brand-weak),#f4f8ff);border:1px solid var(--brand-bd);border-radius:14px;padding:14px 18px;margin-bottom:18px}
+.wg-plan-l{display:flex;align-items:center;gap:14px}
+.wg-plan-t{font-size:14.5px;font-weight:700;color:var(--ink)}
+.wg-plan-s{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.wg-badge-free{flex:none;background:var(--ok);color:#fff;font-size:11px;font-weight:700;border-radius:7px;padding:4px 10px}
+.wg-badge-pro{flex:none;background:#7c3aed;color:#fff;font-size:11px;font-weight:700;border-radius:7px;padding:4px 10px}
+/* ярлык Pro у настроек */
+.wg-pro{display:inline-block;background:#f3e8ff;color:#7c3aed;font-size:10px;font-weight:700;border-radius:5px;padding:1px 6px;vertical-align:middle;margin-left:4px}
+/* залоченный переключатель */
+.sw-lock{opacity:.55;cursor:not-allowed}
+/* подсказка под площадками */
+.wg-hint{font-size:11.5px;color:var(--ink4);margin-top:8px;line-height:1.4}
+/* карточки тарифов */
+.wg-tier-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink);margin-bottom:12px}
+.wg-list{margin:0;padding:0;list-style:none}
+.wg-list li{position:relative;padding:5px 0 5px 24px;font-size:13px;color:var(--ink2)}
+.wg-list li:before{content:'';position:absolute;left:4px;top:10px;width:9px;height:5px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg)}
+.wg-list-pro li:before{border-color:#7c3aed}
+.wg-tier-pro{border-color:#e6d4ff;background:#faf6ff}
+/* водяной знак в превью */
+.wg-watermark{text-align:center;font-size:12px;color:var(--ink4);margin-top:16px}
+.wg-watermark b{color:var(--brand)}
+/* радио-выбор площадки */
+.wg-radio input{width:17px;height:17px;accent-color:var(--brand)}
+/* предпросмотр виджета мессенджеров */
+.wg-mprev{position:relative;background:var(--panel2);border:1px dashed var(--line);border-radius:14px;min-height:220px;padding:16px;overflow:hidden}
+.wg-mprev-site{font-size:12px;color:var(--ink4)}
+.wg-mprev-panel{position:absolute;right:20px;bottom:76px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.wg-mprev-ch{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:7px 14px 7px 10px;font-size:13px;font-weight:600;color:var(--ink);box-shadow:0 4px 14px rgba(20,27,46,.08)}
+.wg-mprev-ch img{width:20px;height:20px;border-radius:5px;object-fit:cover}
+.wg-mprev-btn{position:absolute;right:20px;bottom:18px;width:52px;height:52px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(29,91,212,.4);display:inline-flex;align-items:center;justify-content:center}
+.wg-mprev-btn svg{width:24px;height:24px}

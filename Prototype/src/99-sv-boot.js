@@ -419,7 +419,7 @@
       }
       /* подменю: группы Отзывы / Данные */
       var GROUPS=[
-        {t:'',items:[['mapdata/analytics','Аналитика'],['reviews/list','Отзывы'],['mapdata/card','Данные'],['mapdata/photos','Фото и видео',1],['mapdata/products','Товары и услуги',1],['reviews/widgets','Виджеты'],['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
+        {t:'',items:[['mapdata/analytics','Аналитика'],['reviews/list','Отзывы'],['mapdata/card','Данные'],['mapdata/photos','Фото и видео',1],['mapdata/products','Товары и услуги',1],['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
       ];
       var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';revNav.appendChild(chev);
       var sub=document.createElement('div');sub.className='subnav';var links=[];
@@ -462,6 +462,55 @@
       updateTree();
       revNav.insertAdjacentElement('afterend',sub);
       SUBS.push({nav:revNav,sub:sub});
+    })();
+
+    /* ===== Раздел «Виджеты»: отдельный пункт меню, грузит prototype_widgets.html в iframe.
+       Собран по образцу Отзывов — встраиваемые на сайт клиента виджеты (отзывы, мессенджеры). ===== */
+    (function(){
+      var refNav=document.querySelector('.snav[data-p="reviews-ext"]');
+      var main=document.querySelector('.main');
+      if(!refNav||!main||document.querySelector('.snav[data-p="widgets-ext"]'))return;
+      /* пункт меню клонируем с Отзывов, меняем id, иконку и подпись */
+      var wNav=refNav.cloneNode(true);
+      wNav.setAttribute('data-p','widgets-ext');
+      wNav.className='snav';wNav.__revDone=0;
+      wNav.setAttribute('onclick',"go('widgets-ext',this)");
+      wNav.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>Виджеты';
+      refNav.insertAdjacentElement('afterend',wNav);
+
+      var st=document.createElement('style');
+      st.textContent='.main:has(#p-widgets-ext.on){padding:0;max-width:none}'
+        +'#wg-frame{display:block;width:100%;height:calc(100vh - 52px);border:0}'
+        +'@media(max-width:900px){#wg-frame{height:calc(100vh - 52px - 58px)}}';
+      document.head.appendChild(st);
+
+      var pane=document.createElement('div');pane.className='pane';pane.id='p-widgets-ext';
+      var frame=document.createElement('iframe');frame.id='wg-frame';frame.title='Виджеты';
+      var DEF='widgets/reviews';
+      frame.src='prototype_widgets.html?embed=1#'+DEF;
+      pane.appendChild(frame);main.appendChild(pane);
+      var want=DEF;
+      frame.addEventListener('load',function(){try{if(want&&frame.contentWindow.DG)frame.contentWindow.DG.go(want);}catch(e){}});
+      function wGo(pid){want=pid;
+        try{var w=frame.contentWindow;if(w&&w.DG&&w.DG.go){w.DG.go(pid);return;}}catch(e){}
+        frame.src='prototype_widgets.html?embed=1#'+pid;
+      }
+      var ITEMS=[['widgets/reviews','Виджет отзывов'],['widgets/messengers','Виджет мессенджеров']];
+      var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';wNav.appendChild(chev);
+      var sub=document.createElement('div');sub.className='subnav';var links=[];
+      ITEMS.forEach(function(it){
+        var a=document.createElement('a');a.textContent=it[1];a.__pid=it[0];
+        if(it[0]===want)a.classList.add('on');
+        a.addEventListener('click',function(e){e.preventDefault();
+          if(window.go)go('widgets-ext',wNav);
+          sub.classList.add('open');wNav.classList.add('exp');
+          wGo(it[0]);
+          links.forEach(function(x){x.classList.remove('on');});a.classList.add('on');
+        });
+        links.push(a);sub.appendChild(a);
+      });
+      wNav.insertAdjacentElement('afterend',sub);
+      SUBS.push({nav:wNav,sub:sub});
     })();
 
     /* один обработчик: клик по пункту меню раскрывает его подменю и сворачивает остальные */

@@ -4,6 +4,7 @@
   "sections": [
     { "id": "cabinet", "title": "← Записи и кабинет", "group": "Кабинет", "file": "prototype_cabinet.html" },
     { "id": "reviews", "title": "Отзывы", "icon": "star", "group": "Отзывы и карты" },
+    { "id": "widgets", "title": "Виджеты", "icon": "widget", "group": "Сайт" },
     { "id": "mailings", "title": "Рассылки", "icon": "mail", "group": "Коммуникации" },
     { "id": "billing", "title": "Тариф и оплата", "icon": "card", "group": "Аккаунт" }
   ],
@@ -17,9 +18,10 @@
     { "id": "mapdata/card",          "section": "reviews", "title": "Данные" },
     { "id": "mapdata/photos",        "section": "reviews", "title": "Фото и видео",    "sub": "Данные" },
     { "id": "mapdata/products",      "section": "reviews", "title": "Товары и услуги", "sub": "Данные" },
-    { "id": "reviews/widgets",       "section": "reviews", "title": "Виджеты" },
     { "id": "reviews/notifications", "section": "reviews", "title": "Уведомления" },
     { "id": "reviews/form",          "section": "reviews", "title": "Настройки" },
+    { "id": "widgets/reviews",       "section": "widgets", "title": "Виджет отзывов" },
+    { "id": "widgets/messengers",    "section": "widgets", "title": "Виджет мессенджеров" },
     { "id": "billing/tariffs",       "section": "billing", "title": "Тариф и оплата" }
   ]
 }
