@@ -308,3 +308,73 @@ footer{margin-bottom:0!important}
 @media(max-width:600px){
   .eco-grid{grid-template-columns:1fr!important}
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   ПЕРЕСБОРКА ГЛАВНОЙ — новые блоки (ноябрь 2026)
+   слепые зоны, этапы, форматы, личный кабинет, доверие
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── СЛЕПЫЕ ЗОНЫ (боль) ───────────────────────────────────────────── */
+.pain-bg{background:#fff!important}
+.pain-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
+.pain-card{border:1px solid #fee2e2;border-radius:14px;padding:24px;background:#fef7f7;
+  transition:transform .2s,box-shadow .2s}
+.pain-card:hover{transform:translateY(-3px);box-shadow:0 6px 24px rgba(220,38,38,.08)}
+.pain-ic{font-size:24px;margin-bottom:12px}
+.pain-name{font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px}
+.pain-text{font-size:13px;color:#64748b;line-height:1.6}
+
+/* ── ЭТАПЫ РАБОТЫ ─────────────────────────────────────────────────── */
+.steps-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
+.step-card{border:1px solid #e2e8f0;border-radius:14px;padding:24px;background:#fff;position:relative}
+.step-num{width:34px;height:34px;border-radius:9px;background:#eff6ff;color:#2563EB;
+  font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.step-name{font-size:15px;font-weight:700;color:#0f172a;margin-bottom:6px}
+.step-text{font-size:13px;color:#64748b;line-height:1.55;margin-bottom:10px}
+.step-time{display:inline-block;font-size:12px;font-weight:700;color:#16a34a;
+  background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:3px 9px}
+
+/* ── ФОРМАТЫ РАБОТЫ (тарифы) ──────────────────────────────────────── */
+.tiers-bg{background:linear-gradient(180deg,#f8fafc,#fff)!important}
+.tiers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px;align-items:stretch}
+.tier-card{border:1px solid #e2e8f0;border-radius:16px;padding:28px;background:#fff;display:flex;flex-direction:column}
+.tier-card.featured{border:2px solid #2563EB;box-shadow:0 8px 32px rgba(37,99,235,.12);position:relative}
+.tier-badge{position:absolute;top:-11px;left:24px;background:#2563EB;color:#fff;font-size:11px;
+  font-weight:700;padding:3px 10px;border-radius:6px}
+.tier-name{font-size:17px;font-weight:800;color:#0f172a;margin-bottom:4px}
+.tier-tag{font-size:13px;color:#2563EB;font-weight:600;margin-bottom:14px}
+.tier-list{list-style:none;padding:0;margin:0 0 18px;flex:1}
+.tier-list li{font-size:13.5px;color:#475569;line-height:1.5;padding:6px 0 6px 22px;position:relative}
+.tier-list li::before{content:'✓';position:absolute;left:0;color:#16a34a;font-weight:800}
+.tier-foot{font-size:12px;color:#94a3b8}
+
+/* ── ЛИЧНЫЙ КАБИНЕТ (анонс) ───────────────────────────────────────── */
+.cab-section{background:#0f172a!important}
+.cab-section .section-label{color:#60a5fa!important}
+.cab-section .section-title{color:#f8fafc!important}
+.cab-section .section-sub{color:#94a3b8!important}
+.cab-wrap{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;margin-top:36px}
+.cab-badge{display:inline-flex;align-items:center;gap:8px;background:#1e3a5f;border:1px solid #2563EB;
+  border-radius:30px;padding:5px 14px;font-size:12px;font-weight:700;color:#93c5fd;margin-bottom:16px}
+.cab-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.cab-li{display:flex;gap:12px;align-items:flex-start;background:#1e293b;border:1px solid #334155;
+  border-radius:12px;padding:16px}
+.cab-li-ic{font-size:22px;flex-shrink:0}
+.cab-li-t{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:3px}
+.cab-li-d{font-size:12.5px;color:#94a3b8;line-height:1.5}
+
+/* ── ДОВЕРИЕ ──────────────────────────────────────────────────────── */
+.trust-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:44px}
+.trust-card{border:1px solid #e2e8f0;border-radius:14px;padding:22px;background:#fff;text-align:center}
+.trust-ic{font-size:24px;margin-bottom:10px}
+.trust-n{font-size:15px;font-weight:700;color:#0f172a;margin-bottom:5px}
+.trust-d{font-size:12.5px;color:#64748b;line-height:1.5}
+
+/* ── Адаптив новых блоков ─────────────────────────────────────────── */
+@media(max-width:900px){
+  .pain-grid,.steps-row,.tiers-grid,.trust-grid{grid-template-columns:1fr 1fr!important}
+  .cab-wrap{grid-template-columns:1fr!important;gap:24px}
+}
+@media(max-width:600px){
+  .pain-grid,.steps-row,.tiers-grid,.trust-grid{grid-template-columns:1fr!important}
+}
