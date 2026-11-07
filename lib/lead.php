@@ -1,0 +1,286 @@
+<?php
+/**
+ * Лид-магнит: парсинг сайта (телефон/почта) и создание лида в Bitrix24.
+ * Вызывается при вводе адреса и нажатии "Проверить" на лендинге.
+ */
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/../api/seo_engine.php'; // fetch_page, normalize_url
+
+// Таблица анти-дубля: один лид на домен в сутки + лимит по IP.
+function lead_ensure_schema() {
+    db()->exec(
+        "CREATE TABLE IF NOT EXISTS leads_log (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            domain VARCHAR(190) NOT NULL,
+            ip VARCHAR(64) NULL,
+            b24_id INT UNSIGNED NULL,
+            phones VARCHAR(255) NULL,
+            emails VARCHAR(255) NULL,
+            created_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            KEY k_domain (domain),
+            KEY k_ip (ip),
+            KEY k_created (created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+}
+
+// Город по IP (ip-api.com, бесплатно, без ключа). Пусто если не определился.
+function lead_geo_city($ip) {
+    if (!$ip) return '';
+    $ch = curl_init();
+    curl_setopt_array($ch, array(
+        CURLOPT_URL => 'http://ip-api.com/json/' . urlencode($ip) . '?fields=status,city,regionName&lang=ru',
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 3,
+    ));
+    $r = curl_exec($ch); unset($ch);
+    $j = json_decode($r, true);
+    if (isset($j['status']) && $j['status'] === 'success') {
+        $city = isset($j['city']) ? trim($j['city']) : '';
+        $reg  = isset($j['regionName']) ? trim($j['regionName']) : '';
+        if ($city && $reg && $city !== $reg) return $city . ', ' . $reg;
+        return $city ?: $reg;
+    }
+    return '';
+}
+
+// Адрес с сайта: из schema.org PostalAddress или по видимому паттерну "г. Город, ул. ...".
+function lead_extract_address($html) {
+    if (!$html) return '';
+    if (preg_match('/"streetAddress"\s*:\s*"([^"]{5,120})"/i', $html, $m)) {
+        $addr = trim(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'));
+        if (preg_match('/"addressLocality"\s*:\s*"([^"]{2,60})"/i', $html, $m2)) {
+            $city = trim(html_entity_decode($m2[1], ENT_QUOTES, 'UTF-8'));
+            if ($city && stripos($addr, $city) === false) $addr = $city . ', ' . $addr;
+        }
+        return $addr;
+    }
+    if (preg_match('/itemprop=["\']streetAddress["\'][^>]*>([^<]{5,120})</i', $html, $m)) {
+        return trim(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'));
+    }
+    $text = html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8');
+    if (preg_match('/(г\.?\s?[А-ЯЁ][а-яё\-]+,?\s*(?:ул\.?|улица|пр\.?|проспект|пер\.?|ш\.?|бульвар)\s?[^,<\n]{3,60}(?:,\s*(?:д\.?|дом)?\s?\d{1,4}[^,<\n]{0,10})?)/u', $text, $m)) {
+        return trim(preg_replace('/\s+/', ' ', $m[1]));
+    }
+    return '';
+}
+
+// Нормализуем телефон к +7XXXXXXXXXX (РФ). Вернёт '' если не похоже на телефон.
+function lead_norm_phone($raw) {
+    $d = preg_replace('/\D+/', '', $raw);
+    if ($d === '') return '';
+    // 8XXXXXXXXXX -> 7XXXXXXXXXX
+    if (strlen($d) === 11 && $d[0] === '8') $d = '7' . substr($d, 1);
+    if (strlen($d) === 10) $d = '7' . $d; // без кода страны
+    if (strlen($d) === 11 && $d[0] === '7') return '+' . $d;
+    return ''; // не РФ-формат — пропускаем, чтобы не тащить мусор
+}
+
+// Достаём телефоны и почты из HTML.
+function lead_extract_contacts($html) {
+    $phones = array();
+    $emails = array();
+    if (!$html) return array('phones' => $phones, 'emails' => $emails);
+
+    // 1) tel: и mailto: ссылки — самые надёжные
+    if (preg_match_all('/href\s*=\s*["\']tel:([^"\']+)["\']/i', $html, $m)) {
+        foreach ($m[1] as $t) { $p = lead_norm_phone(rawurldecode($t)); if ($p) $phones[$p] = 1; }
+    }
+    if (preg_match_all('/href\s*=\s*["\']mailto:([^"\'?]+)/i', $html, $m)) {
+        foreach ($m[1] as $e) { $e = strtolower(trim(rawurldecode($e))); if (lead_email_ok($e)) $emails[$e] = 1; }
+    }
+
+    // 2) По тексту (на случай, если контакты без ссылок)
+    $text = html_entity_decode($html, ENT_QUOTES, 'UTF-8');
+    if (preg_match_all('/(?:\+7|8)[\s\-\(\)]*\d{3}[\s\-\(\)]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}/', $text, $m)) {
+        foreach ($m[0] as $t) { $p = lead_norm_phone($t); if ($p) $phones[$p] = 1; }
+    }
+    if (preg_match_all('/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/', $text, $m)) {
+        foreach ($m[0] as $e) { $e = strtolower(trim($e)); if (lead_email_ok($e)) $emails[$e] = 1; }
+    }
+
+    return array(
+        'phones' => array_slice(array_keys($phones), 0, 3),
+        'emails' => array_slice(array_keys($emails), 0, 3),
+    );
+}
+
+// Отсев технических/мусорных адресов.
+function lead_email_ok($e) {
+    if (strlen($e) > 120 || strpos($e, '@') === false) return false;
+    // Картинки/ассеты, попавшие под маску
+    if (preg_match('/\.(png|jpg|jpeg|gif|svg|webp|css|js)$/i', $e)) return false;
+    $bad = array('example.com', 'sentry.io', 'wixpress.com', 'domain.com', 'email.com',
+                 'yourdomain', 'mail.ru/', '@2x', 'sentry-next', 'u003e');
+    foreach ($bad as $b) { if (strpos($e, $b) !== false) return false; }
+    return true;
+}
+
+// Ищем ссылку на страницу контактов в HTML, возвращаем абсолютный URL или ''.
+function lead_find_contacts_link($html, $base) {
+    if (!$html) return '';
+    if (!preg_match_all('/href\s*=\s*["\']([^"\']+)["\'][^>]*>([^<]{0,60})/i', $html, $m, PREG_SET_ORDER)) return '';
+    foreach ($m as $set) {
+        $href = $set[1];
+        $txt  = isset($set[2]) ? $set[2] : '';
+        $hay = strtolower($href . ' ' . $txt);
+        if (preg_match('/contact|контакт|kontakt|about|o-nas|о-нас/u', $hay)) {
+            // абсолютный URL
+            if (preg_match('#^https?://#i', $href)) return $href;
+            if (strpos($href, '//') === 0) return 'https:' . $href;
+            $p = parse_url($base);
+            $origin = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '');
+            if ($href !== '' && $href[0] === '/') return $origin . $href;
+            return rtrim($origin, '/') . '/' . ltrim($href, '/');
+        }
+    }
+    return '';
+}
+
+// Собираем контакты по сайту: главная (origin) + при необходимости страница контактов.
+function lead_scrape_contacts($url) {
+    $url = normalize_url($url);
+    $p = parse_url($url);
+    if (empty($p['host'])) return array('phones' => array(), 'emails' => array(), 'origin' => '');
+    $origin = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '');
+    $ua = 'Mozilla/5.0 (compatible; ImteraAuditBot/1.0; +https://seo-audit-ai.ru)';
+
+    $r = fetch_page($origin . '/', $ua, 12000);
+    $html = isset($r['body']) ? $r['body'] : '';
+    $status = isset($r['status']) ? (int)$r['status'] : 0;
+    // "Живой" сайт: ответил 2xx/3xx и отдал HTML
+    $live = ($status >= 200 && $status < 400 && $html !== '');
+    $c = lead_extract_contacts($html);
+    $addr = lead_extract_address($html);
+
+    // Если на главной нет ни телефона, ни почты — заглянем на страницу контактов
+    if (!$c['phones'] && !$c['emails']) {
+        $clink = lead_find_contacts_link($html, $origin . '/');
+        if ($clink) {
+            $r2 = fetch_page($clink, $ua, 12000);
+            $h2 = isset($r2['body']) ? $r2['body'] : '';
+            $c2 = lead_extract_contacts($h2);
+            if ($c2['phones'] || $c2['emails']) $c = $c2;
+            if (!$addr) $addr = lead_extract_address($h2);
+        }
+    }
+    $c['origin'] = $origin;
+    $c['live'] = $live;
+    $c['address'] = $addr;
+    return $c;
+}
+
+// Создание лида в Bitrix24 через входящий вебхук (crm.lead.add).
+function lead_push_b24($cfg, $domain, $contacts, $meta) {
+    $hook = isset($cfg['B24_LEAD_WEBHOOK']) ? $cfg['B24_LEAD_WEBHOOK'] : '';
+    if (!$hook || strpos($hook, 'your-portal') !== false) {
+        return array('ok' => false, 'error' => 'webhook_not_configured');
+    }
+
+    $comment  = "Заявка с лид-магнита SEO/GEO аудита (seo-audit-ai.ru)\n";
+    $comment .= "Проверяемый сайт: " . (isset($contacts['origin']) ? $contacts['origin'] : $domain) . "\n";
+    $comment .= "Результат аудита: https://seo-audit-ai.ru/?u=" . rawurlencode($domain) . "\n";
+    if (!empty($contacts['phones'])) $comment .= "Найденные телефоны: " . implode(', ', $contacts['phones']) . "\n";
+    if (!empty($contacts['emails'])) $comment .= "Найденные почты: " . implode(', ', $contacts['emails']) . "\n";
+    if (!empty($meta['city'])) $comment .= "Город (по IP): " . $meta['city'] . "\n";
+    if (!empty($contacts['address'])) $comment .= "Адрес с сайта: " . $contacts['address'] . "\n";
+    if (!empty($meta['utm'])) $comment .= "UTM: " . $meta['utm'] . "\n";
+
+    $fields = array(
+        'TITLE'              => 'SEO-аудит: ' . $domain,
+        'NAME'               => $domain,
+        'COMPANY_TITLE'      => $domain,
+        'SOURCE_ID'          => 'WEB',
+        'SOURCE_DESCRIPTION' => 'Лид-магнит SEO/GEO аудит (seo-audit-ai.ru)',
+        'COMMENTS'           => $comment,
+        'ASSIGNED_BY_ID'     => isset($cfg['B24_LEAD_ASSIGNED']) ? $cfg['B24_LEAD_ASSIGNED'] : null,
+    );
+    // Город и адрес в стандартные поля лида
+    if (!empty($meta['city'])) $fields['ADDRESS_CITY'] = $meta['city'];
+    if (!empty($contacts['address'])) $fields['ADDRESS'] = $contacts['address'];
+    // UTM-метки как отдельные поля лида (если есть)
+    foreach (array('utm_source','utm_medium','utm_campaign','utm_content','utm_term') as $k) {
+        if (!empty($meta[$k])) $fields[strtoupper($k)] = $meta[$k];
+    }
+    if (!empty($contacts['phones'])) {
+        $fields['PHONE'] = array();
+        foreach ($contacts['phones'] as $ph) $fields['PHONE'][] = array('VALUE' => $ph, 'VALUE_TYPE' => 'WORK');
+    }
+    if (!empty($contacts['emails'])) {
+        $fields['EMAIL'] = array();
+        foreach ($contacts['emails'] as $em) $fields['EMAIL'][] = array('VALUE' => $em, 'VALUE_TYPE' => 'WORK');
+    }
+    $fields = array_filter($fields, function ($v) { return $v !== null; });
+
+    $payload = array('fields' => $fields, 'params' => array('REGISTER_SONET_EVENT' => 'Y'));
+    $url = rtrim($hook, '/'); // вебхук уже оканчивается на crm.lead.add.json
+
+    $ch = curl_init();
+    curl_setopt_array($ch, array(
+        CURLOPT_URL            => $url,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => http_build_query($payload),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_CONNECTTIMEOUT => 10,
+    ));
+    $resp = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err  = curl_error($ch);
+    unset($ch);
+
+    $j = json_decode($resp, true);
+    if ($code >= 200 && $code < 300 && isset($j['result'])) {
+        return array('ok' => true, 'id' => (int) $j['result']);
+    }
+    return array('ok' => false, 'error' => $err ?: (isset($j['error_description']) ? $j['error_description'] : 'b24_error'), 'raw' => $resp);
+}
+
+// Главная точка: по URL собрать контакты, завести лид (с анти-дублем).
+function lead_create_from_url($url, $cfg, $meta) {
+    lead_ensure_schema();
+    $p = parse_url(normalize_url($url));
+    $domain = isset($p['host']) ? preg_replace('/^www\./i', '', strtolower($p['host'])) : '';
+    if (!$domain || strpos($domain, '.') === false) return array('ok' => false, 'error' => 'bad_domain');
+
+    $ip = isset($meta['ip']) ? $meta['ip'] : '';
+
+    // Лимит по IP: не больше 20 лидов в час с одного адреса (анти-спам)
+    if ($ip) {
+        $st = db()->prepare("SELECT COUNT(*) FROM leads_log WHERE ip = ? AND created_at > (NOW() - INTERVAL 1 HOUR)");
+        $st->execute(array($ip));
+        if ((int) $st->fetchColumn() >= 20) return array('ok' => false, 'error' => 'rate_limited');
+    }
+
+    // Анти-дубль: этот домен уже заводили за последние 24 часа
+    $st = db()->prepare("SELECT id FROM leads_log WHERE domain = ? AND created_at > (NOW() - INTERVAL 24 HOUR) LIMIT 1");
+    $st->execute(array($domain));
+    if ($st->fetchColumn()) return array('ok' => true, 'dedup' => true);
+
+    // Город по IP посетителя (вместо самого IP)
+    if ($ip && empty($meta['city'])) $meta['city'] = lead_geo_city($ip);
+
+    $contacts = lead_scrape_contacts($url);
+
+    // Лид создаём только для "живого" сайта (ответил и отдал HTML).
+    // Мёртвый/несуществующий домен в Б24 не шлём, но в лог пишем (анти-дубль, разбор).
+    if (empty($contacts['live'])) {
+        $st = db()->prepare("INSERT INTO leads_log (domain, ip, b24_id, phones, emails, created_at) VALUES (?,?,NULL,NULL,NULL,NOW())");
+        $st->execute(array($domain, $ip ?: null));
+        return array('ok' => false, 'error' => 'site_not_live');
+    }
+
+    $res = lead_push_b24($cfg, $domain, $contacts, $meta);
+
+    $st = db()->prepare("INSERT INTO leads_log (domain, ip, b24_id, phones, emails, created_at) VALUES (?,?,?,?,?,NOW())");
+    $st->execute(array(
+        $domain,
+        $ip ?: null,
+        !empty($res['ok']) && isset($res['id']) ? $res['id'] : null,
+        $contacts['phones'] ? implode(',', $contacts['phones']) : null,
+        $contacts['emails'] ? implode(',', $contacts['emails']) : null,
+    ));
+
+    return array('ok' => !empty($res['ok']), 'id' => isset($res['id']) ? $res['id'] : null,
+                 'phones' => count($contacts['phones']), 'emails' => count($contacts['emails']));
+}

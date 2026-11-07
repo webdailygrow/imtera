@@ -1,0 +1,15 @@
+# Секреты и локальные данные — НИКОГДА в репозиторий
+config.php
+SECRETS.local.md
+
+# Бэкапы кода и дампы БД (лежат вне SaaS, но на всякий случай)
+backups/
+*.sql
+*.zip
+
+# Системное
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
