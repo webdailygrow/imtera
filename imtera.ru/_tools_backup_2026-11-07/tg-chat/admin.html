@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Imtera Chat — админка виджета</title>
+  <link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Настройка виджета</div>
+        <h1>Админская панель</h1>
+        <p>Меняй внешний вид, тексты и сразу копируй код для встраивания на сайт.</p>
+      </div>
+      <div class="hero-actions">
+        <a class="ghost-btn" href="manager.html">Открыть панель менеджера</a>
+        <button class="ghost-btn" id="logoutBtn">Выйти</button>
+      </div>
+    </header>
+
+    <section class="login-card" id="loginCard">
+      <h2>Вход в админку</h2>
+      <p>Введи пароль из файла <code>includes/app_config.php</code>.</p>
+      <div class="login-row">
+        <input type="password" id="passwordInput" placeholder="Пароль">
+        <button class="primary-btn" id="loginBtn">Войти</button>
+      </div>
+      <div class="hint" id="loginHint"></div>
+    </section>
+
+    <section class="admin-grid hidden" id="adminGrid">
+      <div class="card form-card">
+        <h2>Визуал виджета</h2>
+        <div class="form-grid">
+          <label><span>Заголовок</span><input id="title"></label>
+          <label><span>Подзаголовок</span><input id="subtitle"></label>
+          <label><span>Приветственное сообщение</span><textarea id="welcomeMessage"></textarea></label>
+          <label><span>Плейсхолдер</span><input id="placeholder"></label>
+          <label><span>Текст кнопки</span><input id="sendButtonText"></label>
+          <label><span>Позиция</span><select id="position"><option value="right">Справа</option><option value="left">Слева</option></select></label>
+          <label><span>Ширина, px</span><input id="width" type="number" min="280" max="520"></label>
+          <label><span>Высота, px</span><input id="height" type="number" min="360" max="760"></label>
+          <label><span>Отступ по X, px</span><input id="offsetX" type="number" min="0" max="100"></label>
+          <label><span>Отступ по Y, px</span><input id="offsetY" type="number" min="0" max="120"></label>
+          <label><span>Скругление, px</span><input id="borderRadius" type="number" min="8" max="40"></label>
+          <label><span>Цвет шапки</span><input id="headerColor" type="color"></label>
+          <label><span>Основной цвет</span><input id="themeColor" type="color"></label>
+          <label><span>Акцент кнопки</span><input id="accentColor" type="color"></label>
+          <label><span>Цвет текста</span><input id="textColor" type="color"></label>
+          <label><span>Цвет текста кнопки</span><input id="buttonTextColor" type="color"></label>
+        </div>
+        <div class="actions">
+          <button class="primary-btn" id="saveBtn">Сохранить</button>
+          <button class="ghost-btn" id="copyCodeBtn">Скопировать код вставки</button>
+        </div>
+      </div>
+
+      <div class="card preview-card">
+        <h2>Превью</h2>
+        <div class="preview-stage">
+          <div class="widget-preview" id="widgetPreview">
+            <div class="widget-head" id="previewHead">
+              <div>
+                <div class="widget-title" id="previewTitle"></div>
+                <div class="widget-subtitle" id="previewSubtitle"></div>
+              </div>
+            </div>
+            <div class="widget-body">
+              <div class="preview-bubble manager" id="previewWelcome"></div>
+            </div>
+            <div class="widget-foot">
+              <input id="previewPlaceholder" disabled>
+              <button id="previewButton"></button>
+            </div>
+          </div>
+        </div>
+        <div class="code-wrap">
+          <div class="code-title">Код для вставки на сайт</div>
+          <textarea id="embedCode" readonly></textarea>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="assets/admin.js"></script>
+</body>
+</html>

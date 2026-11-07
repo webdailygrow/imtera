@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Таргетированная реклама ВКонтакте — Imtera</title>
+  <style>
+    :root {
+      --bg: #f3f5fa;
+      --surface: #f9fafc;
+      --primary: #4d60ff;
+      --primary-dark: #3c4ee6;
+      --text: #1c2230;
+      --muted: #687086;
+      --line: rgba(28, 34, 48, 0.08);
+      --shadow: 0 18px 50px rgba(77, 96, 255, 0.10);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 18px;
+      --container: 1240px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 16px 0;
+      backdrop-filter: blur(14px);
+      background: rgba(243, 245, 250, 0.78);
+      border-bottom: 1px solid rgba(28, 34, 48, 0.04);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 14px 18px;
+      box-shadow: 0 8px 30px rgba(22, 28, 45, 0.04);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 0 0 auto;
+    }
+
+    .brand-logo {
+      width: 112px;
+      height: 52px;
+      object-fit: contain;
+      background: transparent;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+      flex: 0 0 auto;
+      display: block;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      color: #3b4357;
+      font-size: 14px;
+    }
+
+    .nav a {
+      transition: color .2s ease;
+    }
+
+    .nav a:hover {
+      color: var(--primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 0 26px;
+      border-radius: 16px;
+      border: 0;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+      transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 16px 32px rgba(77, 96, 255, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      box-shadow: 0 20px 36px rgba(77, 96, 255, 0.28);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .hero {
+      padding: 44px 0 36px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .hero-card,
+    .hero-side,
+    .card,
+    .price-card,
+    .cta,
+    .about-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      padding: 42px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top right, rgba(77, 96, 255, 0.16), transparent 32%),
+        radial-gradient(circle at bottom left, rgba(77, 96, 255, 0.10), transparent 28%),
+        var(--surface);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(77, 96, 255, 0.09);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    .hero-title {
+      font-size: clamp(36px, 5vw, 64px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      max-width: 760px;
+    }
+
+    .hero-title span {
+      color: var(--primary);
+    }
+
+    .hero-text {
+      margin-top: 20px;
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+
+    .hero-points {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .hero-point {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(28, 34, 48, 0.05);
+      border-radius: 18px;
+      padding: 16px 18px;
+      font-size: 15px;
+      color: #354056;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 30px;
+    }
+
+    .hero-note {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .mini-stat {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 22px;
+      background: #fff;
+      border-radius: 22px;
+      border: 1px solid rgba(28, 34, 48, 0.06);
+    }
+
+    .mini-stat strong {
+      display: block;
+      font-size: 34px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .mini-stat span {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .hero-service-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .hero-service-item {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid rgba(28, 34, 48, 0.06);
+      font-size: 15px;
+      color: #39445a;
+    }
+
+    .section {
+      padding: 32px 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 20px;
+    }
+
+    .section-kicker {
+      display: inline-block;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .section-title {
+      font-size: clamp(28px, 3.2vw, 44px);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      max-width: 760px;
+    }
+
+    .section-text {
+      max-width: 520px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      padding: 28px;
+      transition: transform .25s ease, box-shadow .25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 24px 48px rgba(77, 96, 255, 0.16);
+    }
+
+    .card-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(77, 96, 255, 0.10);
+      color: var(--primary);
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 22px;
+      line-height: 1.15;
+      margin-bottom: 14px;
+      letter-spacing: -0.03em;
+    }
+
+    .card-text {
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .about-card {
+      padding: 32px;
+    }
+
+    .about-list {
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+
+    .about-list li {
+      position: relative;
+      padding-left: 28px;
+      color: #3d465b;
+      font-size: 15px;
+    }
+
+    .about-list li::before {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 0;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 5px rgba(77, 96, 255, 0.12);
+    }
+
+    .prices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .price-card {
+      padding: 30px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .price-card.featured {
+      background: linear-gradient(180deg, rgba(77, 96, 255, 0.06), rgba(255,255,255,0.9));
+      border-color: rgba(77, 96, 255, 0.24);
+      transform: scale(1.01);
+    }
+
+    .price-badge {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(77, 96, 255, 0.10);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .price-name {
+      font-size: 18px;
+      color: #3d465b;
+      margin-bottom: 16px;
+    }
+
+    .price-value {
+      font-size: clamp(34px, 4vw, 50px);
+      line-height: 1;
+      letter-spacing: -0.05em;
+      margin-bottom: 12px;
+    }
+
+    .price-period {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .price-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .price-list li {
+      position: relative;
+      padding-left: 26px;
+      font-size: 15px;
+      color: #3c465d;
+    }
+
+    .price-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .price-footnote {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .cta {
+      padding: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      margin-top: 24px;
+      background:
+        radial-gradient(circle at right top, rgba(77, 96, 255, 0.14), transparent 34%),
+        var(--surface);
+    }
+
+    .cta-title {
+      font-size: clamp(28px, 3vw, 40px);
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      margin-bottom: 12px;
+    }
+
+    .cta-text {
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .messenger-modal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.44);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .25s ease, visibility .25s ease;
+      z-index: 200;
+    }
+
+    .messenger-modal.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .messenger-modal-dialog {
+      width: min(560px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: 0 30px 80px rgba(15, 23, 42, 0.18);
+      padding: 30px;
+      position: relative;
+    }
+
+    .messenger-modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      transition: transform .2s ease, background .2s ease;
+    }
+
+    .messenger-modal-close:hover {
+      transform: translateY(-1px);
+      background: #f6f8fd;
+    }
+
+    .messenger-modal-kicker {
+      display: inline-block;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .messenger-modal-title {
+      font-size: clamp(28px, 4vw, 38px);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      margin-bottom: 12px;
+      padding-right: 44px;
+    }
+
+    .messenger-modal-text {
+      color: var(--muted);
+      font-size: 16px;
+      margin-bottom: 22px;
+      max-width: 420px;
+    }
+
+    .messenger-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .messenger-option {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+
+    .messenger-option:hover {
+      transform: translateY(-2px);
+      border-color: rgba(77, 96, 255, 0.22);
+      box-shadow: 0 18px 32px rgba(77, 96, 255, 0.10);
+    }
+
+    .messenger-option-logo {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      flex: 0 0 auto;
+      border-radius: 16px;
+      background: #f8faff;
+      padding: 10px;
+    }
+
+    .messenger-option-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .messenger-option-text {
+      font-size: 14px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .messenger-form {
+      margin-top: 22px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 14px;
+    }
+
+    .messenger-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .messenger-field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .messenger-field-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #3d465b;
+    }
+
+    .messenger-input {
+      width: 100%;
+      min-height: 54px;
+      padding: 0 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .messenger-input:focus {
+      border-color: rgba(77, 96, 255, 0.45);
+      box-shadow: 0 0 0 4px rgba(77, 96, 255, 0.10);
+    }
+
+    .messenger-form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .messenger-form-note {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .messenger-form-status {
+      min-height: 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .messenger-form-status.is-success {
+      color: #1f8f4c;
+    }
+
+    .messenger-form-status.is-error {
+      color: #d14343;
+    }
+
+    .footer {
+      padding: 28px 0 46px;
+    }
+
+    .footer-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 1100px) {
+      .hero-grid,
+      .about-grid,
+      .cards-grid,
+      .prices-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header-inner {
+        border-radius: 28px;
+      }
+
+      .nav {
+        display: none;
+      }
+
+      .cta {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+      .nav {
+        display: none;
+      }
+
+      .cta {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .messenger-modal-dialog {
+        padding: 24px 20px 20px;
+        border-radius: 24px;
+      }
+
+      .messenger-options {
+        grid-template-columns: 1fr;
+      }
+
+      .messenger-form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header {
+        padding: 12px 0;
+      }
+
+      .header-inner {
+        padding: 14px 16px;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+
+      .hero {
+        padding: 24px 0 20px;
+      }
+
+      .hero-card,
+      .card,
+      .about-card,
+      .price-card,
+      .cta {
+        padding: 24px;
+        border-radius: 24px;
+      }
+
+      .hero-points {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-actions,
+      .header-actions {
+        width: 100%;
+      }
+
+      .brand-logo {
+        width: 96px;
+        height: 44px;
+      }
+
+      .header-actions .btn,
+      .hero-actions .btn,
+      .cta .btn {
+        width: 100%;
+      }
+
+      .section-head,
+      .footer-box {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+      .section-head,
+      .footer-box {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+
+  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript">
+      (function(m,e,t,r,i,k,a){
+          m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+          m[i].l=1*new Date();
+          for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+          k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+      })(window, document,'script','https://mc.yandex.ru/metrika/tag.js', 'ym');
+
+      ym(23455888, 'init', {webvisor:true, clickmap:true, referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/23455888" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+  <!-- /Yandex.Metrika counter -->
+
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <div class="header-inner">
+        <a href="#top" class="brand">
+          <img class="brand-logo" src="https://imtera.ru/upload/CPriority2/ce1/ws3c9b69n84ehfwxow92pz7llg5jlg6g.png" alt="Imtera" />
+        </a>
+
+        <nav class="nav">
+          <a href="#services">Возможности</a>
+          <a href="#benefits">Преимущества</a>
+          <a href="#prices">Стоимость</a>
+          <a href="#contact">Контакты</a>
+        </nav>
+
+        <div class="header-actions">
+          <a href="#prices" class="btn btn-secondary">Смотреть тарифы</a>
+          <button class="btn btn-primary js-open-messenger-modal" type="button">Оставить заявку</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-card">
+            <div class="badge">Таргетированная реклама ВКонтакте</div>
+            <h1 class="hero-title">Таргетированная реклама ВКонтакте <span>для роста заявок и продаж</span></h1>
+            <p class="hero-text">
+              Обеспечиваем настройку и полное управление таргетированной рекламой ВКонтакте: подбираем аудитории, запускаем объявления, анализируем результаты и оптимизируем кампании для эффективного использования рекламного бюджета.
+            </p>
+
+            <div class="hero-points">
+              <div class="hero-point">Настроим показы по аудиториям, интересам и географии</div>
+              <div class="hero-point">Подготовим объявления, баннеры и рекламные связки под вашу нишу</div>
+              <div class="hero-point">Настроим ретаргетинг для возврата посетителей и повторных касаний</div>
+              <div class="hero-point">Ведем кампании, контролируем бюджет, улучшаем показатели</div>
+            </div>
+
+            <div class="hero-actions">
+              <button class="btn btn-primary js-open-messenger-modal" type="button">Получить консультацию</button>
+              <a href="#services" class="btn btn-secondary">Что входит в рекламу</a>
+            </div>
+
+            <div class="hero-note">Подходит для услуг, интернет-магазинов, локального бизнеса и проектов, которым нужны заявки из ВКонтакте.</div>
+          </div>
+
+          
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="services">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Возможности</span>
+            <h2 class="section-title">Что входит в настройку и ведение рекламы ВКонтакте</h2>
+            <p class="section-text" style="margin-top: 14px; max-width: 760px;">
+              Настраиваем рекламные кампании, тестируем аудитории и креативы, контролируем бюджет и регулярно оптимизируем рекламу на основе статистики.
+            </p>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+          <article class="card">
+            <div class="card-icon">01</div>
+            <h3 class="card-title">Точный таргетинг</h3>
+            <p class="card-text">Показываем рекламу целевой аудитории по ключевым словам, интересам, демографии, географии и поведению пользователей.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">02</div>
+            <h3 class="card-title">Контроль бюджета</h3>
+            <p class="card-text">Гибко управляем расходами, настраиваем дневные лимиты и следим, чтобы бюджет направлялся на наиболее эффективные кампании.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">03</div>
+            <h3 class="card-title">Глубокая аналитика</h3>
+            <p class="card-text">Готовим отчёты по показателям рекламы: кликам, CTR, заявкам, стоимости обращения и эффективности разных аудиторий.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">04</div>
+            <h3 class="card-title">Все проекты ВК</h3>
+            <p class="card-text">Показываем объявления в ленте новостей, историях, клипах, сообществах и рекламной сети ВКонтакте.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">05</div>
+            <h3 class="card-title">Ретаргетинг</h3>
+            <p class="card-text">Возвращаем пользователей, которые уже были на сайте или взаимодействовали с рекламой, с помощью ретаргетинга и напоминаний.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">06</div>
+            <h3 class="card-title">Персональный менеджер</h3>
+            <p class="card-text">Выделенный специалист ведёт проект, отвечает на вопросы, контролирует запуск кампаний и оперативно вносит изменения.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="benefits">
+      <div class="container">
+        <div class="about-grid">
+          <div class="about-card">
+            <span class="section-kicker">Почему это выгодно</span>
+           
+            <ul class="about-list">
+              <li>Реклама показывается аудитории, которая с большей вероятностью заинтересуется вашим предложением</li>
+              <li>Бюджет распределяется между кампаниями с учётом статистики и эффективности</li>
+              <li>Тестирование объявлений и аудиторий помогает находить наиболее результативные связки</li>
+              <li>Регулярная аналитика помогает снижать лишние расходы и повышать отдачу от рекламы</li>
+            </ul>
+          </div>
+
+          <div class="about-card">
+            <span class="section-kicker">Подход</span>
+           
+            <ul class="about-list">
+              <li>Подбираем стратегию под нишу, аудиторию, регион и рекламный бюджет</li>
+              <li>Запускаем рекламу по интересам, ключевым запросам, конкурентам, базам клиентов и социальным характеристикам</li>
+              <li>Используем ретаргетинг по посетителям сайта, пикселю ВК, событиям и сегментам аналитики</li>
+              <li>Предоставляем понятную отчётность и рекомендации по дальнейшей оптимизации кампаний</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="prices">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Стоимость</span>
+            <h2 class="section-title">Стоимость и сроки выполнения работ</h2>
+          </div>
+          <p class="section-text">
+            Мы понимаем, что каждый бизнес уникален, поэтому предлагаем индивидуальные условия сотрудничества. Стоимость и сроки зависят от сложности задач и масштабов проекта.
+          </p>
+        </div>
+
+        <div class="prices-grid">
+          <div class="price-card">
+            <div class="price-name">Базовый</div>
+            <div class="price-value">30 000 ₽</div>
+            <div class="price-period">в месяц</div>
+            <ul class="price-list">
+              <li>Для старта и тестирования спроса</li>
+              <li>Количество объявлений: до 100</li>
+              <li>Количество кампаний: до 5</li>
+              <li>Аудит предыдущих рекламных кампаний</li>
+              <li>Реклама по интересам, ключевым запросам и конкурентам</li>
+              <li>Реклама по базе клиентов, CRM, ГЕО</li>
+              <li>Ретаргетинг по посетителям сайта, пикселю ВК и событиям</li>
+              <li>Дизайн продающих баннеров</li>
+              <li>Анализ рекламы конкурентов</li>
+            </ul>
+            <button class="btn btn-secondary js-open-messenger-modal" type="button">Выбрать тариф</button>
+          </div>
+
+          <div class="price-card featured">
+            <div class="price-badge">Популярный вариант</div>
+            <div class="price-name">Стандарт</div>
+            <div class="price-value">40 000 ₽</div>
+            <div class="price-period">в месяц</div>
+            <ul class="price-list">
+              <li>Для стабильного роста бизнеса</li>
+              <li>Количество объявлений: до 500</li>
+              <li>Количество кампаний: до 10</li>
+              <li>Аудит предыдущих рекламных кампаний</li>
+              <li>Реклама по интересам, ключевым запросам и конкурентам</li>
+              <li>Реклама по базе клиентов, CRM, ГЕО</li>
+              <li>Ретаргетинг по посетителям сайта, пикселю ВК и событиям</li>
+              <li>Дизайн продающих баннеров</li>
+              <li>Реклама в историях и клипах ВКонтакте</li>
+              <li>Редизайн баннеров и видео под ленту и истории</li>
+              <li>A/B тест объявлений для выявления наиболее эффективных</li>
+            </ul>
+            <button class="btn btn-primary js-open-messenger-modal" type="button">Выбрать тариф</button>
+          </div>
+
+          <div class="price-card">
+            <div class="price-name">Бизнес</div>
+            <div class="price-value">50 000 ₽</div>
+            <div class="price-period">в месяц</div>
+            <ul class="price-list">
+              <li>Для максимального охвата и результата</li>
+              <li>Количество объявлений: индивидуально</li>
+              <li>Количество кампаний: индивидуально</li>
+              <li>Аудит предыдущих рекламных кампаний</li>
+              <li>Реклама по интересам, ключевым запросам и конкурентам</li>
+              <li>Реклама по базе клиентов, CRM, ГЕО</li>
+              <li>Ретаргетинг по посетителям сайта, пикселю ВК и событиям</li>
+              <li>Дизайн продающих баннеров</li>
+              <li>Реклама в историях и клипах ВКонтакте</li>
+              <li>Редизайн баннеров и видео под ленту и истории</li>
+              <li>A/B тест объявлений</li>
+              <li>Подключение и настройка динамического коллтрекинга</li>
+              <li>Настройка сквозной аналитики и отчётности до продаж</li>
+            </ul>
+            <button class="btn btn-secondary js-open-messenger-modal" type="button">Получить предложение</button>
+          </div>
+        </div>
+
+        <div class="price-footnote">Рекламный бюджет оплачивается отдельно: Базовый — от 40 000 ₽, Стандарт — от 45 000 ₽, Бизнес — от 55 000 ₽. Финальные условия согласовываются после оценки проекта.</div>
+
+        <div class="cta" id="contact">
+          <div>
+            <h2 class="cta-title">Нужна реклама ВКонтакте без лишнего слива бюджета?</h2>
+            <p class="cta-text">
+              Расскажите о вашем бизнесе, нише и задачах. Подскажем, какой формат запуска подойдёт, какие аудитории стоит протестировать и с какого бюджета лучше начать.
+            </p>
+          </div>
+          <button class="btn btn-primary js-open-messenger-modal" type="button">Связаться с нами</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-box">
+        <div>© Imtera — таргетированная реклама ВКонтакте</div>
+        <div>Настройка • Ведение • Аналитика • Оптимизация</div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="messenger-modal" id="messengerModal" aria-hidden="true">
+    <div class="messenger-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="messengerModalTitle">
+      <button class="messenger-modal-close" type="button" aria-label="Закрыть окно">×</button>
+      <div class="messenger-modal-kicker">Обратная связь</div>
+      <h2 class="messenger-modal-title" id="messengerModalTitle">Оставить заявку</h2>
+      <p class="messenger-modal-text">Выберите мессенджер для перехода или оставьте номер телефона.</p>
+
+      <div class="messenger-options">
+        <a class="messenger-option js-metrika-goal" data-goal="click_telegram_landing_vk" href="https://t.me/dailygrow_bot" target="_blank" rel="noopener noreferrer">
+          <img class="messenger-option-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Telegram_2019_Logo.svg/1280px-Telegram_2019_Logo.svg.png" alt="Telegram" />
+          <span>
+            <span class="messenger-option-title">Telegram</span>
+            <span class="messenger-option-text">Написать в Telegram</span>
+          </span>
+        </a>
+
+        <a class="messenger-option js-metrika-goal" data-goal="click_max_landing_vk" href="https://max.ru/id4345489100_bot" target="_blank" rel="noopener noreferrer">
+          <img class="messenger-option-logo" src="https://upload.wikimedia.org/wikipedia/commons/7/75/Max_logo_2025.png" alt="MAX" />
+          <span>
+            <span class="messenger-option-title">MAX</span>
+            <span class="messenger-option-text">Перейти в MAX</span>
+          </span>
+        </a>
+      </div>
+
+      <form class="messenger-form" id="leadForm" action="/ajax/imtera_lead.php" method="post" novalidate>
+        <div class="messenger-form-grid">
+          <label class="messenger-field">
+            <span class="messenger-field-label">Имя</span>
+            <input class="messenger-input" type="text" name="name" placeholder="Как к вам обращаться" />
+          </label>
+
+          <label class="messenger-field">
+            <span class="messenger-field-label">Телефон</span>
+            <input class="messenger-input" type="tel" name="phone" placeholder="+7 (999) 999-99-99" inputmode="tel" required />
+          </label>
+        </div>
+
+        <div class="messenger-form-actions">
+
+          <button class="btn btn-primary" type="submit">Отправить заявку</button>
+        </div>
+
+        <div class="messenger-form-status" id="leadFormStatus" aria-live="polite"></div>
+      </form>
+    </div>
+  </div></div>
+
+  <script>
+    (function () {
+      const modal = document.getElementById('messengerModal');
+      if (!modal) return;
+
+      const openButtons = document.querySelectorAll('.js-open-messenger-modal');
+      const closeButton = modal.querySelector('.messenger-modal-close');
+      const dialog = modal.querySelector('.messenger-modal-dialog');
+      const leadForm = document.getElementById('leadForm');
+      const leadFormStatus = document.getElementById('leadFormStatus');
+      const metrikaCounterId = 23455888;
+
+      const sendMetrikaGoal = function (goalName) {
+        if (window.ym && goalName) {
+          ym(metrikaCounterId, 'reachGoal', goalName);
+        }
+      };
+
+      const openModal = function () {
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      };
+
+      const closeModal = function () {
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      };
+
+      const setFormStatus = function (message, type) {
+        if (!leadFormStatus) return;
+        leadFormStatus.textContent = message || '';
+        leadFormStatus.classList.remove('is-success', 'is-error');
+        if (type) {
+          leadFormStatus.classList.add(type === 'success' ? 'is-success' : 'is-error');
+        }
+      };
+
+      openButtons.forEach(function (button) {
+        button.addEventListener('click', openModal);
+      });
+
+      document.querySelectorAll('.js-metrika-goal').forEach(function (link) {
+        link.addEventListener('click', function () {
+          sendMetrikaGoal(link.dataset.goal);
+        });
+      });
+
+      closeButton.addEventListener('click', closeModal);
+
+      modal.addEventListener('click', function (event) {
+        if (!dialog.contains(event.target)) {
+          closeModal();
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && modal.classList.contains('active')) {
+          closeModal();
+        }
+      });
+
+      if (leadForm) {
+        leadForm.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          setFormStatus('');
+
+          const submitButton = leadForm.querySelector('button[type="submit"]');
+          const formData = new FormData(leadForm);
+          const phone = String(formData.get('phone') || '').trim();
+
+          if (!phone) {
+            setFormStatus('Укажите телефон.', 'error');
+            return;
+          }
+
+          if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = 'Отправка...';
+          }
+
+          try {
+            const response = await fetch(leadForm.action, {
+              method: 'POST',
+              body: formData,
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+              }
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+              throw new Error(result.message || 'Не удалось отправить заявку.');
+            }
+
+            sendMetrikaGoal('form_submit_landing_vk');
+            setFormStatus('Заявка отправлена. Мы свяжемся с вами в ближайшее время.', 'success');
+            leadForm.reset();
+          } catch (error) {
+            setFormStatus(error.message || 'Произошла ошибка при отправке заявки.', 'error');
+          } finally {
+            if (submitButton) {
+              submitButton.disabled = false;
+              submitButton.textContent = 'Отправить заявку';
+            }
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
