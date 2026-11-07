@@ -252,10 +252,34 @@ function lead_create_from_url($url, $cfg, $meta) {
         if ((int) $st->fetchColumn() >= 20) return array('ok' => false, 'error' => 'rate_limited');
     }
 
-    // Анти-дубль: этот домен уже заводили за последние 24 часа
+    // Анти-дубль с защитой от гонки: обработку одного домена сериализуем именованным локом MySQL.
+    // Без него два почти одновременных запроса по одному домену оба проходят проверку «за 24ч»
+    // ДО того, как любой успеет записать строку, и оба создают лид в Б24 (так задвоился we-free.ru).
+    $lockName = 'lead_' . substr(md5($domain), 0, 24);
+    $lk = db()->prepare("SELECT GET_LOCK(?, 5)");
+    $lk->execute(array($lockName));
+    $gotLock = (string) $lk->fetchColumn();
+    // Лок не взяли (другой запрос по этому домену уже в работе либо ошибка) — считаем дублем, не шлём.
+    if ($gotLock !== '1') return array('ok' => true, 'dedup' => true);
+
+    // Снять лок при любом выходе из-под него.
+    $release = function () use ($lockName) {
+        try { $r = db()->prepare("SELECT RELEASE_LOCK(?)"); $r->execute(array($lockName)); } catch (Exception $e) {}
+    };
+
+    // Проверка «этот домен уже заводили за последние 24 часа» — под локом.
+    // Учитываются и строки-брони (b24_id NULL), поэтому повторный аудит в окне не продублируется.
     $st = db()->prepare("SELECT id FROM leads_log WHERE domain = ? AND created_at > (NOW() - INTERVAL 24 HOUR) LIMIT 1");
     $st->execute(array($domain));
-    if ($st->fetchColumn()) return array('ok' => true, 'dedup' => true);
+    if ($st->fetchColumn()) { $release(); return array('ok' => true, 'dedup' => true); }
+
+    // Бронируем слот СРАЗУ (до медленных обхода сайта и запроса в Б24) — это и закрывает окно гонки.
+    $st = db()->prepare("INSERT INTO leads_log (domain, ip, b24_id, phones, emails, created_at) VALUES (?,?,NULL,NULL,NULL,NOW())");
+    $st->execute(array($domain, $ip ?: null));
+    $rowId = (int) db()->lastInsertId();
+
+    // Слот занят — лок можно отпустить, параллельные запросы увидят бронь и отсеются как дубль.
+    $release();
 
     // Город по IP посетителя (вместо самого IP)
     if ($ip && empty($meta['city'])) $meta['city'] = lead_geo_city($ip);
@@ -263,22 +287,20 @@ function lead_create_from_url($url, $cfg, $meta) {
     $contacts = lead_scrape_contacts($url);
 
     // Лид создаём только для "живого" сайта (ответил и отдал HTML).
-    // Мёртвый/несуществующий домен в Б24 не шлём, но в лог пишем (анти-дубль, разбор).
+    // Мёртвый/несуществующий домен в Б24 не шлём; строка-бронь остаётся как лог (анти-дубль, разбор).
     if (empty($contacts['live'])) {
-        $st = db()->prepare("INSERT INTO leads_log (domain, ip, b24_id, phones, emails, created_at) VALUES (?,?,NULL,NULL,NULL,NOW())");
-        $st->execute(array($domain, $ip ?: null));
         return array('ok' => false, 'error' => 'site_not_live');
     }
 
     $res = lead_push_b24($cfg, $domain, $contacts, $meta);
 
-    $st = db()->prepare("INSERT INTO leads_log (domain, ip, b24_id, phones, emails, created_at) VALUES (?,?,?,?,?,NOW())");
+    // Дописываем бронь результатом (один ряд на попытку, без второй вставки).
+    $st = db()->prepare("UPDATE leads_log SET b24_id = ?, phones = ?, emails = ? WHERE id = ?");
     $st->execute(array(
-        $domain,
-        $ip ?: null,
         !empty($res['ok']) && isset($res['id']) ? $res['id'] : null,
         $contacts['phones'] ? implode(',', $contacts['phones']) : null,
         $contacts['emails'] ? implode(',', $contacts['emails']) : null,
+        $rowId,
     ));
 
     return array('ok' => !empty($res['ok']), 'id' => isset($res['id']) ? $res['id'] : null,

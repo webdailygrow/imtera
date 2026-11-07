@@ -424,7 +424,7 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
 <header class="top"><div class="wrap row">
   <a class="brand" href="/"><img src="/assets/logo-imtera.webp?v=2" alt="Imtera" class="brand-logo" width="120" height="40"></a>
   <nav class="nav">
-    <a href="/app/" class="btn btn-outline">Обсудить <span class="arr">↗</span></a>
+    <a href="https://t.me/imtera_bot" target="_blank" rel="noopener" class="btn btn-outline">Обсудить <span class="arr">↗</span></a>
   </nav>
 </div></header>
 
@@ -553,7 +553,7 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
     <div class="cta-band">
       <h2>Нужна помощь с SEO и GEO?</h2>
       <p>Команда ИМТЕРА проведёт полный аудит, устранит найденные ошибки и возьмёт продвижение под Яндекс, Google и AI-поиск под ключ.</p>
-      <a class="btn" href="<?= htmlspecialchars($cfg['B24_LEAD_WEBHOOK'] ? 'https://max.ru/id4345489100_1_bot' : '/app/') ?>" target="_blank" rel="noopener">Обсудить проект ↗</a>
+      <a class="btn" href="https://t.me/imtera_bot" target="_blank" rel="noopener">Обсудить проект ↗</a>
     </div>
   </section>
 </main>
@@ -724,7 +724,7 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
          '<span class="pg-i">'+((p.errCount||0)+(p.warnCount||0))+' проблем</span></div>';
     });
     h+='</div>';
-    h+='<div class="notice ok mini-cta">Команда ИМТЕРА устранит найденные ошибки на всех страницах и возьмёт продвижение сайта под ключ. <a class="btn btn-primary mini" href="/app/" style="margin-left:6px">Обсудить</a></div>';
+    h+='<div class="notice ok mini-cta">Команда ИМТЕРА устранит найденные ошибки на всех страницах и возьмёт продвижение сайта под ключ. <a class="btn btn-primary mini" href="'+CONTACT.tg+'" target="_blank" rel="noopener" style="margin-left:6px">Обсудить</a></div>';
     h+='</div>';
     out.innerHTML=h;
     out.scrollIntoView({behavior:'smooth',block:'start'});
