@@ -97,6 +97,8 @@ $captchaClient = isset($cfg['SMARTCAPTCHA_CLIENT']) ? $cfg['SMARTCAPTCHA_CLIENT'
   box-shadow:0 24px 60px -34px #000;gap:12px}
 .scan-wrap .field{background:var(--surface-2)}
 .scan-wrap .btn{padding-inline:26px}
+/* Кнопка «Сканировать» неактивна, пока строка пустая */
+#go:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.25)}
 .hint{text-align:center}
 
 /* Чипы выгод */
@@ -574,6 +576,10 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
       geo=document.getElementById('geo'),
       tabs=document.querySelectorAll('.scan-tab'), mode='page';
   window.SA.bindUrlField(input);
+  // Кнопка «Сканировать» неактивна, пока поле пустое (цель и лид тогда не сработают)
+  function syncGoDisabled(){ go.disabled = (input.value.trim()===''); }
+  input.addEventListener('input', syncGoDisabled);
+  syncGoDisabled();
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
   // ДЕМО-режим: мгновенные данные imtera.ru без реальных проверок.
@@ -1119,13 +1125,14 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
   // Основной прогон. silent=true при открытии по ссылке из лида (менеджер смотрит
   // отчёт): не шлём лид и не дёргаем капчу.
   function runCheck(silent){
+    var url=window.SA.normUrl(input.value);
+    // Пустая/невалидная строка — ничего не делаем: ни цели, ни лида, ни прогона.
+    if(!url){ if(!silent && input){ input.focus(); } return; }
+
     if(!silent){ ymGoal('check_submit'); sendLead(input.value); }
 
     // ДЕМО: мгновенно показываем захардкоженные данные imtera.ru
     if(DEMO){ if(mode==='site'){ demoSite(); } else { demoAudit(); } return; }
-
-    var url=window.SA.normUrl(input.value);
-    if(!url) return;
 
     // Весь сайт - обход по sitemap.xml
     if(mode==='site'){ scanSite(url); return; }
@@ -1174,6 +1181,8 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
 
   form.addEventListener('submit', function(e){
     e.preventDefault();
+    // Пустая строка — не запускаем ни капчу, ни прогон, ни цель/лид.
+    if(input.value.trim()===''){ input.focus(); return; }
     capPendingSilent=false; // обычная проверка с лендинга: с лидом
     if(CAPTCHA_CLIENT){ capRunWhenReady(16); return; } // ~4 сек ожидания виджета
     runCheck(false); // капча выключена - работаем без неё
