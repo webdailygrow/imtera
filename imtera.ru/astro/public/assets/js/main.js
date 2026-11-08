@@ -560,3 +560,96 @@ window.phoneMask        = phoneMask;
 window.phoneKeyDown     = phoneKeyDown;
 window.imToggleFaq      = imToggleFaq;
 window.imShowTab        = imShowTab;
+
+// ══════════════════════════════════════════════════════════════════════════
+// HERO: печатающееся слово в заголовке (как в чате ChatGPT)
+// ══════════════════════════════════════════════════════════════════════════
+(function () {
+  var el = document.getElementById('type-word');
+  if (!el) return;
+  var words = ['результат', 'прибыль', 'продажи', 'заявки', 'рост'];
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { el.textContent = words[0]; return; }
+  var wi = 0, ci = 0, del = false;
+  function tick() {
+    var w = words[wi];
+    el.textContent = w.slice(0, ci);
+    if (!del) {
+      ci++;
+      if (ci > w.length) { del = true; return setTimeout(tick, 1500); }
+    } else {
+      ci--;
+      if (ci < 0) { del = false; wi = (wi + 1) % words.length; ci = 0; }
+    }
+    setTimeout(tick, del ? 55 : 95);
+  }
+  tick();
+})();
+
+// ══════════════════════════════════════════════════════════════════════════
+// HERO: демо «старый сайт → AI пишет код → новый сайт + заявки»
+// ══════════════════════════════════════════════════════════════════════════
+(function () {
+  var ph = document.getElementById('hero-demo');
+  if (!ph) return;
+  var code = document.getElementById('code-body');
+  var toast = document.getElementById('demo-toast');
+  var countEl = document.getElementById('leads-count');
+  var reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var codeLines = [
+    'const site = rebuild({',
+    "  stack: 'Astro + AI',",
+    "  speed: '0.6s',",
+    '  seo: true,',
+    '  leads: x3',
+    '});'
+  ];
+  var timers = [];
+  function after(ms, fn) { timers.push(setTimeout(fn, ms)); }
+
+  function typeCode(lines) {
+    code.textContent = '';
+    var li = 0, ci = 0;
+    (function t() {
+      if (li >= lines.length) return;
+      var ln = lines[li];
+      code.textContent += ln.charAt(ci); ci++;
+      if (ci > ln.length) { code.textContent += '\n'; li++; ci = 0; timers.push(setTimeout(t, 110)); }
+      else timers.push(setTimeout(t, 20 + Math.random() * 32));
+    })();
+  }
+  function countTo(n, ms) {
+    var start = performance.now();
+    (function f(now) {
+      var p = Math.min(1, (now - start) / ms);
+      countEl.textContent = Math.round(n * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(f);
+    })(start);
+  }
+  function reset() {
+    timers.forEach(clearTimeout); timers = [];
+    ph.className = 'phone';
+    code.textContent = '';
+    toast.classList.remove('show');
+    countEl.textContent = '0';
+  }
+  function run() {
+    reset();
+    after(1400, function () { ph.classList.add('state-ai'); });                 // нейросети подключаются
+    after(2100, function () { ph.classList.add('state-code'); typeCode(codeLines); }); // AI пишет код
+    after(5000, function () { ph.classList.remove('state-code'); });            // код исчезает
+    after(5400, function () { ph.classList.add('state-new'); });                // новый сайт появляется
+    after(5900, function () { countTo(48, 1200); });                            // заявки растут
+    after(6300, function () { toast.classList.add('show'); });                  // тост
+    after(9900, run);                                                           // цикл
+  }
+
+  if (reduce) { ph.classList.add('state-ai', 'state-new'); countEl.textContent = '48'; return; }
+
+  var started = false;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting && !started) { started = true; run(); io.disconnect(); }
+    });
+  }, { threshold: 0.3 });
+  io.observe(ph);
+})();

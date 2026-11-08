@@ -79,10 +79,10 @@ a{color:inherit}
   font-family:var(--font);font-weight:700;font-size:15px;
   border-radius:12px;padding:14px 28px;border:0;cursor:pointer;
   text-decoration:none;white-space:nowrap;transition:transform .2s,box-shadow .25s,filter .15s;
-  background:linear-gradient(135deg,#3b74ff 0%,#6d5cff 52%,#8b5cf6 100%);color:#fff;
-  box-shadow:0 8px 24px -8px rgba(99,102,241,.55);
+  background:var(--brand);color:#fff;
+  box-shadow:0 8px 22px -10px rgba(59,116,255,.6);
 }
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 40px -10px rgba(99,102,241,.65);filter:brightness(1.05)}
+.btn-primary:hover{background:var(--brand-ink);transform:translateY(-2px);box-shadow:0 16px 34px -12px rgba(59,116,255,.6)}
 
 .btn-outline,.btn-ghost{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;

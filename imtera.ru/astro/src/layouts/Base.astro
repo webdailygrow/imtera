@@ -13,7 +13,8 @@ interface Props {
 const { title, description = '', canonical = '/' } = Astro.props;
 const canUrl = 'https://imtera.ru' + canonical;
 // Версия для сброса кэша статики (в .htaccess css/js кэшируются 30 дней).
-const VER = import.meta.env.PUBLIC_VER || new Date().toISOString().slice(0, 10).replace(/-/g, '');
+// До минут — чтобы каждая сборка давала новый ?v= и браузер не держал старый CSS/JS.
+const VER = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
 ---
 <!doctype html>
 <html lang="ru">

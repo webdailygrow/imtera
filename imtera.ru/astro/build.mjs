@@ -3,7 +3,7 @@
 //
 // Запуск:  node build.mjs   (или npm run build:safe)
 import { execSync } from 'node:child_process';
-import { cpSync, rmSync, mkdirSync, existsSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -24,7 +24,13 @@ console.log('→ Сборка Astro...');
 execSync('npx astro build', { cwd: WORK, stdio: 'inherit' });
 
 console.log('→ Возвращаю dist в проект...');
-rmSync(join(HERE, 'dist'), { recursive: true, force: true });
-cpSync(join(WORK, 'dist'), join(HERE, 'dist'), { recursive: true });
+// Чистим СОДЕРЖИМОЕ dist, а не саму папку: на Windows rm папки падает с EPERM,
+// если её держит открытой другой процесс (напр. shell с cwd внутри dist).
+const outDir = join(HERE, 'dist');
+mkdirSync(outDir, { recursive: true });
+for (const name of readdirSync(outDir)) {
+  rmSync(join(outDir, name), { recursive: true, force: true, maxRetries: 10, retryDelay: 150 });
+}
+cpSync(join(WORK, 'dist'), outDir, { recursive: true });
 
 console.log('✓ Готово. Результат в astro/dist/ — заливай на Hostland.');

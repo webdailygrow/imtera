@@ -1,10 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-const title = 'AI Маркетолог под ключ: сайты, SEO, Директ, Авито, ВК — Imtera';
-const description = 'Маркетинг в одном окне: разработка и поддержка сайтов, SEO, Яндекс Директ, Авито, таргет ВК. Работаем в связке ИИ и сертифицированный специалист. Бесплатный аудит.';
+const title = 'AI Разработка, поддержка и продвижение сайтов — Imtera';
+const description = 'AI-разработка, поддержка и продвижение сайтов с фокусом на результат. ИИ ускоряет разработку и контент, сертифицированные специалисты отвечают за качество и результат.';
 ---
 <Base title={title} description={description} canonical="/">
-  <!-- ══════════════════════════ HERO ══════════════════════════ -->
   <section class="hero">
     <div class="hero-dots"></div>
     <div class="hero-inner">
@@ -13,48 +12,31 @@ const description = 'Маркетинг в одном окне: разработ
           <span class="hero-badge-dot"></span>
           Разработка / поддержка / развитие
         </div>
-        <h1>Разработка и поддержка<br />сайтов, которые <em>приносят заявки</em></h1>
-        <p class="hero-sub">Создаём, поддерживаем и развиваем сайты. ИИ-инструменты ускоряют работу в разы, а сертифицированные специалисты контролируют качество и отвечают за результат.</p>
+        <h1>AI Разработка, поддержка<br />и продвижение сайтов<br /><span class="h-grad">с фокусом на <span id="hero-word">результат</span></span></h1>
+        <p class="hero-sub">AI ускоряет разработку и контент, а сертифицированные специалисты отвечают за качество и результат.</p>
         <div class="hero-actions">
           <button class="btn-primary" id="hero-cta-btn" type="button">Обсудить проект →</button>
           <a class="btn-outline" href="/seo-audit/">Бесплатный AI-аудит сайта</a>
         </div>
-        <div class="hero-stats">
-          <div class="h-stat"><span class="h-stat-n">8 лет</span><span class="h-stat-l">на рынке</span></div>
-          <div class="h-stat"><span class="h-stat-n">5 услуг</span><span class="h-stat-l">в одном окне</span></div>
-          <div class="h-stat"><span class="h-stat-n">ИИ + человек</span><span class="h-stat-l">скорость<br />и контроль</span></div>
-        </div>
       </div>
 
-      <!-- Продуктовый мокап: сводка по проекту -->
-      <div class="mockup" aria-hidden="true">
-        <div class="mockup-bar">
-          <span class="mockup-dot r"></span><span class="mockup-dot y"></span><span class="mockup-dot g"></span>
-          <span class="mockup-url">app.imtera.ru/report</span>
-        </div>
-        <div class="mockup-body">
-          <div class="mk-head">
-            <span class="mk-title">Сводка по проекту</span>
-            <span class="mk-chip">за 30 дней</span>
+      <!-- Было / Стало: пересборка сайта (пока без анимации) -->
+      <div class="hero-visual" aria-hidden="true">
+        <div class="ba-card">
+          <div class="ba-head">
+            <span class="ba-label">От хаоса к структуре</span>
+            <span class="ba-badge"><span class="ba-dot"></span>Система пересобрана</span>
           </div>
-          <div class="mk-tiles">
-            <div class="mk-tile"><div class="l">Заявки</div><div class="v">142</div><div class="d up">↑ 23%</div></div>
-            <div class="mk-tile"><div class="l">Трафик</div><div class="v">8 430</div><div class="d up">↑ 15%</div></div>
-            <div class="mk-tile"><div class="l">ТОП-10 Яндекс</div><div class="v">37</div><div class="d up">↑ 9 запр.</div></div>
-            <div class="mk-tile"><div class="l">Стоимость лида</div><div class="v">640 ₽</div><div class="d up">↓ 12%</div></div>
-          </div>
-          <div class="mk-chart">
-            <h5>Заявки по неделям</h5>
-            <svg viewBox="0 0 320 84" preserveAspectRatio="none">
-              <polyline fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                points="4,64 56,52 108,56 160,38 212,30 264,20 316,10"/>
-              <circle cx="316" cy="10" r="3.5" fill="var(--brand)"/>
-            </svg>
-          </div>
-          <div class="mk-rows">
-            <div class="mk-row"><span class="mk-chan"><span class="mk-ic">Я</span>Яндекс Директ</span><span><span class="mk-num">61</span> лид <span class="mk-badge">работает</span></span></div>
-            <div class="mk-row"><span class="mk-chan"><span class="mk-ic">S</span>SEO-продвижение</span><span><span class="mk-num">48</span> лид <span class="mk-badge">растёт</span></span></div>
-            <div class="mk-row"><span class="mk-chan"><span class="mk-ic">А</span>Авито</span><span><span class="mk-num">33</span> лид <span class="mk-badge">работает</span></span></div>
+          <div class="ba-grid">
+            <div class="ba-hrow"><span class="ba-h">Было</span><span></span><span class="ba-h ba-h-now">Стало</span></div>
+            <div class="ba-line" style="--i:0"><span class="ba-was">Старый дизайн</span><span class="ba-arr">→</span><span class="ba-now">Новая структура</span></div>
+            <div class="ba-line" style="--i:1"><span class="ba-was">Хаотичные разделы</span><span class="ba-arr">→</span><span class="ba-now">Смыслы и ценности</span></div>
+            <div class="ba-line" style="--i:2"><span class="ba-was">Постоянные правки</span><span class="ba-arr">→</span><span class="ba-now">SEO-основа</span></div>
+            <div class="ba-line" style="--i:3"><span class="ba-was">Низкая скорость</span><span class="ba-arr">→</span><span class="ba-now">Скорость и 1С</span></div>
+            <div class="ba-line" style="--i:4"><span class="ba-was">Постоянные дубли</span><span class="ba-arr">→</span><span class="ba-now">Аналитика и CRM</span></div>
+            <div class="ba-line" style="--i:5"><span class="ba-was">Боты и спам</span><span class="ba-arr">→</span><span class="ba-now">Поддержка и бекап</span></div>
+            <div class="ba-line" style="--i:6"><span class="ba-was">Нет SEO трафика</span><span class="ba-arr">→</span><span class="ba-now">Перенос данных</span></div>
+            <div class="ba-line" style="--i:7"><span class="ba-was">Мало заявок</span><span class="ba-arr">→</span><span class="ba-now">Запуск без потерь</span></div>
           </div>
         </div>
       </div>
