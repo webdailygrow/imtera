@@ -89,6 +89,35 @@ def main():
         shutil.copytree(ASSETS, os.path.join(DIST, "assets"))
         print("  скопированы assets/")
 
+    # копируем системные файлы корня (robots.txt, .htaccess, favicon.ico и т.п.)
+    STATIC = os.path.join(ROOT, "static")
+    if os.path.isdir(STATIC):
+        for name in os.listdir(STATIC):
+            shutil.copy2(os.path.join(STATIC, name), os.path.join(DIST, name))
+        print("  скопированы static/ -> корень")
+
+    # генерируем sitemap.xml из manifest (+ внешние разделы вроде ported /seo-audit/)
+    base = man.get("base_url", "https://imtera.ru").rstrip("/")
+    today = __import__("datetime").date.today().isoformat()
+    urls = [p.get("canonical", "/") for p in man["pages"]]
+    for extra in man.get("extra_sitemap", []):
+        if extra not in urls:
+            urls.append(extra)
+    body = "".join(
+        f"  <url><loc>{base}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls
+    )
+    sitemap = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemap.org/schemas/sitemap/0.9">\n'.replace(
+            "sitemap.org", "sitemaps.org"
+        )
+        + body
+        + "</urlset>\n"
+    )
+    with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(sitemap)
+    print(f"  сгенерирован sitemap.xml ({len(urls)} URL)")
+
     print(f"Готово. Открой dist/index.html. Страниц: {len(man['pages'])}.")
 
 
