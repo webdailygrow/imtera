@@ -472,12 +472,7 @@ window.addEventListener('load', function() {
   bind('im-submit-btn', 'click', submitForm);
   bind('im-phone', 'input', function() { phoneMask(this); });
   bind('im-phone', 'keydown', function(e) { phoneKeyDown(e); });
-  bind('im-modal', 'click', function(e) {
-    if (e.target === this) closeFormModal();
-  });
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') closeFormModal();
-  });
+  // Модалку закрываем только по крестику (клик по фону и Escape не закрывают).
 
   // ── HERO FORM ──
   bind('hf-phone', 'input', function() { phoneMask(this); });
