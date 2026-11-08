@@ -562,27 +562,13 @@ window.imToggleFaq      = imToggleFaq;
 window.imShowTab        = imShowTab;
 
 // ══════════════════════════════════════════════════════════════════════════
-// HERO: печатающееся слово в заголовке (как в чате ChatGPT)
+// HERO: слово в заголовке — случайное при каждом обновлении страницы
 // ══════════════════════════════════════════════════════════════════════════
 (function () {
-  var el = document.getElementById('type-word');
+  var el = document.getElementById('hero-word');
   if (!el) return;
-  var words = ['результат', 'прибыль', 'продажи', 'заявки', 'рост'];
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { el.textContent = words[0]; return; }
-  var wi = 0, ci = 0, del = false;
-  function tick() {
-    var w = words[wi];
-    el.textContent = w.slice(0, ci);
-    if (!del) {
-      ci++;
-      if (ci > w.length) { del = true; return setTimeout(tick, 1500); }
-    } else {
-      ci--;
-      if (ci < 0) { del = false; wi = (wi + 1) % words.length; ci = 0; }
-    }
-    setTimeout(tick, del ? 55 : 95);
-  }
-  tick();
+  var words = ['результат', 'прибыль', 'продажи', 'заявки', 'рост', 'трафик'];
+  el.textContent = words[Math.floor(Math.random() * words.length)];
 })();
 
 // ══════════════════════════════════════════════════════════════════════════
