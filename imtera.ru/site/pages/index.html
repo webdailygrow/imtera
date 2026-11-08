@@ -26,9 +26,9 @@
         <input class="form-input" type="text" id="hf-name" placeholder="Ваше имя">
         <input class="form-input" type="tel" id="hf-phone" placeholder="+7 (___) ___-__-__" maxlength="18">
         <input class="form-input" type="url" id="hf-site" placeholder="Адрес сайта (необязательно)">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px">
-          <input type="checkbox" id="hf-agree" style="width:16px;height:16px;accent-color:#2563EB;flex-shrink:0;margin:0">
-          <span style="font-size:12px;color:#64748b;line-height:1.5">Согласен с <a href="{{BASE}}privacy_policy.pdf" target="_blank" style="color:#2563EB;text-decoration:underline;text-underline-offset:2px">политикой конфиденциальности</a></span>
+        <label class="form-check">
+          <input type="checkbox" id="hf-agree">
+          <span>Согласен с <a href="{{BASE}}politika/" target="_blank">политикой конфиденциальности</a></span>
         </label>
         <button class="form-submit" id="hf-submit" type="button">Получить аудит →</button>
       </div>

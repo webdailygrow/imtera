@@ -533,8 +533,28 @@ window.addEventListener('load', function() {
 });
 
 // ══════════════════════════════════════════════════════════════════════════
+// ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ (тёмная по умолчанию, выбор хранится в localStorage)
+// ══════════════════════════════════════════════════════════════════════════
+function imSetTheme(theme) {
+  var root = document.documentElement;
+  if (theme === 'light') root.setAttribute('data-theme', 'light');
+  else root.removeAttribute('data-theme'); // отсутствие атрибута = тёмная
+  try { localStorage.setItem('imtera-theme', theme); } catch (e) {}
+}
+function imToggleTheme() {
+  var isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  imSetTheme(isLight ? 'dark' : 'light');
+}
+document.addEventListener('click', function(e) {
+  var t = e.target.closest ? e.target.closest('#theme-toggle') : null;
+  if (t) imToggleTheme();
+});
+
+// ══════════════════════════════════════════════════════════════════════════
 // Global exports
 // ══════════════════════════════════════════════════════════════════════════
+window.imSetTheme       = imSetTheme;
+window.imToggleTheme    = imToggleTheme;
 window.openFormModal    = openFormModal;
 window.closeFormModal   = closeFormModal;
 window.submitForm       = submitForm;
