@@ -20,5 +20,5 @@
     }
   ],
   "extra_sitemap": ["/seo-audit/"],
-  "_comment": "Добавить страницу = создать site/pages/<page> + одна запись здесь (out задаёт путь и папку, напр. uslugi/seo.html). Лендинг /seo-audit/ собирается отдельно (портирован с seo-audit-ai.ru), поэтому не в pages, а в extra_sitemap. Архитектура разделов — в docs/ARCHITECTURE.md."
+  "_comment": "Добавить страницу = создать site/pages/<page> + одна запись здесь (out задаёт путь и папку, напр. uslugi/seo.html). Лендинг /seo-audit/ собирается отдельно (портирован с seo-audit-ai.ru), поэтому не в pages, а в extra_sitemap. Архитектура разделов — в guideline/ARCHITECTURE.md."
 }

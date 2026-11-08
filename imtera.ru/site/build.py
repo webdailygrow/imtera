@@ -11,7 +11,11 @@
 #             ссылки на assets работали и локально по file://, и на проде.
 #
 # Запуск:  cd site && python build.py
-import os, json, shutil
+import os, json, shutil, time
+
+# Версия сборки для сброса кэша CSS/JS (в .htaccess кэш статики 30 дней).
+# Подставляется в {{VER}} -> ссылки вида main.css?v=VER. Меняется каждую сборку.
+VER = time.strftime("%Y%m%d%H%M")
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PARTIALS = os.path.join(ROOT, "partials")
@@ -46,7 +50,7 @@ def build_page(p, partials):
         + partials["footer"]
         + "\n"
         + partials["modal"]
-        + '\n<script src="{{BASE}}assets/js/main.js"></script>\n'
+        + '\n<script src="{{BASE}}assets/js/main.js?v={{VER}}"></script>\n'
         + "</body>\n</html>\n"
     )
 
@@ -55,6 +59,7 @@ def build_page(p, partials):
         "{{DESCRIPTION}}": p.get("description", ""),
         "{{CANONICAL}}": p.get("canonical", "/").lstrip("/"),
         "{{BASE}}": base,
+        "{{VER}}": VER,
     }
     for k, v in repl.items():
         doc = doc.replace(k, v)
@@ -75,10 +80,18 @@ def main():
         "modal": read(os.path.join(PARTIALS, "modal.html")),
     }
 
-    # чистая пересборка dist/
-    if os.path.isdir(DIST):
-        shutil.rmtree(DIST)
+    # чистая пересборка dist/: чистим СОДЕРЖИМОЕ, саму папку не трогаем
+    # (на Windows rmdir корня падает, если его держат как текущий каталог).
     os.makedirs(DIST, exist_ok=True)
+    for name in os.listdir(DIST):
+        path = os.path.join(DIST, name)
+        if os.path.isdir(path):
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
 
     print("Сборка imtera.ru:")
     for p in man["pages"]:

@@ -10,7 +10,7 @@ nav{position:sticky;top:0;z-index:100;background:color-mix(in srgb,var(--bg) 72%
 nav.scrolled{background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 1px 20px rgba(0,0,0,.25)}
 .nav-inner{max-width:var(--maxw);width:100%;margin:0 auto;padding:0 40px;display:flex;align-items:center;gap:20px}
 .nav-logo{display:flex;align-items:center;text-decoration:none;margin-right:auto}
-.nav-logo img{width:auto;height:30px}
+.nav-logo img{width:auto;height:44px}
 .nav-links{display:flex;align-items:center;gap:22px}
 .nav-links a{color:var(--ink-soft);text-decoration:none;font-size:14px;font-weight:500;transition:color .15s;white-space:nowrap}
 .nav-links a:hover{color:var(--ink)}
@@ -231,9 +231,43 @@ footer{background:var(--surface);border-top:1px solid var(--line);padding:0;marg
 .footer-contacts a:hover{color:var(--ink)}
 .footer-bottom{max-width:var(--maxw);margin:0 auto;padding:20px 40px;border-top:1px solid var(--line);
   display:flex;justify-content:space-between;align-items:flex-start;font-size:12px;color:var(--ink-soft);flex-wrap:wrap;gap:12px}
-.footer-docs{display:flex;gap:20px}
+.footer-docs{display:flex;gap:16px;align-items:center}
 .footer-docs a{font-size:12px;color:var(--ink-soft);text-decoration:none;transition:color .15s}
 .footer-docs a:hover{color:var(--ink)}
+
+/* ── ПРОДУКТОВЫЙ МОКАП (окно браузера, стиль dailygrow) ──────────── */
+.mockup{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  box-shadow:0 40px 80px -40px rgba(2,8,23,.45)}
+.mockup-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.mockup-dot{width:10px;height:10px;border-radius:50%}
+.mockup-dot.r{background:#f0685b}.mockup-dot.y{background:#e6a23c}.mockup-dot.g{background:#28c07a}
+.mockup-url{margin-left:10px;font-size:12px;color:var(--ink-soft);background:var(--bg);border:1px solid var(--line);
+  border-radius:7px;padding:4px 12px;flex:1;max-width:280px;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mockup-body{padding:16px}
+.mk-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mk-title{font-size:14px;font-weight:800;color:var(--ink)}
+.mk-chip{font-size:11px;font-weight:700;color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,transparent);border-radius:7px;padding:3px 9px}
+.mk-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mk-tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.mk-tile .l{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft)}
+.mk-tile .v{font-size:23px;font-weight:800;margin-top:4px;line-height:1;color:var(--ink)}
+.mk-tile .d{font-size:12px;font-weight:700;margin-top:5px}
+.mk-tile .d.up{color:var(--good)}.mk-tile .d.down{color:var(--good)}
+.mk-chart{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mk-chart h5{font-size:12px;color:var(--ink-soft);margin:0 0 8px;font-weight:700}
+.mk-chart svg{display:block;width:100%;height:84px;overflow:visible}
+.mk-rows{margin-top:10px;display:grid;gap:8px}
+.mk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.mk-chan{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:600}
+.mk-ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;
+  background:var(--surface-2);border:1px solid var(--line)}
+.mk-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:7px;background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.mk-num{font-weight:800;color:var(--ink)}
+
+/* ── ЛЕНТА-ПЛАШКА (логотипы/пруфы) ──────────────────────────────── */
+.proof-row{display:flex;align-items:center;justify-content:center;gap:14px 34px;flex-wrap:wrap;margin-top:28px;opacity:.9}
+.proof-row span{font-size:14px;font-weight:700;color:var(--ink-soft)}
 
 /* ── SCROLL REVEAL ───────────────────────────────────────────────── */
 .reveal{opacity:1;transform:none}
@@ -255,6 +289,7 @@ body.js-ready .reveal.visible{opacity:1;transform:none}
   nav .nav-links{display:none}
   nav .nav-phone{display:none}
   .nav-inner{padding:0 16px;gap:10px}
+  .nav-logo img{height:36px}
   .services-grid,.how-grid,.demo-shell{grid-template-columns:1fr}
   .eco-grid,.pain-grid,.steps-row,.tiers-grid,.trust-grid{grid-template-columns:1fr 1fr}
   .cab-wrap{grid-template-columns:1fr;gap:24px}

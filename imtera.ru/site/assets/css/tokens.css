@@ -2,7 +2,7 @@
    Imtera — Дизайн-система (токены)
    Основа: app.imtera.ru / seo-audit (тёмная app-тема).
    Тёмная тема — по умолчанию. Светлая включается data-theme="light" на <html>.
-   Документация: docs/DESIGN-SYSTEM.md
+   Документация: guideline/DESIGN-SYSTEM.md
    ══════════════════════════════════════════════════════════════════ */
 
 :root{
@@ -99,11 +99,15 @@ a{color:inherit}
   transition:border-color .15s,color .15s;flex:none;
 }
 .theme-toggle:hover{border-color:var(--brand);color:var(--brand)}
-/* Иконка: луна в тёмной теме, солнце в светлой — через data-атрибут в разметке */
-.theme-toggle .ic-sun{display:none}
-.theme-toggle .ic-moon{display:inline}
-:root[data-theme="light"] .theme-toggle .ic-sun{display:inline}
-:root[data-theme="light"] .theme-toggle .ic-moon{display:none}
+/* Минималистичный переключатель (в подвале): без рамки и фона, только иконка */
+.theme-toggle-min{background:none;border:0;padding:0;margin:0;cursor:pointer;font-size:15px;line-height:1;
+  color:var(--ink-soft);opacity:.75;transition:opacity .15s,color .15s}
+.theme-toggle-min:hover{opacity:1;color:var(--ink)}
+/* Иконка: луна в тёмной теме, солнце в светлой */
+.theme-toggle .ic-sun,.theme-toggle-min .ic-sun{display:none}
+.theme-toggle .ic-moon,.theme-toggle-min .ic-moon{display:inline}
+:root[data-theme="light"] .theme-toggle .ic-sun,:root[data-theme="light"] .theme-toggle-min .ic-sun{display:inline}
+:root[data-theme="light"] .theme-toggle .ic-moon,:root[data-theme="light"] .theme-toggle-min .ic-moon{display:none}
 
 /* ── Смена логотипа под тему ─────────────────────────────────────── */
 /* on-dark = белый текст (для тёмного фона), on-light = тёмный текст (для светлого) */

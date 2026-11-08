@@ -32,12 +32,12 @@
 }
 </script>
 
-<!-- Тема до первой отрисовки, без мигания. Тёмная — по умолчанию. -->
-<script>try{if(localStorage.getItem('imtera-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
+<!-- Тема до первой отрисовки, без мигания. Светлая — по умолчанию, тёмная — по выбору. -->
+<script>try{if(localStorage.getItem('imtera-theme')!=='dark')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="{{BASE}}assets/css/tokens.css">
-<link rel="stylesheet" href="{{BASE}}assets/css/main.css">
+<link rel="stylesheet" href="{{BASE}}assets/css/tokens.css?v={{VER}}">
+<link rel="stylesheet" href="{{BASE}}assets/css/main.css?v={{VER}}">
