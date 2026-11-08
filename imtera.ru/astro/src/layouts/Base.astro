@@ -1,0 +1,84 @@
+---
+// Базовый лейаут: общий <head> (мета, Метрика, шрифты, CSS), шапка, подвал, модалка.
+// Светлая тема всегда (переключатель убран).
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import Modal from '../components/Modal.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonical?: string; // путь от корня, напр. "/" или "/politika/"
+}
+const { title, description = '', canonical = '/' } = Astro.props;
+const canUrl = 'https://imtera.ru' + canonical;
+// Версия для сброса кэша статики (в .htaccess css/js кэшируются 30 дней).
+const VER = import.meta.env.PUBLIC_VER || new Date().toISOString().slice(0, 10).replace(/-/g, '');
+---
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta name="robots" content="index, follow" />
+  <meta name="author" content="Imtera" />
+  <link rel="canonical" href={canUrl} />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canUrl} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:locale" content="ru_RU" />
+
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/img/favicon-180.png" />
+
+  <script type="application/ld+json" is:inline set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "https://imtera.ru/#organization",
+    "name": "Imtera",
+    "legalName": "ИП Турушев Денис Владимирович",
+    "url": "https://imtera.ru",
+    "description": "Маркетинг в одном окне: сайты, SEO, Яндекс Директ, Авито, таргет ВК. Связка ИИ и сертифицированный специалист.",
+    "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressLocality": "Москва", "streetAddress": "пр-т Вернадского 39" },
+    "taxID": "434584216908",
+    "contactPoint": [{ "@type": "ContactPoint", "telephone": "+7-499-286-83-73", "contactType": "sales", "availableLanguage": ["ru"], "areaServed": "RU" }],
+    "sameAs": ["https://vk.com/imteratarget", "https://t.me/denturushev"]
+  })} />
+
+  <!-- Светлая тема всегда (переключатель убран). -->
+  <script is:inline>document.documentElement.setAttribute('data-theme','light')</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href={`/assets/css/tokens.css?v=${VER}`} />
+  <link rel="stylesheet" href={`/assets/css/main.css?v=${VER}`} />
+
+  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript" is:inline>
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js', 'ym');
+
+    ym(23455888, 'init', {webvisor:true, clickmap:true, referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/23455888" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+  <!-- /Yandex.Metrika counter -->
+</head>
+<body>
+  <Nav />
+  <slot />
+  <Footer />
+  <Modal />
+  <script is:inline src={`/assets/js/main.js?v=${VER}`}></script>
+</body>
+</html>

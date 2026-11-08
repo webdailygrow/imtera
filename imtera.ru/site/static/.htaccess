@@ -4,6 +4,9 @@ DirectoryIndex index.html index.php
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # /index.html -> / (301): убираем index.html из адреса (корень и вложенные папки)
+  RewriteCond %{THE_REQUEST} \s/+(.+/)?index\.html[\s?] [NC]
+  RewriteRule ^(.+/)?index\.html$ /%1 [L,R=301]
   # www -> без www (301)
   RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
   RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]

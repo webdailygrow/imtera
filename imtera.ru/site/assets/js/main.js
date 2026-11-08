@@ -545,10 +545,7 @@ function imToggleTheme() {
   var isLight = document.documentElement.getAttribute('data-theme') === 'light';
   imSetTheme(isLight ? 'dark' : 'light');
 }
-document.addEventListener('click', function(e) {
-  var t = e.target.closest ? e.target.closest('#theme-toggle') : null;
-  if (t) imToggleTheme();
-});
+// Переключатель темы убран — сайт всегда в светлой теме.
 
 // ══════════════════════════════════════════════════════════════════════════
 // Global exports

@@ -10,7 +10,7 @@ nav{position:sticky;top:0;z-index:100;background:color-mix(in srgb,var(--bg) 72%
 nav.scrolled{background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 1px 20px rgba(0,0,0,.25)}
 .nav-inner{max-width:var(--maxw);width:100%;margin:0 auto;padding:0 40px;display:flex;align-items:center;gap:20px}
 .nav-logo{display:flex;align-items:center;text-decoration:none;margin-right:auto}
-.nav-logo img{width:auto;height:44px}
+.nav-logo img{width:auto;height:30px}
 .nav-links{display:flex;align-items:center;gap:22px}
 .nav-links a{color:var(--ink-soft);text-decoration:none;font-size:14px;font-weight:500;transition:color .15s;white-space:nowrap}
 .nav-links a:hover{color:var(--ink)}
@@ -221,7 +221,7 @@ section{padding:72px 40px}
 footer{background:var(--surface);border-top:1px solid var(--line);padding:0;margin:0}
 .footer-inner{max-width:var(--maxw);margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;
   gap:40px;padding:48px 40px 36px}
-.footer-brand img{height:34px;width:auto;margin-bottom:10px}
+.footer-brand img{height:26px;width:auto;margin-bottom:10px}
 .footer-brand p{font-size:13.5px;color:var(--ink-soft);line-height:1.7;max-width:260px}
 .footer-col h4{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:14px}
 .footer-col a{display:block;font-size:14px;color:var(--ink-soft);text-decoration:none;margin-bottom:8px;transition:color .2s}
@@ -289,7 +289,7 @@ body.js-ready .reveal.visible{opacity:1;transform:none}
   nav .nav-links{display:none}
   nav .nav-phone{display:none}
   .nav-inner{padding:0 16px;gap:10px}
-  .nav-logo img{height:36px}
+  .nav-logo img{height:26px}
   .services-grid,.how-grid,.demo-shell{grid-template-columns:1fr}
   .eco-grid,.pain-grid,.steps-row,.tiers-grid,.trust-grid{grid-template-columns:1fr 1fr}
   .cab-wrap{grid-template-columns:1fr;gap:24px}
