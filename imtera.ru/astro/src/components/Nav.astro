@@ -1,21 +1,12 @@
 ---
-// Шапка сайта (одинаковая на всех страницах).
-// Версия логотипа: меняем при обновлении картинки, чтобы обойти 30-дневный кэш.
-const LOGOVER = '20261109';
+// Шапка сайта. Разметка — единый источник src/shared/nav.html, тот же файл
+// подставляется в страницу аудита при сборке (build.mjs). Поэтому правка шапки
+// в одном месте применяется на всём сайте, включая /seo-audit/.
+import navHtml from '../shared/nav.html?raw';
+// На основном сайте CTA — кнопка, открывающая модалку консультации (обработчик в main.js).
+const html = navHtml.replace(
+  '%%CTA%%',
+  '<button class="nav-cta" id="nav-cta-btn" type="button">Обсудить</button>'
+);
 ---
-<nav>
-  <div class="nav-inner">
-    <a class="nav-logo" href="/" aria-label="Imtera — на главную">
-      <img class="logo-on-dark"  src={`/assets/img/logo-on-dark.webp?v=${LOGOVER}`}  alt="Imtera — AI Маркетолог: сайты, SEO, реклама" />
-      <img class="logo-on-light" src={`/assets/img/logo-on-light.webp?v=${LOGOVER}`} alt="Imtera — AI Маркетолог: сайты, SEO, реклама" />
-    </a>
-    <div class="nav-links">
-      <a href="/#audits">Аудит</a>
-      <a href="/#services">Услуги</a>
-      <a href="/#features">Возможности</a>
-      <a href="/#projects">Проекты</a>
-      <a href="/#useful">Полезное</a>
-    </div>
-    <button class="nav-cta" id="nav-cta-btn" type="button">Обсудить</button>
-  </div>
-</nav>
+<Fragment set:html={html} />

@@ -4,6 +4,9 @@
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import Modal from '../components/Modal.astro';
+// Единый модуль сторонних кодов (Метрика, пиксель Авито, виджет DailyGrow).
+// Тот же файл подставляется в /seo-audit/ (build.mjs) — коды в одном месте на весь сайт.
+import thirdParty from '../shared/third-party.html?raw';
 
 interface Props {
   title: string;
@@ -61,19 +64,6 @@ const VER = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
   <link rel="stylesheet" href={`/assets/css/tokens.css?v=${VER}`} />
   <link rel="stylesheet" href={`/assets/css/main.css?v=${VER}`} />
 
-  <!-- Yandex.Metrika counter -->
-  <script type="text/javascript" is:inline>
-    (function(m,e,t,r,i,k,a){
-        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-        m[i].l=1*new Date();
-        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
-        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
-    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js', 'ym');
-
-    ym(23455888, 'init', {webvisor:true, clickmap:true, referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
-  </script>
-  <noscript><div><img src="https://mc.yandex.ru/watch/23455888" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
-  <!-- /Yandex.Metrika counter -->
 </head>
 <body>
   <Nav />
@@ -87,14 +77,7 @@ const VER = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
 
   <script is:inline src={`/assets/js/main.js?v=${VER}`}></script>
 
-  <!-- Виджет соцсетей DailyGrow -->
-  <script is:inline>
-    if (!window.dgSocialWidgetData) { window.dgSocialWidgetData = []; }
-    window.dgSocialWidgetData.push({
-        widgetId: '3a87469d-2e42-49e8-b41a-c7c513b7b685',
-        apiUrl: 'https://app.daily-grow.com/sw/api/v1',
-    });
-  </script>
-  <script is:inline src="https://app.daily-grow.com/social-widget/init.js" defer></script>
+  <!-- Сторонние коды: единый модуль (Метрика, пиксель Авито, виджет DailyGrow) -->
+  <Fragment set:html={thirdParty} />
 </body>
 </html>
