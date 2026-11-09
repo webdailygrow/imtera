@@ -228,7 +228,7 @@ footer{background:var(--surface);border-top:1px solid var(--line);padding:0;marg
 .footer-col h4{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:14px}
 .footer-col a{display:block;font-size:14px;color:var(--ink-soft);text-decoration:none;margin-bottom:8px;transition:color .2s}
 .footer-col a:hover{color:var(--ink)}
-.footer-contacts a{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-soft);
+.footer-contacts a,.footer-contacts .footer-addr{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-soft);
   text-decoration:none;margin-bottom:8px;transition:color .15s}
 .footer-contacts a:hover{color:var(--ink)}
 .footer-bottom{max-width:var(--maxw);margin:0 auto;padding:20px 40px;border-top:1px solid var(--line);

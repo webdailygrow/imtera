@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,7 +22,7 @@
 <meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="/seo-audit/assets/styles.css?v=13">
+<link rel="stylesheet" href="/seo-audit/assets/styles.css?v=14">
 
 <style>
 /* Рабочая область сайта - 1200px (шапка, контент, подвал) */
@@ -54,7 +54,7 @@
 .scan-tabs{display:inline-flex;gap:8px;margin-top:30px;background:var(--surface-2);border:1px solid var(--line);padding:5px;border-radius:14px}
 .scan-tab{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:14px;color:var(--ink-soft);
   background:transparent;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;transition:.15s}
-.scan-tab.active{background:linear-gradient(180deg,var(--brand),var(--brand-ink));color:#fff;box-shadow:0 8px 20px -10px var(--ring)}
+.scan-tab.active{background:var(--brand);color:#fff;box-shadow:0 6px 16px -8px var(--ring)}
 
 /* Тумблер GEO */
 .geo-row{display:flex;align-items:center;gap:14px;text-align:left;max-width:620px;margin:16px auto 0;
@@ -92,7 +92,37 @@
 .results-sec{padding-block:6px 48px}
 /* Сообщение загрузки: по центру и ближе к строке ввода */
 .scan-loading{text-align:center;color:var(--ink-soft);font-size:15px;margin-top:-30px}
-footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft);font-size:13.5px}
+/* Светлая тема: переопределяем токены seo-audit значениями главной imtera.ru */
+:root[data-theme="light"]{
+  --bg:#f4f6fb;--surface:#ffffff;--surface-2:#eef2f7;
+  --ink:#141a26;--ink-soft:#5b6577;--line:#e2e8f2;
+  --brand:#3b74ff;--brand-ink:#2b5be0;--ai:#0fb5a8;--ai-soft:#e0f7f4;
+  --good:#1a9d63;--warn:#c47f1e;--bad:#d94a3d;--ring:rgba(59,116,255,.28);
+  color-scheme:light;
+}
+/* Шапка — как на главной imtera.ru */
+nav{position:sticky;top:0;z-index:100;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);height:64px;display:flex;align-items:center}
+.nav-inner{max-width:1200px;width:100%;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:20px}
+.nav-logo{display:flex;align-items:center;text-decoration:none;margin-right:auto}
+.nav-logo img{width:auto;height:30px}
+.nav-links{display:flex;align-items:center;gap:22px}
+.nav-links a{color:var(--ink-soft);text-decoration:none;font-size:14px;font-weight:500;transition:color .15s;white-space:nowrap}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{background:var(--brand);color:#fff;padding:9px 22px;border-radius:11px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;border:none;cursor:pointer;box-shadow:0 6px 16px -6px rgba(59,116,255,.5);transition:background .2s,transform .2s,box-shadow .25s}
+.nav-cta:hover{background:var(--brand-ink);transform:translateY(-1px)}
+/* Подвал — как на главной imtera.ru */
+footer{background:var(--surface);border-top:1px solid var(--line);padding:0;margin:0;color:var(--ink-soft);font-size:13.5px}
+.footer-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr;gap:40px;padding:48px 40px 36px}
+.footer-brand p{font-size:13.5px;color:var(--ink-soft);line-height:1.7;max-width:260px}
+.footer-col h4{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:14px}
+.footer-col a{display:block;font-size:14px;color:var(--ink-soft);text-decoration:none;margin-bottom:8px;transition:color .2s}
+.footer-col a:hover{color:var(--ink)}
+.footer-contacts a,.footer-contacts .footer-addr{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-soft);text-decoration:none;margin-bottom:8px;transition:color .15s}
+.footer-contacts a:hover{color:var(--ink)}
+.footer-bottom{max-width:1200px;margin:0 auto;padding:20px 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;font-size:12px;color:var(--ink-soft);flex-wrap:wrap;gap:12px}
+.footer-docs a{font-size:12px;color:var(--ink-soft);text-decoration:none}
+.footer-docs a:hover{color:var(--ink)}
+@media(max-width:760px){.nav-links{display:none}.footer-inner{grid-template-columns:1fr;gap:28px;padding:36px 20px 28px}.footer-bottom{padding:18px 20px}}
 .notice.mini-cta{margin-top:14px}
 
 /* Прогресс обхода */
@@ -149,9 +179,13 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
 #audDownload:hover{border-color:var(--ai);color:var(--ai)}
 .a-geo .bar{height:8px;border-radius:100px;background:var(--surface-2);overflow:hidden}
 .a-geo .bar span{display:block;height:100%;background:linear-gradient(90deg,var(--ai),var(--brand))}
-.a-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
-.a-tab{background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft);font:inherit;font-weight:700;font-size:14px;padding:11px 20px;border-radius:12px;cursor:pointer}
-.a-tab.active{background:linear-gradient(100deg,var(--brand),var(--ai));color:#fff;border-color:transparent}
+.a-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0;align-items:center}
+.a-tab{background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft);font:inherit;font-weight:700;font-size:14px;padding:10px 18px;border-radius:10px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.a-tab:hover{color:var(--ink);border-color:var(--brand)}
+.a-tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+/* «Скачать отчёт» — чёрный контур */
+#audDownload{background:transparent;border:1.5px solid var(--ink);color:var(--ink);box-shadow:none}
+#audDownload:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
 .a-work{display:grid;grid-template-columns:1.1fr .72fr 1.5fr;gap:14px;align-items:stretch}
 @media(max-width:1100px){.a-work{grid-template-columns:1fr 1fr}.a-detail{grid-column:1/-1}}
 @media(max-width:700px){.a-work{grid-template-columns:1fr}.a-detail{grid-column:auto}}
@@ -401,18 +435,26 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
 </script>
 </head>
 <body>
-<header class="top"><div class="wrap row">
-  <a class="brand" href="/"><img src="/seo-audit/assets/logo-imtera.webp?v=2" alt="Imtera" class="brand-logo" width="120" height="40"></a>
-  <nav class="nav">
-    <a href="https://t.me/imtera_bot" target="_blank" rel="noopener" class="btn btn-outline">Обсудить <span class="arr">↗</span></a>
-  </nav>
-</div></header>
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="/" aria-label="Imtera — на главную">
+      <img src="/assets/img/logo-on-light.webp" alt="Imtera — AI Маркетолог: сайты, SEO, реклама" />
+    </a>
+    <div class="nav-links">
+      <a href="/#audits">Аудит</a>
+      <a href="/#services">Услуги</a>
+      <a href="/#features">Возможности</a>
+      <a href="/#projects">Проекты</a>
+      <a href="/#useful">Полезное</a>
+    </div>
+    <a class="nav-cta" href="/">Обсудить</a>
+  </div>
+</nav>
 
 <main>
   <section class="hero wrap">
     <img class="hero-wave" src="/seo-audit/assets/wave.svg?v=1" alt="" aria-hidden="true">
     <div class="hero-in">
-      <span class="eyebrow"><span class="dot"></span> SEO Audit AI <i class="ver">AI-движок</i></span>
       <h1>SEO и GEO аудит<br><span class="grad">вашего сайта</span></h1>
       <p class="lead">Комплексная проверка под Яндекс, Google и AI-системы. Смотрим мета-теги, структуру, разметку Schema.org и готовность контента к&nbsp;ответам&nbsp;нейросетей.</p>
 
@@ -532,10 +574,39 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
   </section>
 </main>
 
-<footer><div class="wrap" style="display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;align-items:center">
-  <div>© 2026 ООО «ИМТЕРА» · ИНН 4345489100 · <a href="/privacy.html" style="color:inherit">Политика конфиденциальности</a></div>
-  
-</div></footer>
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <p><strong>AI-агентство Imtera</strong><br>Разработка, поддержка и продвижение сайтов.</p>
+      <div class="footer-contacts" style="margin-top:16px">
+        <a href="tel:+74992868373">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.37a16 16 0 0 0 6 6l.62-.84a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2z"/></svg>
+          +7 499 286-83-73
+        </a>
+        <a href="mailto:info@imtera.ru">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          info@imtera.ru
+        </a>
+        <span class="footer-addr">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Москва, Скандинавский б-р 7
+        </span>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Меню</h4>
+      <a href="/#audits">Аудиты</a>
+      <a href="/#services">Услуги</a>
+      <a href="/#features">Возможности</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div>© 2026 Imtera, Разработка, поддержка и продвижение сайтов на основе данных и искусственного интеллекта.</div>
+    <div class="footer-docs">
+      <a href="/politika/" target="_blank" rel="noopener">Политика конфиденциальности</a>
+    </div>
+  </div>
+</footer>
 
 <script src="/seo-audit/assets/report.js?v=6"></script>
 <script>
@@ -1178,5 +1249,15 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
   })();
 })();
 </script>
+
+<!-- Виджет соцсетей DailyGrow -->
+<script>
+  if (!window.dgSocialWidgetData) { window.dgSocialWidgetData = []; }
+  window.dgSocialWidgetData.push({
+      widgetId: '3a87469d-2e42-49e8-b41a-c7c513b7b685',
+      apiUrl: 'https://app.daily-grow.com/sw/api/v1',
+  });
+</script>
+<script src="https://app.daily-grow.com/social-widget/init.js" defer></script>
 </body>
 </html>

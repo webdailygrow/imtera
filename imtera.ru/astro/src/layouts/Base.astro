@@ -45,7 +45,7 @@ const VER = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
     "legalName": "ИП Турушев Денис Владимирович",
     "url": "https://imtera.ru",
     "description": "Маркетинг в одном окне: сайты, SEO, Яндекс Директ, Авито, таргет ВК. Связка ИИ и сертифицированный специалист.",
-    "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressLocality": "Москва", "streetAddress": "пр-т Вернадского 39" },
+    "address": { "@type": "PostalAddress", "addressCountry": "RU", "addressLocality": "Москва", "streetAddress": "Скандинавский бульвар, 7" },
     "taxID": "434584216908",
     "contactPoint": [{ "@type": "ContactPoint", "telephone": "+7-499-286-83-73", "contactType": "sales", "availableLanguage": ["ru"], "areaServed": "RU" }],
     "sameAs": ["https://vk.com/imteratarget", "https://t.me/denturushev"]
@@ -80,6 +80,11 @@ const VER = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
   <slot />
   <Footer />
   <Modal />
+
+  <!-- Невидимая Яндекс SmartCaptcha (антиспам форм) -->
+  <script is:inline>window.IM_CAPTCHA_SITEKEY = 'ysc1_N2nRCXh2eUN8MmMYvEEIxZDEsgPVx4JbgcPXZ2R5305547f6';</script>
+  <script is:inline src="https://smartcaptcha.yandexcloud.net/captcha.js" defer></script>
+
   <script is:inline src={`/assets/js/main.js?v=${VER}`}></script>
 
   <!-- Виджет соцсетей DailyGrow -->

@@ -14,7 +14,11 @@
         <input type="checkbox" id="im-agree" style="margin-top:3px;width:16px;height:16px;accent-color:#2563EB;flex-shrink:0" />
         <span style="font-size:12.5px;color:#64748b;line-height:1.5">Согласен с <a href="/politika/" target="_blank" style="color:#2563EB;text-decoration:underline;text-underline-offset:2px">политикой конфиденциальности</a></span>
       </label>
-      <button id="im-submit-btn" type="button" style="width:100%;padding:14px;background:#2563EB;color:#fff;border:none;border-radius:12px;font-family:Geologica,sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .2s;margin-top:2px">
+      <!-- Honeypot: скрытое поле для ботов, человек его не видит и не заполняет -->
+      <input id="im-hp" type="text" name="company_site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none" />
+      <!-- Контейнер невидимой SmartCaptcha -->
+      <div id="im-captcha" style="display:none"></div>
+      <button id="im-submit-btn" type="button" style="width:100%;padding:14px;background:#3b74ff;color:#fff;border:none;border-radius:12px;font-family:Geologica,sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .2s;margin-top:2px">
         Отправить заявку
       </button>
     </div>

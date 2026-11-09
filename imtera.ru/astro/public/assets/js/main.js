@@ -29,6 +29,93 @@ function ymGoal(goalName, callback) {
 }
 setTimeout(function() { ymGoal('page_30sec'); }, 30000);
 
+// ── АНТИСПАМ: невидимая SmartCaptcha + отправка лида через бэкенд ──────────
+var IM_LEAD_ENDPOINT = 'https://app.imtera.ru/api/contact_lead.php';
+var IM_B24_WEBHOOK   = 'https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json';
+
+// Выполнить невидимую капчу для контейнера containerId, отдать токен в onToken.
+// Если капча не загрузилась/не ответила за 6 сек — отдаём пустой токен (бэкенд fail-open).
+function imCaptchaExec(containerId, onToken) {
+  var done = false;
+  function finish(tok) { if (done) return; done = true; onToken(tok || ''); }
+  try {
+    var el = document.getElementById(containerId);
+    if (!window.smartCaptcha || !el || !window.IM_CAPTCHA_SITEKEY) { finish(''); return; }
+    el._imOnToken = finish;
+    if (el._imWid === undefined) {
+      el._imWid = window.smartCaptcha.render(el, {
+        sitekey: window.IM_CAPTCHA_SITEKEY,
+        invisible: true,
+        hideShield: true,
+        callback: function(token) { if (el._imOnToken) el._imOnToken(token); }
+      });
+    } else {
+      window.smartCaptcha.reset(el._imWid);
+    }
+    window.smartCaptcha.execute(el._imWid);
+    setTimeout(function() { finish(''); }, 6000); // страховка от зависания
+  } catch (e) { finish(''); }
+}
+
+function imGetUtm() {
+  var out = {};
+  try {
+    var q = new URLSearchParams(window.location.search);
+    ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k) {
+      var v = q.get(k); if (v) out[k] = v;
+    });
+  } catch (e) {}
+  return out;
+}
+
+// Отправка лида: сначала наш бэкенд (серверная проверка капчи), при ошибке
+// настройки/сервера — фолбэк на прямой вебхук Б24, чтобы заявка не потерялась.
+// Бот с проваленной капчей получит от бэкенда ok:true и в фолбэк НЕ уйдёт.
+function imSendLead(data, onDone) {
+  var fired = false;
+  function once() { if (fired) return; fired = true; onDone(); }
+
+  function fallbackDirect() {
+    var fields = {
+      TITLE: 'imtera.ru - заявка - ' + (data.name || 'без имени'),
+      NAME: data.name,
+      PHONE: [{ VALUE: data.phone, VALUE_TYPE: 'WORK' }],
+      SOURCE_ID: 'WEB',
+      ASSIGNED_BY_ID: 621,
+      COMMENTS: data.comment || '',
+      UF_CRM_1775922629521: window.location.href
+    };
+    var utm = data.utm || {};
+    fields.UF_CRM_1724340450 = utm.utm_source || '';
+    fields.UF_CRM_1724340474 = utm.utm_medium || '';
+    fields.UF_CRM_1724340512 = utm.utm_campaign || '';
+    fields.UF_CRM_1724340535 = utm.utm_content || '';
+    fields.UF_CRM_1724340563 = utm.utm_term || '';
+    fetch(IM_B24_WEBHOOK, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: fields })
+    }).then(once).catch(once);
+  }
+
+  imCaptchaExec(data.captchaContainer || 'im-captcha', function(token) {
+    var payload = {
+      name: data.name, phone: data.phone, comment: data.comment || '',
+      site: data.site || '', utm: data.utm || {}, cap: token,
+      hp: data.hp || ''
+    };
+    fetch(IM_LEAD_ENDPOINT, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function(r) { return r.json().catch(function() { return { ok: false }; }); })
+      .then(function(j) {
+        if (j && j.ok) { once(); }       // лид создан (или бот тихо отсеян)
+        else { fallbackDirect(); }       // ошибка настройки/сервера — не теряем заявку
+      })
+      .catch(function() { fallbackDirect(); });
+  });
+}
+
 // ── PHONE MASK ───────────────────────────────────────────────────────────
 function phoneMask(input) {
   var raw = input.value.replace(/\D/g, '');
@@ -126,37 +213,20 @@ function submitForm() {
   if (!phone) { var pi = document.getElementById('im-phone'); if (pi) pi.focus(); return; }
   if (!agree) { alert('Пожалуйста, примите политику конфиденциальности'); return; }
 
+  var hp = (document.getElementById('im-hp') || {value:''}).value;
+
   var btn = document.getElementById('im-submit-btn');
   if (btn) { btn.textContent = 'Отправляем...'; btn.disabled = true; }
 
-  function getUtm(key) {
-    try { return new URLSearchParams(window.location.search).get(key) || ''; }
-    catch(e) { return ''; }
-  }
-
-  var fields = {
-    TITLE:     'imtera.ru - заявка - ' + name,
-    NAME:      name,
-    PHONE:     [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
-    SOURCE_ID: 'WEB',
-    ASSIGNED_BY_ID: 621,
-    COMMENTS:  'Сайт: ' + (site || 'не указан') + '\nЗадача: ' + (task || 'не указана'),
-    UF_CRM_1775922629521: window.location.href,
-    UF_CRM_1724340450: getUtm('utm_source'),
-    UF_CRM_1724340474: getUtm('utm_medium'),
-    UF_CRM_1724340512: getUtm('utm_campaign'),
-    UF_CRM_1724340535: getUtm('utm_content'),
-    UF_CRM_1724340563: getUtm('utm_term'),
-    UF_CRM_1724340595: getUtm('yclid')
-  };
-
-  fetch('https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: fields })
-  })
-    .then(function() { showSuccess(); })
-    .catch(function() { showSuccess(); });
+  imSendLead({
+    name: name,
+    phone: phone,
+    site: site,
+    comment: 'Сайт: ' + (site || 'не указан') + '\nЗадача: ' + (task || 'не указана'),
+    utm: imGetUtm(),
+    hp: hp,
+    captchaContainer: 'im-captcha'
+  }, showSuccess);
 }
 
 function showSuccess() {
@@ -167,7 +237,7 @@ function showSuccess() {
     '<div style="font-size:48px;margin-bottom:16px">✅</div>' +
     '<div style="font-size:20px;font-weight:800;color:#0f172a;margin-bottom:10px">Заявка принята!</div>' +
     '<p style="font-size:14px;color:#64748b;line-height:1.6;margin-bottom:24px">Свяжемся в ближайшее время.</p>' +
-    '<button id="im-success-close" type="button" style="padding:12px 32px;background:#2563EB;color:#fff;border:none;border-radius:10px;font-family:Geologica,sans-serif;font-size:14px;font-weight:700;cursor:pointer">Закрыть</button>' +
+    '<button id="im-success-close" type="button" style="padding:12px 32px;background:#3b74ff;color:#fff;border:none;border-radius:10px;font-family:Geologica,sans-serif;font-size:14px;font-weight:700;cursor:pointer">Закрыть</button>' +
     '</div>';
   setTimeout(function() {
     var closeBtn = document.getElementById('im-success-close');
@@ -184,41 +254,25 @@ function submitHeroForm() {
   if (!phone) { var pi = document.getElementById('hf-phone'); if (pi) pi.focus(); return; }
   if (!agree) { alert('Пожалуйста, примите политику конфиденциальности'); return; }
 
-  function getUtm(key) {
-    try { return new URLSearchParams(window.location.search).get(key) || ''; }
-    catch(e) { return ''; }
-  }
-
   var site = (document.getElementById('hf-site') || {value:''}).value.trim();
-  var fields = {
-    TITLE: 'imtera.ru - заявка - ' + name,
-    NAME: name,
-    PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
-    SOURCE_ID: 'WEB',
-    ASSIGNED_BY_ID: 621,
-    COMMENTS: 'Бесплатный аудит. Сайт: ' + (site || 'не указан'),
-    UF_CRM_1775922629521: window.location.href,
-    UF_CRM_1724340450: getUtm('utm_source'),
-    UF_CRM_1724340474: getUtm('utm_medium'),
-    UF_CRM_1724340512: getUtm('utm_campaign'),
-    UF_CRM_1724340535: getUtm('utm_content'),
-    UF_CRM_1724340563: getUtm('utm_term'),
-    UF_CRM_1724340595: getUtm('yclid')
-  };
+  var hp = (document.getElementById('hf-hp') || {value:''}).value;
 
-  fetch('https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: fields })
-  }).catch(function(){});
-
-  ymGoal('form_submit');
-
-  var box = document.getElementById('hero-form-box');
-  if (box) box.innerHTML = '<div style="text-align:center;padding:40px 20px">' +
-    '<div style="font-size:48px;margin-bottom:14px">✅</div>' +
-    '<div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:8px">Заявка отправлена!</div>' +
-    '<div style="font-size:14px;color:#64748b">Свяжемся в ближайшее время.</div></div>';
+  imSendLead({
+    name: name,
+    phone: phone,
+    site: site,
+    comment: 'Бесплатный аудит. Сайт: ' + (site || 'не указан'),
+    utm: imGetUtm(),
+    hp: hp,
+    captchaContainer: 'hf-captcha'
+  }, function() {
+    ymGoal('form_submit');
+    var box = document.getElementById('hero-form-box');
+    if (box) box.innerHTML = '<div style="text-align:center;padding:40px 20px">' +
+      '<div style="font-size:48px;margin-bottom:14px">✅</div>' +
+      '<div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:8px">Заявка отправлена!</div>' +
+      '<div style="font-size:14px;color:#64748b">Свяжемся в ближайшее время.</div></div>';
+  });
 }
 
 // ── FAQ TOGGLE ────────────────────────────────────────────────────────────
