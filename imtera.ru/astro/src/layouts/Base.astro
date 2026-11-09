@@ -81,5 +81,15 @@ const VER = new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 12);
   <Footer />
   <Modal />
   <script is:inline src={`/assets/js/main.js?v=${VER}`}></script>
+
+  <!-- Виджет соцсетей DailyGrow -->
+  <script is:inline>
+    if (!window.dgSocialWidgetData) { window.dgSocialWidgetData = []; }
+    window.dgSocialWidgetData.push({
+        widgetId: '3a87469d-2e42-49e8-b41a-c7c513b7b685',
+        apiUrl: 'https://app.daily-grow.com/sw/api/v1',
+    });
+  </script>
+  <script is:inline src="https://app.daily-grow.com/social-widget/init.js" defer></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ function ymGoal(goalName, callback) {
     attempts++;
     try {
       if (typeof ym === 'function') {
-        ym(87284012, 'reachGoal', goalName, {}, callback || function(){});
+        ym(23455888, 'reachGoal', goalName, {}, callback || function(){});
         return;
       }
     } catch(e) {}
@@ -135,7 +135,7 @@ function submitForm() {
   }
 
   var fields = {
-    TITLE:     'Заявка с сайта — ' + name,
+    TITLE:     'imtera.ru - заявка - ' + name,
     NAME:      name,
     PHONE:     [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
     SOURCE_ID: 'WEB',
@@ -191,7 +191,7 @@ function submitHeroForm() {
 
   var site = (document.getElementById('hf-site') || {value:''}).value.trim();
   var fields = {
-    TITLE: 'Аудит сайта — ' + name,
+    TITLE: 'imtera.ru - заявка - ' + name,
     NAME: name,
     PHONE: [{ VALUE: phone, VALUE_TYPE: 'WORK' }],
     SOURCE_ID: 'WEB',
