@@ -1,11 +1,13 @@
 ---
 // Шапка сайта (одинаковая на всех страницах).
+// Версия логотипа: меняем при обновлении картинки, чтобы обойти 30-дневный кэш.
+const LOGOVER = '20261109';
 ---
 <nav>
   <div class="nav-inner">
     <a class="nav-logo" href="/" aria-label="Imtera — на главную">
-      <img class="logo-on-dark"  src="/assets/img/logo-on-dark.webp"  alt="Imtera — AI Маркетолог: сайты, SEO, реклама" />
-      <img class="logo-on-light" src="/assets/img/logo-on-light.webp" alt="Imtera — AI Маркетолог: сайты, SEO, реклама" />
+      <img class="logo-on-dark"  src={`/assets/img/logo-on-dark.webp?v=${LOGOVER}`}  alt="Imtera — AI Маркетолог: сайты, SEO, реклама" />
+      <img class="logo-on-light" src={`/assets/img/logo-on-light.webp?v=${LOGOVER}`} alt="Imtera — AI Маркетолог: сайты, SEO, реклама" />
     </a>
     <div class="nav-links">
       <a href="/#audits">Аудит</a>
