@@ -177,9 +177,10 @@ function lead_push_b24($cfg, $domain, $contacts, $meta) {
         return array('ok' => false, 'error' => 'webhook_not_configured');
     }
 
-    $comment  = "Заявка с лид-магнита SEO/GEO аудита (seo-audit-ai.ru)\n";
+    $comment  = "Заявка с лид-магнита SEO/GEO аудита (imtera.ru/seo-audit)\n";
     $comment .= "Проверяемый сайт: " . (isset($contacts['origin']) ? $contacts['origin'] : $domain) . "\n";
-    $comment .= "Результат аудита: https://seo-audit-ai.ru/?u=" . rawurlencode($domain) . "\n";
+    $comment .= "Отчёт по аудиту: https://imtera.ru/seo-audit/?u=" . rawurlencode($domain) . "\n";
+    // Контакты — ТОЛЬКО в комментарии, в поля лида телефон/почту не заносим.
     if (!empty($contacts['phones'])) $comment .= "Найденные телефоны: " . implode(', ', $contacts['phones']) . "\n";
     if (!empty($contacts['emails'])) $comment .= "Найденные почты: " . implode(', ', $contacts['emails']) . "\n";
     if (!empty($meta['city'])) $comment .= "Город (по IP): " . $meta['city'] . "\n";
@@ -191,7 +192,7 @@ function lead_push_b24($cfg, $domain, $contacts, $meta) {
         'NAME'               => $domain,
         'COMPANY_TITLE'      => $domain,
         'SOURCE_ID'          => 'WEB',
-        'SOURCE_DESCRIPTION' => 'Лид-магнит SEO/GEO аудит (seo-audit-ai.ru)',
+        'SOURCE_DESCRIPTION' => 'Лид-магнит SEO/GEO аудит (imtera.ru/seo-audit)',
         'COMMENTS'           => $comment,
         'ASSIGNED_BY_ID'     => isset($cfg['B24_LEAD_ASSIGNED']) ? $cfg['B24_LEAD_ASSIGNED'] : null,
     );
@@ -202,14 +203,7 @@ function lead_push_b24($cfg, $domain, $contacts, $meta) {
     foreach (array('utm_source','utm_medium','utm_campaign','utm_content','utm_term') as $k) {
         if (!empty($meta[$k])) $fields[strtoupper($k)] = $meta[$k];
     }
-    if (!empty($contacts['phones'])) {
-        $fields['PHONE'] = array();
-        foreach ($contacts['phones'] as $ph) $fields['PHONE'][] = array('VALUE' => $ph, 'VALUE_TYPE' => 'WORK');
-    }
-    if (!empty($contacts['emails'])) {
-        $fields['EMAIL'] = array();
-        foreach ($contacts['emails'] as $em) $fields['EMAIL'][] = array('VALUE' => $em, 'VALUE_TYPE' => 'WORK');
-    }
+    // Телефоны и почты в стандартные поля лида НЕ заносим — они только в комментарии (COMMENTS).
     $fields = array_filter($fields, function ($v) { return $v !== null; });
 
     $payload = array('fields' => $fields, 'params' => array('REGISTER_SONET_EVENT' => 'Y'));
@@ -267,9 +261,16 @@ function lead_create_from_url($url, $cfg, $meta) {
         try { $r = db()->prepare("SELECT RELEASE_LOCK(?)"); $r->execute(array($lockName)); } catch (Exception $e) {}
     };
 
-    // Проверка «этот домен уже заводили за последние 24 часа» — под локом.
-    // Учитываются и строки-брони (b24_id NULL), поэтому повторный аудит в окне не продублируется.
-    $st = db()->prepare("SELECT id FROM leads_log WHERE domain = ? AND created_at > (NOW() - INTERVAL 24 HOUR) LIMIT 1");
+    // Анти-дубль под локом. Блокируем 24ч только УСПЕШНЫЙ лид (b24_id задан).
+    // Строки без b24_id (бронь/неудача/недоступный сайт) держат слот лишь 2 минуты —
+    // этого хватает против гонки, но законный повтор после транзиентной ошибки
+    // (например, сайт был временно недоступен) не блокируется.
+    $st = db()->prepare(
+        "SELECT id FROM leads_log WHERE domain = ? AND (
+            (b24_id IS NOT NULL AND created_at > NOW() - INTERVAL 24 HOUR)
+            OR created_at > NOW() - INTERVAL 2 MINUTE
+         ) LIMIT 1"
+    );
     $st->execute(array($domain));
     if ($st->fetchColumn()) { $release(); return array('ok' => true, 'dedup' => true); }
 

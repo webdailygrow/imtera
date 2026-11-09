@@ -9,7 +9,22 @@ require_once __DIR__ . '/../lib/security.php';
 
 $cfg = app_config();
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+// CORS: свой кабинет + лендинги imtera.ru (лид создаётся с лендинга)
+$allowedOrigins = array($cfg['APP_URL'], 'https://imtera.ru', 'https://www.imtera.ru', 'https://new.imtera.ru');
+$origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+header('Access-Control-Allow-Origin: ' . (in_array($origin, $allowedOrigins, true) ? $origin : $cfg['APP_URL']));
+
+// Лиды создаём ТОЛЬКО с лендинга imtera.ru/seo-audit. На seo-audit-ai.ru (его собственный
+// лендинг шлёт со своего origin) создание лида отключено — тот же код гейтит по origin/referer.
+$imteraLeadHosts = array('imtera.ru', 'www.imtera.ru', 'new.imtera.ru');
+$leadHost = $origin ? parse_url($origin, PHP_URL_HOST) : '';
+if (!$leadHost && !empty($_SERVER['HTTP_REFERER'])) {
+    $leadHost = parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST);
+}
+$leadAllowed = in_array($leadHost, $imteraLeadHosts, true);
+header('Vary: Origin');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_encode(array('ok'=>false)); exit; }
@@ -41,9 +56,12 @@ $meta['utm'] = implode('&', $utmParts);
 echo json_encode(array('ok' => true, 'queued' => true));
 if (function_exists('fastcgi_finish_request')) { @fastcgi_finish_request(); }
 
-try {
-    lead_create_from_url($url, $cfg, $meta);
-} catch (Exception $e) {
-    // молча — это фоновая задача лид-магнита
-    error_log('lead.php: ' . $e->getMessage());
+if ($leadAllowed) {
+    try {
+        lead_create_from_url($url, $cfg, $meta);
+    } catch (Exception $e) {
+        // молча — это фоновая задача лид-магнита
+        error_log('lead.php: ' . $e->getMessage());
+    }
 }
+// Если лид не с imtera.ru — ничего не создаём (seo-audit-ai.ru отключён).
