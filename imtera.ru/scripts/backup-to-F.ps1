@@ -43,3 +43,4 @@ Get-ChildItem $root -Directory |
   Out-File (Join-Path $root 'last-backup.log') -Encoding utf8 -Append
 
 Write-Host "Готово. Снимок в $dst (храним последние $keep суток)."
+exit 0   # robocopy отдаёт 1 при успешном копировании — нормализуем код выхода для планировщика
