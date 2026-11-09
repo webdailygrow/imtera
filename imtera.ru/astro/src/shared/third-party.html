@@ -57,6 +57,12 @@ _apxl.sendEvent = _apxl.sendEvent || function (args) {
 </noscript>
 <!-- /Пиксель Авито -->
 
+<!-- Хелпер целей Авито. avitoGoal('имя') шлёт событие в пиксель.
+     ВАЖНО: имя цели должно точно совпадать с целью в кабинете Авито (с учётом регистра).
+     Используемые цели: lead_form_submit (отправка заявки), audit_scan (проверка сайта),
+     audit_download (скачать отчёт), audit_messenger (переход в мессенджер). -->
+<script>window.avitoGoal=function(g){try{if(window._apxl&&_apxl.sendEvent){_apxl.sendEvent({type:'reachGoal',goalName:g});}}catch(e){}};</script>
+
 <!-- Виджет соцсетей DailyGrow -->
 <script>
   if (!window.dgSocialWidgetData) { window.dgSocialWidgetData = []; }

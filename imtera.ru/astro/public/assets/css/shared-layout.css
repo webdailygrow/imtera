@@ -1,0 +1,50 @@
+/* ══════════════════════════════════════════════════════════════════
+   ЕДИНЫЙ набор: шапка, подвал, размеры рабочей области (--maxw / 1200px).
+   Один источник на ВЕСЬ сайт — и Astro-страницы (Base.astro), и /seo-audit/.
+   Здесь НЕ должно быть дублей: правило для шапки/подвала/ширины живёт только тут.
+   Цвета — через токены страницы (--bg/--ink/--line/--surface/--brand).
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── NAV ─────────────────────────────────────────────────────────── */
+nav{position:sticky;top:0;z-index:100;background:color-mix(in srgb,var(--bg) 72%,transparent);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line);height:64px;display:flex;align-items:center}
+nav.scrolled{background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 1px 20px rgba(0,0,0,.25)}
+.nav-inner{max-width:var(--maxw,1200px);width:100%;margin:0 auto;padding:0;display:flex;align-items:center;gap:20px}
+.nav-logo{display:flex;align-items:center;text-decoration:none;margin-right:auto}
+.nav-logo img{width:auto;height:22px}
+.nav-links{display:flex;align-items:center;gap:22px}
+.nav-links a{color:var(--ink-soft);text-decoration:none;font-size:14px;font-weight:500;transition:color .15s;white-space:nowrap}
+.nav-links a:hover{color:var(--ink)}
+.nav-phone{font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
+.nav-cta{background:var(--brand);color:#fff;padding:9px 22px;border-radius:11px;
+  font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;border:none;cursor:pointer;
+  font-family:var(--font);box-shadow:0 6px 16px -6px rgba(59,116,255,.5);transition:background .2s,transform .2s,box-shadow .25s}
+.nav-cta:hover{background:var(--brand-ink);transform:translateY(-1px);box-shadow:0 10px 24px -8px rgba(59,116,255,.6)}
+
+/* ── FOOTER ──────────────────────────────────────────────────────── */
+footer{background:var(--surface);border-top:1px solid var(--line);padding:0;margin:0}
+.footer-inner{max-width:var(--maxw,1200px);margin:0 auto;display:grid;grid-template-columns:2fr 1fr;
+  gap:40px;padding:48px 40px 36px}
+.footer-brand img{height:26px;width:auto;margin-bottom:10px}
+.footer-brand p{font-size:13.5px;color:var(--ink-soft);line-height:1.7;max-width:260px}
+.footer-col h4{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:14px}
+.footer-col a{display:block;font-size:14px;color:var(--ink-soft);text-decoration:none;margin-bottom:8px;transition:color .2s}
+.footer-col a:hover{color:var(--ink)}
+.footer-contacts a,.footer-contacts .footer-addr{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-soft);
+  text-decoration:none;margin-bottom:8px;transition:color .15s}
+.footer-contacts a:hover{color:var(--ink)}
+.footer-bottom{max-width:var(--maxw,1200px);margin:0 auto;padding:20px 40px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:flex-start;font-size:12px;color:var(--ink-soft);flex-wrap:wrap;gap:12px}
+.footer-docs{display:flex;gap:16px;align-items:center}
+.footer-docs a{font-size:12px;color:var(--ink-soft);text-decoration:none;transition:color .15s}
+.footer-docs a:hover{color:var(--ink)}
+
+/* ── МОБИЛЬНЫЕ (шапка/подвал) ─────────────────────────────────────── */
+@media(max-width:900px){
+  nav .nav-links{display:none}
+  nav .nav-phone{display:none}
+  .nav-inner{padding:0 16px;gap:10px}
+  .nav-logo img{height:19px}
+  .footer-inner{display:flex;flex-direction:column;gap:20px;padding:32px 20px 20px}
+  .footer-bottom{padding:16px 20px;flex-direction:column;gap:6px;text-align:center}
+}

@@ -231,6 +231,7 @@ function submitForm() {
 
 function showSuccess() {
   ymGoal('form_submit');
+  if (window.avitoGoal) avitoGoal('lead_form_submit');
   var box = document.querySelector('#im-modal > div');
   if (!box) return;
   box.innerHTML = '<div style="text-align:center;padding:20px 0">' +
@@ -267,6 +268,7 @@ function submitHeroForm() {
     captchaContainer: 'hf-captcha'
   }, function() {
     ymGoal('form_submit');
+    if (window.avitoGoal) avitoGoal('lead_form_submit');
     var box = document.getElementById('hero-form-box');
     if (box) box.innerHTML = '<div style="text-align:center;padding:40px 20px">' +
       '<div style="font-size:48px;margin-bottom:14px">✅</div>' +
