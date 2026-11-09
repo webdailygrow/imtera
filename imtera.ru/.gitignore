@@ -1,4 +1,6 @@
-# ── Собранный сайт — пересобирается из site/ через build.py ──
+# ── Собранный сайт — пересобирается из исходников ──
+astro/dist/
+astro/node_modules/
 site/dist/
 
 # ── Приложение (app.imtera.ru): свой git-репо app/SaaS + деплой ──
