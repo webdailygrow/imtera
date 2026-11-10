@@ -41,6 +41,92 @@ function yandex_exchange_code($code) {
     return is_array($data) ? $data : array('error' => 'bad_response');
 }
 
+// ─── Вход через Яндекс (Yandex ID) ───────────────────────────────────────────
+// Отдельный redirect_uri (страница входа), не путать с подключением данных проекта.
+
+// Креды приложения для входа: отдельное приложение Яндекса (login:*), иначе падаем на основное.
+function yandex_login_client() {
+    $cfg = app_config();
+    return array(
+        'id'     => !empty($cfg['YANDEX_LOGIN_CLIENT_ID'])     ? $cfg['YANDEX_LOGIN_CLIENT_ID']     : $cfg['YANDEX_CLIENT_ID'],
+        'secret' => !empty($cfg['YANDEX_LOGIN_CLIENT_SECRET']) ? $cfg['YANDEX_LOGIN_CLIENT_SECRET'] : $cfg['YANDEX_CLIENT_SECRET'],
+    );
+}
+
+// CSRF-метка входа через Яндекс. Храним на сервере (не в куке): кука SameSite не доживает
+// до возврата с oauth.yandex.ru, из-за чего вход срывался. Таблица самовосстанавливающаяся.
+function yandex_login_state_table() {
+    static $done = false;
+    if ($done) return;
+    db()->exec("CREATE TABLE IF NOT EXISTS oauth_login_states (
+        state_hash CHAR(64) NOT NULL PRIMARY KEY,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at DATETIME NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $done = true;
+}
+
+// Выдаём новый state и сохраняем его хэш на сервере. Возвращает сырой state для redirect.
+function yandex_login_state_issue($ttl = 900) {
+    yandex_login_state_table();
+    $state = bin2hex(random_bytes(16));
+    $hash  = hash('sha256', $state);
+    $exp   = date('Y-m-d H:i:s', time() + (int)$ttl);
+    db()->prepare('INSERT INTO oauth_login_states (state_hash, expires_at) VALUES (?,?)')->execute(array($hash, $exp));
+    // Чистим протухшие, чтобы таблица не росла
+    db()->exec("DELETE FROM oauth_login_states WHERE expires_at < NOW()");
+    return $state;
+}
+
+// Проверяем и гасим state (одноразовый). true — метка валидна и не просрочена.
+function yandex_login_state_consume($state) {
+    if (!$state || !ctype_xdigit($state)) return false;
+    yandex_login_state_table();
+    $hash = hash('sha256', $state);
+    $st = db()->prepare('SELECT 1 FROM oauth_login_states WHERE state_hash = ? AND expires_at > NOW() LIMIT 1');
+    $st->execute(array($hash));
+    $ok = (bool)$st->fetchColumn();
+    db()->prepare('DELETE FROM oauth_login_states WHERE state_hash = ?')->execute(array($hash));
+    return $ok;
+}
+
+// Обмен кода на токен с произвольным redirect_uri и (опц.) кредами приложения — для входа в ЛК.
+function yandex_oauth_token($code, $redirect_uri, $client_id = null, $client_secret = null) {
+    $cfg = app_config();
+    $post = array(
+        'grant_type'    => 'authorization_code',
+        'code'          => $code,
+        'client_id'     => $client_id     !== null ? $client_id     : $cfg['YANDEX_CLIENT_ID'],
+        'client_secret' => $client_secret !== null ? $client_secret : $cfg['YANDEX_CLIENT_SECRET'],
+        'redirect_uri'  => $redirect_uri,
+    );
+    $ch = curl_init('https://oauth.yandex.ru/token');
+    curl_setopt_array($ch, array(
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => http_build_query($post),
+        CURLOPT_TIMEOUT        => 20,
+    ));
+    $resp = curl_exec($ch);
+    unset($ch);
+    $data = json_decode($resp, true);
+    return is_array($data) ? $data : array('error' => 'bad_response');
+}
+
+// Данные пользователя Яндекса по access-токену: id, login, default_email, имя.
+function yandex_login_info($token) {
+    $ch = curl_init('https://login.yandex.ru/info?format=json');
+    curl_setopt_array($ch, array(
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER     => array('Authorization: OAuth ' . $token),
+        CURLOPT_TIMEOUT        => 20,
+    ));
+    $resp = curl_exec($ch);
+    unset($ch);
+    $data = json_decode($resp, true);
+    return is_array($data) ? $data : array('error' => 'bad_response');
+}
+
 // Обновляем access-токен по refresh-токену.
 function yandex_refresh_token($refresh_token) {
     $cfg = app_config();

@@ -10,8 +10,21 @@ require_once __DIR__ . '/../lib/projects.php';
 require_once __DIR__ . '/seo_engine.php';
 
 $cfg = app_config();
-header('Access-Control-Allow-Origin: ' . $cfg['APP_URL']);
-header('Access-Control-Allow-Credentials: true');
+// CORS: разрешаем свой домен и сайт imtera.ru (лендинг-лидмагнит на другом поддомене/домене).
+// Для анонимного скана кук не нужно (фронт шлёт credentials:'omit'), поэтому без Allow-Credentials для внешних origin.
+$allowedOrigins = array(
+    $cfg['APP_URL'],
+    'https://imtera.ru', 'https://www.imtera.ru', 'https://new.imtera.ru',
+);
+$origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+if (in_array($origin, $allowedOrigins, true)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Vary: Origin');
+    if ($origin === $cfg['APP_URL']) header('Access-Control-Allow-Credentials: true');
+} else {
+    header('Access-Control-Allow-Origin: ' . $cfg['APP_URL']);
+    header('Access-Control-Allow-Credentials: true');
+}
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 header('Content-Type: application/json; charset=utf-8');
@@ -29,9 +42,12 @@ $user = auth_current_user(); // может быть null — анонимный 
 $isLead = !empty($body['lead']);
 if ($isLead) {
     $user = null;
-    // Антибот для публичного лендинга: honeypot + токен страницы + SmartCaptcha
+    // Антибот для публичного лендинга: honeypot + подписанный токен страницы.
+    // Капчу на скане НЕ требуем: страница аудита статическая и не шлёт cap-токен,
+    // а общий SMARTCAPTCHA_SECRET включил бы проверку и ломал бы скан (403).
+    // Капча остаётся на форме заявки (contact_lead.php). Скан защищён honeypot+токеном+лимитами.
     require_once __DIR__ . '/../lib/security.php';
-    if (!sec_request_ok($cfg, $body, client_ip())) {
+    if (!sec_request_ok($cfg, $body, client_ip(), false)) {
         http_response_code(403);
         echo json_encode(array('ok'=>false,'error'=>'Не удалось подтвердить запрос. Обновите страницу и попробуйте снова.'), JSON_UNESCAPED_UNICODE);
         exit;

@@ -45,6 +45,11 @@ return array(
     // Токен-гвард крон-скриптов (cron/*.php?token=...)
     'INSTALL_TOKEN' => 'setup-xxxxxxxx',
 
+    // Отдельный токен для админки/отчётов (admin/stats.php, api/site_report.php).
+    // Разведён с INSTALL_TOKEN, чтобы утечка крон-URL не открывала админку с лидами.
+    // Если пусто - используется INSTALL_TOKEN (фолбэк на период перехода).
+    'ADMIN_TOKEN' => 'admin-xxxxxxxx',
+
     // Яндекс OAuth (одно приложение «AI DailyGrow» на Метрику/Вебмастер/Директ)
     // Для Директа в приложении включить scope direct:api. Redirect строго на callback.php.
     'YANDEX_CLIENT_ID'     => 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',

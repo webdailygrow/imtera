@@ -12,7 +12,7 @@ require_once __DIR__ . '/../lib/yandex.php';
 header('Content-Type: application/json; charset=utf-8');
 $cfg = app_config();
 $tok = isset($_GET['token']) ? $_GET['token'] : '';
-if (empty($cfg['INSTALL_TOKEN']) || $tok !== $cfg['INSTALL_TOKEN']) {
+if (empty($cfg['INSTALL_TOKEN']) || !hash_equals((string)$cfg['INSTALL_TOKEN'], (string)$tok)) {
     http_response_code(403); echo json_encode(array('ok'=>false,'error'=>'forbidden')); exit;
 }
 

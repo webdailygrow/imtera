@@ -11,6 +11,8 @@ $login_msg = '';
 if (isset($_GET['login'])) {
     if ($_GET['login'] === 'expired') $login_msg = 'Ссылка для входа устарела или уже использована. Запросите новую.';
     elseif ($_GET['login'] === 'telegram_failed') $login_msg = 'Не удалось войти через Telegram. Попробуйте ещё раз.';
+    elseif ($_GET['login'] === 'yandex_failed') $login_msg = 'Не удалось войти через Яндекс. Попробуйте ещё раз.';
+    elseif ($_GET['login'] === 'closed') $login_msg = 'Регистрация закрыта. Доступ только для сотрудников, обратитесь к администратору.';
 }
 
 // История аудитов пользователя
@@ -42,6 +44,7 @@ $plan = $user ? $user['plan'] : 'free';
   <nav class="nav">
     <button id="themeToggle" class="theme-toggle" type="button" aria-label="Сменить тему" title="Светлая / тёмная тема"></button>
     <?php if ($user): ?>
+      <a href="/app/kb.php" class="nav-a">База знаний</a>
       <span class="muted"><?= htmlspecialchars($user['name'] ?: $user['email'] ?: 'Аккаунт') ?></span>
       <a href="#" id="logout" class="btn btn-ghost">Выйти</a>
     <?php else: ?>
@@ -59,17 +62,12 @@ $plan = $user ? $user['plan'] : 'free';
     <?php if ($login_msg): ?><div class="notice err"><?= htmlspecialchars($login_msg) ?></div><?php endif; ?>
 
     <div class="card" style="margin-top:18px">
-      <?php if (!empty($cfg['TELEGRAM_BOT_NAME'])): ?>
-        <div style="font-weight:700;margin-bottom:10px">Быстрый вход</div>
-        <script async src="https://telegram.org/js/telegram-widget.js?22"
-          data-telegram-login="<?= htmlspecialchars($cfg['TELEGRAM_BOT_NAME']) ?>"
-          data-size="large" data-radius="10"
-          data-auth-url="<?= htmlspecialchars($cfg['APP_URL']) ?>/api/auth/telegram.php"
-          data-request-access="write"></script>
-        <div style="display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--ink-soft);font-size:13px">
-          <span style="flex:1;height:1px;background:var(--line)"></span>или по почте<span style="flex:1;height:1px;background:var(--line)"></span>
-        </div>
-      <?php endif; ?>
+      <a href="<?= htmlspecialchars($cfg['APP_URL']) ?>/api/auth/yandex/start.php" class="btn" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fc3f1d;color:#fff;font-weight:700">
+        <span style="font-weight:900;font-size:17px">Я</span> Войти через Яндекс
+      </a>
+      <div style="display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--ink-soft);font-size:13px">
+        <span style="flex:1;height:1px;background:var(--line)"></span>или по почте<span style="flex:1;height:1px;background:var(--line)"></span>
+      </div>
 
       <form id="mform">
         <label class="muted" style="font-size:13px">E-mail</label>

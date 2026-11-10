@@ -62,10 +62,31 @@ function auth_logout() {
 
 // ─── ПОЛЬЗОВАТЕЛИ И ПРИВЯЗКИ ─────────────────────────────────────────────────
 
+// Белый список почт: если задан ALLOWED_EMAILS, завести/пустить можно только эти адреса
+// (даже при закрытой регистрации). Пустой/не задан — ограничение по ALLOWED_EMAILS не действует.
+function auth_email_allowed($cfg, $email) {
+    if (empty($cfg['ALLOWED_EMAILS'])) return true;
+    $email = strtolower(trim((string)$email));
+    $list = array_map(function ($e) { return strtolower(trim($e)); }, (array)$cfg['ALLOWED_EMAILS']);
+    return $email !== '' && in_array($email, $list, true);
+}
+
+// Самовосстановление схемы привязок: в ENUM изначально не было 'yandex',
+// из-за чего вход через Яндекс писался пустым значением и ломал повторный вход.
+function auth_ensure_schema() {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try { db()->exec("ALTER TABLE identities MODIFY provider ENUM('telegram','email','max','yandex') NOT NULL"); } catch (Throwable $e) {}
+    // Чиним записи, где yandex когда-то сохранился пустым значением (ENUM без 'yandex')
+    try { db()->exec("UPDATE identities SET provider='yandex' WHERE provider=''"); } catch (Throwable $e) {}
+}
+
 // Находим пользователя по привязке, при отсутствии — создаём.
 // $email при наличии дополнительно связывает/заполняет учётку.
 function auth_find_or_create($provider, $uid, $meta = array(), $email = null, $name = null) {
     $pdo = db();
+    auth_ensure_schema();
 
     // 1. Уже есть такая привязка?
     $st = $pdo->prepare('SELECT user_id FROM identities WHERE provider = ? AND provider_uid = ? LIMIT 1');
@@ -86,11 +107,13 @@ function auth_find_or_create($provider, $uid, $meta = array(), $email = null, $n
         if ($u) $user_id = (int) $u['id'];
     }
 
-    // 3. Иначе создаём нового пользователя (если регистрация открыта)
+    // 3. Иначе создаём нового пользователя (если регистрация открыта или почта в белом списке)
     if (!$user_id) {
         $cfg = app_config();
         $regOpen = !isset($cfg['REGISTRATION_OPEN']) || $cfg['REGISTRATION_OPEN'];
-        if (!$regOpen) return null; // регистрация закрыта - новых не заводим, только вход существующих
+        // Закрытая регистрация: заводим только адреса из белого списка (наши сотрудники).
+        if (!$regOpen && !auth_email_allowed($cfg, $email)) return null;
+        if (!auth_email_allowed($cfg, $email)) return null; // белый список (если задан) — жёстко
         $st = $pdo->prepare('INSERT INTO users (email, email_verified, name) VALUES (?,?,?)');
         $st->execute(array($email, $provider === 'email' ? 1 : 0, $name));
         $user_id = (int) $pdo->lastInsertId();
@@ -98,8 +121,9 @@ function auth_find_or_create($provider, $uid, $meta = array(), $email = null, $n
         $pdo->prepare('UPDATE users SET email_verified = 1 WHERE id = ?')->execute(array($user_id));
     }
 
-    // 4. Создаём привязку
-    $pdo->prepare('INSERT INTO identities (user_id, provider, provider_uid, meta) VALUES (?,?,?,?)')
+    // 4. Создаём привязку (идемпотентно: при коллизии уникального ключа перенаправляем на нужного пользователя)
+    $pdo->prepare('INSERT INTO identities (user_id, provider, provider_uid, meta) VALUES (?,?,?,?)
+        ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), meta = VALUES(meta)')
         ->execute(array($user_id, $provider, (string)$uid, $meta ? json_encode($meta, JSON_UNESCAPED_UNICODE) : null));
 
     return $user_id;
@@ -111,13 +135,19 @@ function auth_request_magic_link($email) {
     $email = strtolower(trim($email));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return array('ok' => false, 'error' => 'Некорректный e-mail');
 
-    // Регистрация закрыта: ссылку шлём только существующим пользователям (сотрудникам)
+    // Белый список (если задан): шлём ссылку только разрешённым адресам
     $cfg0 = app_config();
+    if (!auth_email_allowed($cfg0, $email)) {
+        return array('ok' => false, 'error' => 'Доступ только для сотрудников - обратитесь к администратору.');
+    }
+    // Регистрация закрыта: ссылку шлём существующим пользователям или адресам из белого списка
     $regOpen = !isset($cfg0['REGISTRATION_OPEN']) || $cfg0['REGISTRATION_OPEN'];
     if (!$regOpen) {
         $st = db()->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
         $st->execute(array($email));
-        if (!$st->fetch()) return array('ok' => false, 'error' => 'Регистрация закрыта. Доступ только для сотрудников - обратитесь к администратору.');
+        if (!$st->fetch() && !auth_email_allowed($cfg0, $email)) {
+            return array('ok' => false, 'error' => 'Регистрация закрыта. Доступ только для сотрудников - обратитесь к администратору.');
+        }
     }
 
     // Антиспам: не чаще 1 письма в минуту на адрес

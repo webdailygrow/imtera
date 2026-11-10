@@ -12,7 +12,9 @@ $cfg = app_config();
 $user = auth_current_user();
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 // Техдоступ по install-токену (для проверки рендера без входа)
-$adminToken = (isset($_GET['token']) && !empty($cfg['INSTALL_TOKEN']) && hash_equals($cfg['INSTALL_TOKEN'], $_GET['token']));
+// Доступ по токену: отдельный ADMIN_TOKEN, иначе фолбэк на INSTALL_TOKEN (на период перехода)
+$adminSecret = !empty($cfg['ADMIN_TOKEN']) ? $cfg['ADMIN_TOKEN'] : (isset($cfg['INSTALL_TOKEN']) ? $cfg['INSTALL_TOKEN'] : '');
+$adminToken = (isset($_GET['token']) && $adminSecret !== '' && hash_equals((string)$adminSecret, (string)$_GET['token']));
 
 if ((!$user && !$adminToken) || !$id) { http_response_code(403); header('Content-Type: text/plain; charset=utf-8'); echo 'Нет доступа'; exit; }
 

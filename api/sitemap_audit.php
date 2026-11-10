@@ -11,10 +11,17 @@ require_once __DIR__ . '/seo_engine.php';   // audit_page(), fetch_page(), ua_ch
 require_once __DIR__ . '/../lib/sitemap.php';
 require_once __DIR__ . '/../lib/security.php';
 
-header('Content-Type: application/json; charset=utf-8');
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_encode(array('ok'=>false,'error'=>'POST only')); exit; }
-
 $cfg = app_config();
+header('Content-Type: application/json; charset=utf-8');
+// CORS: свой кабинет + лендинги imtera.ru
+$allowedOrigins = array($cfg['APP_URL'], 'https://imtera.ru', 'https://www.imtera.ru', 'https://new.imtera.ru');
+$origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+header('Access-Control-Allow-Origin: ' . (in_array($origin, $allowedOrigins, true) ? $origin : $cfg['APP_URL']));
+header('Vary: Origin');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_encode(array('ok'=>false,'error'=>'POST only')); exit; }
 $body = json_decode(file_get_contents('php://input'), true);
 if (!is_array($body)) $body = array();
 $action = isset($body['action']) ? $body['action'] : '';

@@ -23,9 +23,34 @@ function ng_ip_is_blocked($ip) {
     return false;
 }
 
+// Кириллический/IDN-хост → punycode (xn--...), иначе gethostbynamel/curl его не резолвят.
+function ng_idn_host($host) {
+    $host = trim((string)$host);
+    if ($host !== '' && preg_match('/[^\x00-\x7F]/', $host) && function_exists('idn_to_ascii')) {
+        $a = @idn_to_ascii($host, 0, defined('INTL_IDNA_VARIANT_UTS46') ? INTL_IDNA_VARIANT_UTS46 : 0);
+        if ($a) return $a;
+    }
+    return $host;
+}
+
+// Пересобрать URL с хостом в punycode (для IDN-доменов вроде бьютибот.рф).
+function ng_punycode_url($url) {
+    $p = @parse_url(trim((string)$url));
+    if (!$p || empty($p['host'])) return $url;
+    $ascii = ng_idn_host($p['host']);
+    if ($ascii === $p['host']) return $url;
+    $scheme = isset($p['scheme']) ? $p['scheme'] . '://' : '';
+    $user   = isset($p['user']) ? $p['user'] . (isset($p['pass']) ? ':' . $p['pass'] : '') . '@' : '';
+    $port   = isset($p['port']) ? ':' . $p['port'] : '';
+    $path   = isset($p['path']) ? $p['path'] : '';
+    $query  = isset($p['query']) ? '?' . $p['query'] : '';
+    $frag   = isset($p['fragment']) ? '#' . $p['fragment'] : '';
+    return $scheme . $user . $ascii . $port . $path . $query . $frag;
+}
+
 // Все A/AAAA записи хоста публичные? Пусто/приватное - блок.
 function ng_host_is_safe($host) {
-    $host = trim($host);
+    $host = ng_idn_host(trim($host)); // .рф и прочие IDN → punycode перед резолвом
     if ($host === '') return false;
     // Если это уже IP - проверяем напрямую
     if (filter_var($host, FILTER_VALIDATE_IP)) return !ng_ip_is_blocked($host);

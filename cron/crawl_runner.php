@@ -19,7 +19,7 @@ require_once __DIR__ . '/../lib/tasks.php';
 
 $cfg = app_config();
 $token = isset($_GET['token']) ? $_GET['token'] : (isset($argv[1]) ? $argv[1] : '');
-if (!$token || $token !== $cfg['INSTALL_TOKEN']) { http_response_code(403); echo 'forbidden'; exit; }
+if (empty($cfg['INSTALL_TOKEN']) || !hash_equals((string)$cfg['INSTALL_TOKEN'], (string)$token)) { http_response_code(403); echo 'forbidden'; exit; }
 header('Content-Type: text/plain; charset=utf-8');
 
 // Настройки (скорость/объём)

@@ -7,7 +7,9 @@ require_once __DIR__ . '/../lib/db.php';
 $cfg = app_config();
 
 $token = isset($_GET['token']) ? $_GET['token'] : '';
-if (!isset($cfg['INSTALL_TOKEN']) || !hash_equals((string)$cfg['INSTALL_TOKEN'], (string)$token)) {
+// Админка на отдельном ADMIN_TOKEN; пока он не задан - фолбэк на INSTALL_TOKEN (без простоя)
+$adminSecret = !empty($cfg['ADMIN_TOKEN']) ? $cfg['ADMIN_TOKEN'] : (isset($cfg['INSTALL_TOKEN']) ? $cfg['INSTALL_TOKEN'] : '');
+if ($adminSecret === '' || !hash_equals((string)$adminSecret, (string)$token)) {
     http_response_code(403);
     header('Content-Type: text/plain; charset=utf-8');
     echo 'forbidden';
@@ -36,6 +38,14 @@ $l_b24   = (int) q1("SELECT COUNT(*) FROM leads_log WHERE b24_id IS NOT NULL");
 // ── Аномалии: топ IP по числу проверок за сегодня ──
 $ip_top = qa("SELECT ip, COUNT(*) c FROM audits WHERE created_at >= CURDATE() AND ip IS NOT NULL GROUP BY ip ORDER BY c DESC LIMIT 12");
 $ANOM_IP = 30; // порог: подозрительно много проверок с одного IP за день
+
+// Адрес (город/регион) по IP — через уже существующий резолвер лид-магнита
+require_once __DIR__ . '/../lib/lead.php';
+$ip_geo = array();
+foreach ($ip_top as $r) {
+    $ip = isset($r['ip']) ? $r['ip'] : '';
+    if ($ip !== '' && !isset($ip_geo[$ip])) $ip_geo[$ip] = lead_geo_city($ip);
+}
 
 // ── По дням (14) ──
 $by_day = qa("SELECT DATE(created_at) d, COUNT(*) a, COUNT(DISTINCT domain) dom, COUNT(DISTINCT ip) ips
@@ -110,11 +120,12 @@ function h($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
   <h2>Топ IP за сегодня <span class="muted" style="font-size:13px;font-weight:400">(поиск аномалий / абьюза)</span></h2>
   <table>
-    <tr><th>IP</th><th>Проверок сегодня</th><th></th></tr>
-    <?php if (!$ip_top): ?><tr><td colspan="3" class="muted">Сегодня проверок ещё не было.</td></tr><?php endif; ?>
-    <?php foreach ($ip_top as $r): $c=(int)$r['c']; ?>
+    <tr><th>IP</th><th>Адрес</th><th>Проверок сегодня</th><th></th></tr>
+    <?php if (!$ip_top): ?><tr><td colspan="4" class="muted">Сегодня проверок ещё не было.</td></tr><?php endif; ?>
+    <?php foreach ($ip_top as $r): $c=(int)$r['c']; $geo = isset($ip_geo[$r['ip']]) ? $ip_geo[$r['ip']] : ''; ?>
     <tr>
       <td><code><?= h($r['ip']) ?></code><?= $c > $ANOM_IP ? '<span class="flag">аномалия</span>' : '' ?></td>
+      <td><?= $geo !== '' ? h($geo) : '<span class="muted">—</span>' ?></td>
       <td><?= $c ?></td>
       <td><div class="bar"><span style="width:<?= min(100, round($c / max($ANOM_IP,1) * 100)) ?>%"></span></div></td>
     </tr>

@@ -24,6 +24,7 @@ function ua_yandex()  { return 'Mozilla/5.0 (compatible; YandexBot/3.0; +http://
 
 function fetch_page($page_url, $ua, $timeout_ms) {
     require_once __DIR__ . '/../lib/net_guard.php';
+    $page_url = ng_punycode_url($page_url); // IDN-домены (.рф) → punycode, иначе не резолвятся
     // SSRF: до запроса проверяем схему/порт/хост (резолв в приватный IP = отказ)
     if (!ng_url_is_safe($page_url)) {
         return array('status' => 0, 'body' => '', 'headers' => array(),

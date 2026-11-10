@@ -5,8 +5,13 @@
  * Для открытия уже сделанного аудита по ссылке из лида - без повторного обхода.
  */
 require_once __DIR__ . '/../lib/db.php';
+$cfg = app_config();
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+// CORS: свой кабинет + лендинги imtera.ru (данные аудита публичны по ссылке из лида)
+$allowedOrigins = array($cfg['APP_URL'], 'https://imtera.ru', 'https://www.imtera.ru', 'https://new.imtera.ru');
+$origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '';
+header('Access-Control-Allow-Origin: ' . (in_array($origin, $allowedOrigins, true) ? $origin : $cfg['APP_URL']));
+header('Vary: Origin');
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $domain = isset($_GET['domain']) ? trim($_GET['domain']) : '';
