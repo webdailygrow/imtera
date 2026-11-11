@@ -1,7 +1,0 @@
----
-// Подвал сайта. Разметка — единый источник src/shared/footer.html, тот же файл
-// подставляется в страницу аудита при сборке (build.mjs). Правка в одном месте
-// применяется на всём сайте, включая /seo-audit/.
-import footerHtml from '../shared/footer.html?raw';
----
-<Fragment set:html={footerHtml} />
