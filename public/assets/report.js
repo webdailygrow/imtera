@@ -202,6 +202,22 @@
       return '<div class="kcard"><div class="klbl">'+k.l+'</div><div class="kval '+k.c+'">'+k.v+'</div><div class="ksub">'+k.s+'</div></div>';
     }).join('')+'</div>';
 
+    // GEO: готовность к AI-поиску (доля пройденных пунктов в секции ai_search) — как на лендинге
+    var geoPct = null;
+    (function(){ var s=sections.find(function(x){return x.id==='ai_search';}); if(s){ var it=s.items||[]; var ok=it.filter(function(i){return i.status==='ok';}).length; geoPct=it.length?Math.round(ok/it.length*100):null; } })();
+    function geoLabel(p){ var w=p>=80?'Высокая':(p>=50?'Средняя':'Низкая'); return w+' · '+p+'%'; }
+    if(geoPct!=null){
+      html += '<div class="geo-card">'
+        + '<div class="geo-main"><div class="geo-t">Готовность к AI-поиску <span class="geo-nw">ChatGPT · Алиса · DeepSeek</span></div>'
+        + '<div class="geo-v">'+geoLabel(geoPct)+'</div>'
+        + '<div class="geo-bar"><span style="width:'+geoPct+'%"></span></div></div>'
+        + '<div class="geo-info"><b>Как считается показатель</b>'
+        + '<i>Структура и разметка<em>40%</em></i>'
+        + '<i>Доступность контента<em>30%</em></i>'
+        + '<i>Смысловая релевантность<em>20%</em></i>'
+        + '<i>Бренд и источники<em>10%</em></i></div></div>';
+    }
+
     // Инсайты ИИ
     if(rep.aiInsights){
       html += '<div class="insight"><div class="lbl">✦ Выводы ИИ-аналитика</div>'+esc(rep.aiInsights)+'</div>';

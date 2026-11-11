@@ -380,15 +380,17 @@ function yandex_metrika_direct_conversions($token, $counter_id, $date1, $date2, 
     );
     $r = yandex_api_get('https://api-metrika.yandex.net/stat/v1/data?' . http_build_query($params), $token);
     if (isset($r['error'])) return array('error' => $r['error']);
-    $map = array();
+    // id Метрики не всегда совпадает с id сущности Директа, поэтому ведём ещё карту по имени (оно совпадает).
+    $map = array(); $nmap = array();
     foreach (isset($r['data']) ? $r['data'] : array() as $row) {
         $id = isset($row['dimensions'][0]['id']) ? (string)$row['dimensions'][0]['id'] : '';
-        if ($id === '') continue;
+        $nm = isset($row['dimensions'][0]['name']) ? (string)$row['dimensions'][0]['name'] : '';
         $mx = isset($row['metrics']) ? $row['metrics'] : array();
         $conv = 0; foreach ($mx as $m) $conv += (int)round($m);
-        $map[$id] = $conv;
+        if ($id !== '') $map[$id] = $conv;
+        if ($nm !== '') $nmap[$nm] = (isset($nmap[$nm]) ? $nmap[$nm] : 0) + $conv;
     }
-    return array('map' => $map);
+    return array('map' => $map, 'nmap' => $nmap);
 }
 
 // Дневные конверсии с рекламного трафика из Метрики (разрез по дате) по выбранным целям.

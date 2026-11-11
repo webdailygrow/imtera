@@ -30,9 +30,12 @@ $plan = $user ? $user['plan'] : 'free';
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Личный кабинет — SEO Audit AI</title>
+<title>Личный кабинет — Imtera</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/favicon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="/assets/styles.css?v=108">
+<link rel="stylesheet" href="/assets/styles.css?v=111">
 <script>
 // Применяем сохранённую тему до отрисовки, чтобы не было мигания
 (function(){try{var t=localStorage.getItem('sa_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
@@ -40,10 +43,11 @@ $plan = $user ? $user['plan'] : 'free';
 </head>
 <body>
 <header class="top"><div class="wrap row">
-  <a class="brand" href="/"><span class="logo">SA</span> SEO&nbsp;Audit&nbsp;<span style="color:var(--ai)">AI</span></a>
+  <a class="brand" href="/" aria-label="Imtera"><img class="brand-logo logo-on-dark" src="/assets/logo-on-dark.webp" alt="Imtera" height="22"><img class="brand-logo logo-on-light" src="/assets/logo-on-light.webp" alt="Imtera" height="22"></a>
   <nav class="nav">
     <button id="themeToggle" class="theme-toggle" type="button" aria-label="Сменить тему" title="Светлая / тёмная тема"></button>
     <?php if ($user): ?>
+      <?php if (is_admin_user($user)): ?><a href="/app/stats.php" class="nav-a">Аналитика</a><?php endif; ?>
       <a href="/app/kb.php" class="nav-a">База знаний</a>
       <span class="muted"><?= htmlspecialchars($user['name'] ?: $user['email'] ?: 'Аккаунт') ?></span>
       <a href="#" id="logout" class="btn btn-ghost">Выйти</a>
@@ -122,7 +126,7 @@ $plan = $user ? $user['plan'] : 'free';
 <?php endif; ?>
 </main>
 
-<script src="/assets/report.js?v=6"></script>
+<script src="/assets/report.js?v=7"></script>
 <script>
 var AI_ALLOWED = <?= $ai_allowed ? 'true' : 'false' ?>;
 
@@ -535,7 +539,7 @@ function wireWordstat(){
 
 // ── Система вкладок: переключение + ленивая загрузка + перетаскивание + запоминание ──
 var BLK_LOADED={};
-var BLK_LOADERS={ ai:loadTasks, ws:loadWordstat, pos:loadPositions, aivis:loadAiVisibility, stat:loadTraffic, art:loadArticles }; // pages грузится отдельно
+var BLK_LOADERS={ ai:loadTasks, ws:loadWordstat, pos:loadPositions, aivis:loadAiVisibility, stat:loadTraffic, art:loadArticles, camp:loadDirect }; // pages грузится отдельно
 // Перенос статичных блоков (форма проверки, история) в парковку — чтобы пересборка панели их не удалила.
 function parkExternals(){
   var park=document.getElementById('extPark'); if(!park) return;
@@ -769,9 +773,9 @@ function renderAiVisibility(data){
 }
 
 // ── Реклама: Яндекс.Директ (чтение + ИИ-разбор) ──
-var ADS_OV=null, ADS_SERIES=[], ADS_SORT=null;
+var CAMP_OV=null, CAMP_SERIES=[], CAMP_SORT=null;
 // Бейдж динамики к прошлому периоду. goodUp: рост — это хорошо (зелёный). Для расхода goodUp=null (нейтрально).
-function adsPct(cur,prev,goodUp){
+function campPct(cur,prev,goodUp){
   cur=+cur||0; prev=+prev||0;
   if(prev===0 && cur===0) return '';
   if(prev===0) return '<span class="dlt good">новое</span>';
@@ -804,7 +808,11 @@ function periodRange(){
   return {from:ymd(f),to:ymd(now)};
 }
 // Перезагрузка вкладок, зависящих от периода (сейчас — «Реклама»), при смене общего фильтра дат
-function reloadPeriodTabs(){ if(BLK_LOADED && BLK_LOADED.stat) loadTraffic(); }
+// Перезагрузка вкладок, зависящих от верхних фильтров (период/цели): Статистика и Реклама.
+function reloadPeriodTabs(){
+  if(BLK_LOADED && BLK_LOADED.stat) loadTraffic();
+  if(BLK_LOADED && BLK_LOADED.camp) loadDirect(); // период берёт из CUR.period, заявки — по выбранным целям
+}
 // ── Вкладка «Статистика»: разбивка трафика по источникам из Метрики ──
 function loadTraffic(){
   var box=document.getElementById('statBox'); if(!box) return;
@@ -1015,11 +1023,19 @@ function renderTraffic(t, daily){
   });
   stChartBind(box);
 }
+// Возвращает ВИДИМЫЙ #campBox (на странице элемент может оказаться в нескольких экземплярах —
+// getElementById берёт первый, иногда скрытый; пишем в тот, что реально виден пользователю).
+function campBoxEl(){
+  var all=document.querySelectorAll('#campBox');
+  for(var i=0;i<all.length;i++){ if(all[i].offsetParent!==null) return all[i]; }
+  return all.length ? all[all.length-1] : null;
+}
 function loadDirect(){
-  var box=document.getElementById('adsBox'); if(!box) return;
-  BLK_LOADED.ads=true;
-  adsLoadStates();
-  var arch=(ADS_STATES.indexOf('archived')>=0)?'&archived=1':'';
+  var box=campBoxEl(); if(!box) return;
+  box.innerHTML='<div class="muted" style="font-size:13px">Загружаю данные Директа…</div>';
+  BLK_LOADED.camp=true;
+  campLoadStates();
+  var arch=(CAMP_STATES.indexOf('archived')>=0)?'&archived=1':'';
   var rg=periodRange();
   fetch('/api/ychannel.php?project='+CUR.pid+'&days='+periodDays()+'&from='+rg.from+'&to='+rg.to+arch,{credentials:'include'})
     .then(function(r){return r.json();})
@@ -1048,8 +1064,9 @@ function loadDirect(){
           '<a class="btn btn-primary mini" href="/api/yandex/connect.php?project='+CUR.pid+'&provider=yandex_direct">Переподключить Директ</a>';
         return;
       }
-      ADS_SERIES=d.series||[];
-      renderDirect(d.overview);
+      CAMP_SERIES=d.series||[];
+      try { renderDirect(d.overview); }
+      catch(e){ box.innerHTML='<div class="notice err">Не удалось отрисовать рекламу: '+esc((e&&e.message)||String(e))+'</div>'; }
     })
     .catch(function(){ box.innerHTML='<div class="notice err">Ошибка сети</div>'; });
 }
@@ -1057,18 +1074,18 @@ function moneyRu(v){ return Number(v||0).toLocaleString('ru-RU',{maximumFraction
 // Дата YYYY-MM-DD → «28 августа 2026»
 function fmtRuDate(s){ if(!s) return ''; var M=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря']; var p=String(s).split('-'); if(p.length<3) return s; return parseInt(p[2],10)+' '+M[parseInt(p[1],10)-1]+' '+p[0]; }
 // Показатели графика (ключ, подпись, цвет). cr — конверсия (заявки/клики).
-var ADS_METRICS=[{k:'cost',n:'Расход',c:'#3b82f6'},{k:'impr',n:'Показы',c:'#8b5cf6'},{k:'clicks',n:'Клики',c:'#f59e0b'},{k:'conv',n:'Заявки',c:'#22c55e'},{k:'cr',n:'Конверсия',c:'#06b6d4'}];
-var ADS_CHART_ON=['cost','conv'];   // включённые линии
-var ADS_CHART_MODE='auto';          // auto|day|week|month
-var ADS_CHART_VIS=true;             // показывать ли график (запоминается на проект)
-function adsChartVisLoad(){ try{ ADS_CHART_VIS=(localStorage.getItem('ads_chart_vis_'+CUR.pid)!=='0'); }catch(e){ ADS_CHART_VIS=true; } }
-function adsChartVisSave(){ try{ localStorage.setItem('ads_chart_vis_'+CUR.pid, ADS_CHART_VIS?'1':'0'); }catch(e){} }
-function adsChartLoad(){ try{ var s=localStorage.getItem('ads_chart_on_'+CUR.pid); if(s){ var a=JSON.parse(s); if(a&&a.length) ADS_CHART_ON=a; } var m=localStorage.getItem('ads_chart_mode_'+CUR.pid); if(m) ADS_CHART_MODE=m; }catch(e){} }
-function adsChartSave(){ try{ localStorage.setItem('ads_chart_on_'+CUR.pid, JSON.stringify(ADS_CHART_ON)); localStorage.setItem('ads_chart_mode_'+CUR.pid, ADS_CHART_MODE); }catch(e){} }
-function adsAutoMode(){ var d=periodDays(); return d<=14?'day':(d<=90?'week':'month'); }
-function adsEffMode(){ return ADS_CHART_MODE==='auto'?adsAutoMode():ADS_CHART_MODE; }
+var CAMP_METRICS=[{k:'cost',n:'Расход',c:'#3b82f6'},{k:'impr',n:'Показы',c:'#8b5cf6'},{k:'clicks',n:'Клики',c:'#f59e0b'},{k:'conv',n:'Заявки',c:'#22c55e'},{k:'cr',n:'Конверсия',c:'#06b6d4'}];
+var CAMP_CHART_ON=['cost','conv'];   // включённые линии
+var CAMP_CHART_MODE='auto';          // auto|day|week|month
+var CAMP_CHART_VIS=true;             // показывать ли график (запоминается на проект)
+function campChartVisLoad(){ try{ CAMP_CHART_VIS=(localStorage.getItem('ads_chart_vis_'+CUR.pid)!=='0'); }catch(e){ CAMP_CHART_VIS=true; } }
+function campChartVisSave(){ try{ localStorage.setItem('ads_chart_vis_'+CUR.pid, CAMP_CHART_VIS?'1':'0'); }catch(e){} }
+function campChartLoad(){ try{ var s=localStorage.getItem('ads_chart_on_'+CUR.pid); if(s){ var a=JSON.parse(s); if(a&&a.length) CAMP_CHART_ON=a; } var m=localStorage.getItem('ads_chart_mode_'+CUR.pid); if(m) CAMP_CHART_MODE=m; }catch(e){} }
+function campChartSave(){ try{ localStorage.setItem('ads_chart_on_'+CUR.pid, JSON.stringify(CAMP_CHART_ON)); localStorage.setItem('ads_chart_mode_'+CUR.pid, CAMP_CHART_MODE); }catch(e){} }
+function campAutoMode(){ var d=periodDays(); return d<=14?'day':(d<=90?'week':'month'); }
+function campEffMode(){ return CAMP_CHART_MODE==='auto'?campAutoMode():CAMP_CHART_MODE; }
 // Группировка дневного ряда в дни/недели/месяцы
-function adsGroupSeries(series,mode){
+function campGroupSeries(series,mode){
   function pad(n){return (n<10?'0':'')+n;}
   var MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
   if(mode==='day'){ return series.map(function(p){ return {label:(p.date||'').slice(5).replace('-','.'),cost:p.cost||0,impr:p.impr||0,clicks:p.clicks||0,conv:p.conv||0}; }); }
@@ -1082,13 +1099,13 @@ function adsGroupSeries(series,mode){
   });
   return order.map(function(k){ return map[k]; });
 }
-var ADS_CHART_GEO=null; // геометрия для тултипа
+var CAMP_CHART_GEO=null; // геометрия для тултипа
 // Формат значения показателя
-function adsFmt(k,v){ if(k==='cost') return moneyRu(v)+'₽'; if(k==='cr') return (Math.round(v*10)/10)+'%'; return moneyRu(v); }
+function campFmt(k,v){ if(k==='cost') return moneyRu(v)+'₽'; if(k==='cr') return (Math.round(v*10)/10)+'%'; return moneyRu(v); }
 // «Красивый» потолок оси
-function adsNice(m){ if(m<=0) return 1; var p=Math.pow(10,Math.floor(Math.log10(m))); var f=m/p; var s=f<=1?1:f<=2?2:f<=5?5:10; return s*p; }
+function campNice(m){ if(m<=0) return 1; var p=Math.pow(10,Math.floor(Math.log10(m))); var f=m/p; var s=f<=1?1:f<=2?2:f<=5?5:10; return s*p; }
 // Сглаженный путь (Catmull-Rom → кубические Безье)
-function adsSmooth(pts){
+function campSmooth(pts){
   if(pts.length<3) return 'M'+pts.map(function(p){return p[0]+','+p[1];}).join(' L');
   var d='M'+pts[0][0]+','+pts[0][1];
   for(var i=0;i<pts.length-1;i++){
@@ -1101,27 +1118,27 @@ function adsSmooth(pts){
 }
 // Внутренность графика. Один показатель → ось в реальных значениях (авто-масштаб),
 // несколько → нормировка каждой линии к своему максимуму (ось 0–100%). Линии сглажены.
-function adsChartInner(){
-  var raw=ADS_SERIES||[];
-  var mode=adsEffMode();
-  var data=adsGroupSeries(raw,mode);
+function campChartInner(){
+  var raw=CAMP_SERIES||[];
+  var mode=campEffMode();
+  var data=campGroupSeries(raw,mode);
   // Не скрываем график: если точек мало — берём более мелкую группировку (дни)
-  if(data.length<2 && raw.length>=2){ mode='day'; data=adsGroupSeries(raw,'day'); }
+  if(data.length<2 && raw.length>=2){ mode='day'; data=campGroupSeries(raw,'day'); }
   // Совсем нет данных — рисуем пустой каркас с подписью (график всё равно виден)
   if(!data.length){ data=[{label:'—',cost:0,impr:0,clicks:0,conv:0},{label:'—',cost:0,impr:0,clicks:0,conv:0}]; }
   data.forEach(function(p){ p.cr=p.clicks?(p.conv/p.clicks*100):0; });
   var n=data.length;
-  var enabled=ADS_METRICS.filter(function(mt){ return ADS_CHART_ON.indexOf(mt.k)>=0; });
-  if(!enabled.length){ enabled=ADS_METRICS.filter(function(mt){ return mt.k==='clicks'; }); } // по умолчанию — клики
+  var enabled=CAMP_METRICS.filter(function(mt){ return CAMP_CHART_ON.indexOf(mt.k)>=0; });
+  if(!enabled.length){ enabled=CAMP_METRICS.filter(function(mt){ return mt.k==='clicks'; }); } // по умолчанию — клики
   var single=(enabled.length===1)?enabled[0]:null;
   var W=720,H=200,padL=(single?54:40),padR=14,padT=14,padB=30, iw=W-padL-padR, ih=H-padT-padB;
   function x(i){ return padL + (n===1?iw/2:iw*i/(n-1)); }
   function yAbs(v,mx){ return padT + ih - ih*(mx?v/mx:0); }
   var grid='', axMax=1;
-  if(single){ var m0=0; data.forEach(function(p){ m0=Math.max(m0,p[single.k]||0); }); axMax=adsNice(m0);
+  if(single){ var m0=0; data.forEach(function(p){ m0=Math.max(m0,p[single.k]||0); }); axMax=campNice(m0);
     [0,0.5,1].forEach(function(f){ var val=axMax*f, yy=yAbs(val,axMax).toFixed(1);
       grid+='<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="var(--line)" stroke-opacity="'+(f===0?0.9:0.35)+'"/>'+
-            '<text x="'+(padL-6)+'" y="'+(yAbs(val,axMax)+3.5)+'" class="pc-ax" text-anchor="end">'+adsFmt(single.k,val)+'</text>'; });
+            '<text x="'+(padL-6)+'" y="'+(yAbs(val,axMax)+3.5)+'" class="pc-ax" text-anchor="end">'+campFmt(single.k,val)+'</text>'; });
   } else {
     [0,0.5,1].forEach(function(f){ var yy=(padT+ih-ih*f).toFixed(1);
       grid+='<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="var(--line)" stroke-opacity="'+(f===0?0.9:0.35)+'"/>'+
@@ -1133,56 +1150,56 @@ function adsChartInner(){
     var denom=single?axMax:mx;
     var pts=data.map(function(p,i){ return [ +x(i).toFixed(1), +yAbs(p[mt.k]||0,denom).toFixed(1) ]; });
     if(single){ // область под линией
-      var area='M'+pts[0][0]+','+yAbs(0,1).toFixed(1)+' '+adsSmooth(pts).slice(1)+' L'+pts[n-1][0]+','+yAbs(0,1).toFixed(1)+' Z';
+      var area='M'+pts[0][0]+','+yAbs(0,1).toFixed(1)+' '+campSmooth(pts).slice(1)+' L'+pts[n-1][0]+','+yAbs(0,1).toFixed(1)+' Z';
       body+='<path d="'+area+'" fill="'+mt.c+'" fill-opacity="0.10" stroke="none"/>';
     }
-    body+='<path d="'+adsSmooth(pts)+'" fill="none" stroke="'+mt.c+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+    body+='<path d="'+campSmooth(pts)+'" fill="none" stroke="'+mt.c+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
     if(n<=31){ body+=pts.map(function(p){ return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="2.4" fill="'+mt.c+'"/>'; }).join(''); }
   });
   var step=Math.max(1,Math.ceil(n/8)), xlab='';
   for(var i=0;i<n;i+=step){ var anc=(i===0)?'start':((i>=n-step)?'end':'middle'); xlab+='<text x="'+x(i).toFixed(1)+'" y="'+(H-8)+'" class="pc-ax" text-anchor="'+anc+'">'+esc(data[i].label)+'</text>'; }
   // Невидимая вертикаль под курсор + маркер
-  var hover='<line id="adsHoverLine" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+ih)+'" stroke="var(--ink-soft)" stroke-opacity="0.35" style="display:none"/>';
+  var hover='<line id="campHoverLine" x1="0" y1="'+padT+'" x2="0" y2="'+(padT+ih)+'" stroke="var(--ink-soft)" stroke-opacity="0.35" style="display:none"/>';
   // Сохраняем геометрию для тултипа
-  ADS_CHART_GEO={data:data, xs:data.map(function(p,i){return x(i);}), W:W,H:H,padT:padT,ih:ih, enabled:enabled.map(function(m){return m.k;})};
-  var chips=ADS_METRICS.map(function(mt){ var on=ADS_CHART_ON.indexOf(mt.k)>=0;
-    return '<button type="button" class="ads-chip'+(on?'':' off')+'" data-k="'+mt.k+'"><i style="background:'+mt.c+'"></i>'+mt.n+'</button>'; }).join('');
+  CAMP_CHART_GEO={data:data, xs:data.map(function(p,i){return x(i);}), W:W,H:H,padT:padT,ih:ih, enabled:enabled.map(function(m){return m.k;})};
+  var chips=CAMP_METRICS.map(function(mt){ var on=CAMP_CHART_ON.indexOf(mt.k)>=0;
+    return '<button type="button" class="camp-chip'+(on?'':' off')+'" data-k="'+mt.k+'"><i style="background:'+mt.c+'"></i>'+mt.n+'</button>'; }).join('');
   var modeLbl={day:'по дням',week:'по неделям',month:'по месяцам'}[mode];
   var note=single?('Ось — реальные значения: '+esc(single.n)+'.'):'Несколько показателей: каждая линия нормирована к своему максимуму (ось 0–100%).';
   return '<div class="pos-chart" style="position:relative">'+
-    '<div class="pc-legend" style="justify-content:space-between"><div class="ads-chips">'+chips+'</div>'+
-      '<button type="button" class="btn btn-ghost mini" id="adsModeBtn" title="Группировка">'+modeLbl+(ADS_CHART_MODE==='auto'?' (авто)':'')+'</button></div>'+
-    '<svg id="adsSvg" viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet" style="overflow:visible">'+
-      '<defs><clipPath id="adsClip"><rect x="'+padL+'" y="'+(padT-2)+'" width="'+iw+'" height="'+(ih+2)+'"/></clipPath></defs>'+
-      grid+hover+'<g clip-path="url(#adsClip)">'+body+'</g>'+xlab+'</svg>'+
-    '<div id="adsTip" class="ads-tip" style="display:none"></div>'+
+    '<div class="pc-legend" style="justify-content:space-between"><div class="camp-chips">'+chips+'</div>'+
+      '<button type="button" class="btn btn-ghost mini" id="campModeBtn" title="Группировка">'+modeLbl+(CAMP_CHART_MODE==='auto'?' (авто)':'')+'</button></div>'+
+    '<svg id="campSvg" viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet" style="overflow:visible">'+
+      '<defs><clipPath id="campClip"><rect x="'+padL+'" y="'+(padT-2)+'" width="'+iw+'" height="'+(ih+2)+'"/></clipPath></defs>'+
+      grid+hover+'<g clip-path="url(#campClip)">'+body+'</g>'+xlab+'</svg>'+
+    '<div id="campTip" class="camp-tip" style="display:none"></div>'+
     '<div class="muted" style="font-size:11px;margin-top:2px">'+note+'</div></div>';
 }
 // Перерисовка графика и навешивание кликов на чипы/режим
-function adsRenderChart(){ var w=document.getElementById('adsChartWrap'); if(!w) return; w.innerHTML=adsChartInner(); wireAdsChart(); }
+function campRenderChart(){ var w=document.getElementById('campChartWrap'); if(!w) return; w.innerHTML=campChartInner(); wireAdsChart(); }
 function wireAdsChart(){
-  var w=document.getElementById('adsChartWrap'); if(!w) return;
-  w.querySelectorAll('.ads-chip').forEach(function(ch){ ch.addEventListener('click',function(){
-    var k=ch.getAttribute('data-k'), i=ADS_CHART_ON.indexOf(k);
-    if(i>=0){ ADS_CHART_ON.splice(i,1); } else ADS_CHART_ON.push(k); // можно снять все — тогда график по кликам
-    adsChartSave(); adsRenderChart();
+  var w=document.getElementById('campChartWrap'); if(!w) return;
+  w.querySelectorAll('.camp-chip').forEach(function(ch){ ch.addEventListener('click',function(){
+    var k=ch.getAttribute('data-k'), i=CAMP_CHART_ON.indexOf(k);
+    if(i>=0){ CAMP_CHART_ON.splice(i,1); } else CAMP_CHART_ON.push(k); // можно снять все — тогда график по кликам
+    campChartSave(); campRenderChart();
   }); });
-  var mb=document.getElementById('adsModeBtn'); if(mb) mb.addEventListener('click',function(){
-    var seq=['auto','day','week','month']; ADS_CHART_MODE=seq[(seq.indexOf(ADS_CHART_MODE)+1)%seq.length];
-    adsChartSave(); adsRenderChart();
+  var mb=document.getElementById('campModeBtn'); if(mb) mb.addEventListener('click',function(){
+    var seq=['auto','day','week','month']; CAMP_CHART_MODE=seq[(seq.indexOf(CAMP_CHART_MODE)+1)%seq.length];
+    campChartSave(); campRenderChart();
   });
   // Тултип при наведении на график
-  var svg=document.getElementById('adsSvg'), tip=document.getElementById('adsTip'), vline=document.getElementById('adsHoverLine');
-  if(svg && tip && ADS_CHART_GEO){
-    var G=ADS_CHART_GEO;
+  var svg=document.getElementById('campSvg'), tip=document.getElementById('campTip'), vline=document.getElementById('campHoverLine');
+  if(svg && tip && CAMP_CHART_GEO){
+    var G=CAMP_CHART_GEO;
     var move=function(ev){
       var r=svg.getBoundingClientRect(); var sx=(ev.clientX-r.left)/r.width*G.W;
       // ближайшая точка
       var bi=0,bd=1e9; for(var i=0;i<G.xs.length;i++){ var d=Math.abs(G.xs[i]-sx); if(d<bd){bd=d;bi=i;} }
       var p=G.data[bi];
-      var rows=G.enabled.map(function(k){ var mt=ADS_METRICS.filter(function(m){return m.k===k;})[0];
-        return '<div class="ads-tip-r"><i style="background:'+mt.c+'"></i>'+mt.n+': <b>'+adsFmt(k,p[k]||0)+'</b></div>'; }).join('');
-      tip.innerHTML='<div class="ads-tip-h">'+esc(p.label)+'</div>'+rows;
+      var rows=G.enabled.map(function(k){ var mt=CAMP_METRICS.filter(function(m){return m.k===k;})[0];
+        return '<div class="camp-tip-r"><i style="background:'+mt.c+'"></i>'+mt.n+': <b>'+campFmt(k,p[k]||0)+'</b></div>'; }).join('');
+      tip.innerHTML='<div class="camp-tip-h">'+esc(p.label)+'</div>'+rows;
       tip.style.display='block';
       // позиция тултипа относительно wrap
       var px=G.xs[bi]/G.W*r.width; var left=Math.min(Math.max(px, 8), r.width-8);
@@ -1194,39 +1211,44 @@ function wireAdsChart(){
   }
 }
 function renderDirect(ov){
-  ADS_OV=ov;
-  adsLoadStates(); adsChartLoad(); adsChartVisLoad();
-  var box=document.getElementById('adsBox'); if(!box) return;
+  var box=campBoxEl(); if(!box) return;
+  // Защита от пустого/неполного ответа API — вместо пустоты показываем понятное сообщение.
+  if(!ov || typeof ov!=='object'){ box.innerHTML='<div class="muted" style="font-size:13px">Нет данных по рекламе (пустой ответ API).</div>'; return; }
+  if(!ov.items) ov.items=[];
+  // Имя подключённого аккаунта Директа показываем в модалке «Настройки проекта».
+  try{ var sda=document.querySelector('.set-direct-acc'); if(sda){ var _at = ov.account ? (' · '+ov.account) : ''; if(ov.balance!=null){ _at += ' ('+moneyRu(Math.round(ov.balance))+' ₽'+(ov.balanceDays!=null?(', ~'+ov.balanceDays+' дн.'):'')+')'; } sda.textContent=_at; } }catch(e){}
+  CAMP_OV=ov;
+  campLoadStates(); campChartLoad(); campChartVisLoad();
   var t=ov.totals||{};
   // Шапка блока: слева аккаунт/период, справа настройки + кнопка «Обновить»
-  var onChk=ADS_STATES.indexOf('on')>=0?' checked':'', stChk=ADS_STATES.indexOf('stopped')>=0?' checked':'';
-  var h='<div class="ads-top"><div class="ads-note muted" style="font-size:12.5px">'+
-    (ov.account?('<div>Аккаунт: <b>'+esc(ov.account)+'</b></div>'):'')+
-    '<div>Период: '+esc(fmtRuDate(ov.from))+' — '+esc(fmtRuDate(ov.to))+
-    (ov.archived?(' · архивных скрыто: '+ov.archived):'')+
-    (ov.statsError?' · <span style="color:var(--warn)">статистика недоступна ('+esc(ov.statsError)+')</span>':'')+'</div>'+
-    '<div class="int-relink" style="margin-top:4px"><a href="/api/yandex/connect.php?project='+CUR.pid+'&provider=yandex_direct" class="relink">сменить аккаунт</a> · <a href="#" class="unlink" data-prov="yandex_direct">отключить Директ</a></div>'+
-    '</div>'+
-    '<div class="ads-actions">'+
-      '<button class="btn btn-ghost mini'+(ADS_CHART_VIS?' active':'')+'" id="adsChartToggle" type="button" title="Показать или скрыть график">График</button>'+
-      '<div class="an-dd" id="adsSetDD"><button type="button" class="btn btn-ghost mini an-dd-btn" id="adsSetBtn" title="Какие кампании показывать">Статусы ▾</button>'+
-        '<div class="an-dd-menu" id="adsSetMenu" style="display:none">'+
+  var onChk=CAMP_STATES.indexOf('on')>=0?' checked':'', stChk=CAMP_STATES.indexOf('stopped')>=0?' checked':'';
+  // Аккаунт и ссылки «сменить/отключить» перенесены в модалку «Настройки проекта» (строка Директа).
+  // Период убран из блока — он задаётся верхним фильтром. Оставляем место под предупреждение.
+  // Баланс счёта и примерная оценка «на сколько ещё хватит» при текущем расходе
+  var balHtml = (ov.balance!=null)
+    ? ('Баланс аккаунта: <b>'+moneyRu(Math.round(ov.balance))+' ₽</b>'+(ov.balanceDays!=null?(' <span style="opacity:.75">(хватит ~'+ov.balanceDays+' дн. при текущем расходе)</span>'):''))
+    : '';
+  var h='<div class="camp-top"><div class="camp-note muted" style="font-size:12.5px">'+
+    balHtml+
+    (ov.statsError?(balHtml?'<br>':'')+'<span style="color:var(--warn)">статистика недоступна ('+esc(ov.statsError)+')</span>':'')+'</div>'+
+    '<div class="camp-actions">'+
+      '<div class="an-dd" id="campSetDD"><button type="button" class="btn btn-ghost mini an-dd-btn" id="campSetBtn" title="Какие кампании показывать">Статусы ▾</button>'+
+        '<div class="an-dd-menu" id="campSetMenu" style="display:none">'+
           '<label class="an-dd-item"><input type="checkbox" value="on"'+onChk+'> Активные</label>'+
           '<label class="an-dd-item"><input type="checkbox" value="stopped"'+stChk+'> Остановленные</label>'+
-          '<label class="an-dd-item"><input type="checkbox" value="archived"'+(ADS_STATES.indexOf('archived')>=0?' checked':'')+'> Архивные</label>'+
-          '<label class="an-dd-item" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><input type="checkbox" id="adsHideEmpty"'+(ADS_HIDE_EMPTY?' checked':'')+'> Скрыть без данных</label>'+
+          '<label class="an-dd-item"><input type="checkbox" value="archived"'+(CAMP_STATES.indexOf('archived')>=0?' checked':'')+'> Архивные</label>'+
+          '<label class="an-dd-item" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><input type="checkbox" id="campHideEmpty"'+(CAMP_HIDE_EMPTY?' checked':'')+'> Скрыть без данных</label>'+
           '<div class="muted" style="font-size:11px;padding:4px 6px">Применяется к таблице статистики</div>'+
         '</div></div>'+
-      '<button class="btn btn-ghost mini" id="adsRefresh" type="button" title="Обновить данные и собрать историю">Обновить</button>'+
+      '<button class="btn btn-ghost mini" id="campRefresh" type="button" title="Обновить данные и собрать историю">Обновить</button>'+
     '</div></div>';
   // Виджеты KPI убраны — итоги есть в строке «Итого» таблицы.
-  // График динамики показываем всегда (даже при малом объёме данных)
-  h+='<div style="margin:12px 0 4px"><div id="adsChartWrap"'+(ADS_CHART_VIS?'':' style="display:none"')+'>'+adsChartInner()+'</div></div>';
+  // График пока отключён — нужен только аудит-обзор (результат и ключевые параметры).
   if(!ov.items.length){ h+='<div class="muted" style="font-size:13px;margin-top:12px">Кампаний не найдено'+(ov.account?(' в аккаунте <b>'+esc(ov.account)+'</b>.'):'.')+' Если ваши кампании в другом аккаунте Яндекса — переподключите Директ под нужным логином (кнопка ниже).</div>'+
     '<a class="btn btn-ghost mini" style="margin-top:10px" href="/api/yandex/connect.php?project='+CUR.pid+'&provider=yandex_direct">Переподключить Директ</a>'; box.innerHTML=h; wireAdsCollect();
     return; }
   // Таблица кампаний (сортируемая, со сравнением с прошлым периодом)
-  h+='<div id="adsTblWrap">'+adsTableHtml(ov.items)+'</div><div id="adsDetail" style="margin-top:14px"></div>';
+  h+='<div id="campTblWrap">'+campTableHtml(ov.items)+'</div><div id="campDetail" style="margin-top:14px"></div>';
   box.innerHTML=h;
   // «Отключить Директ» в шапке блока (сменить аккаунт — обычная ссылка на connect.php)
   var dul=box.querySelector('.unlink[data-prov="yandex_direct"]');
@@ -1236,50 +1258,42 @@ function renderDirect(ov){
       body:JSON.stringify({project:CUR.pid,provider:'yandex_direct'})})
       .then(function(r){return r.json();}).then(function(){ loadDirect(); });
   });
-  var ct=document.getElementById('adsChartToggle');
-  if(ct) ct.addEventListener('click',function(){
-    ADS_CHART_VIS=!ADS_CHART_VIS; adsChartVisSave();
-    var w=document.getElementById('adsChartWrap'); if(w) w.style.display=ADS_CHART_VIS?'':'none';
-    ct.classList.toggle('active',ADS_CHART_VIS);
-    if(ADS_CHART_VIS) adsRenderChart(); // перерисовать после показа
-  });
   wireAdsTable();
   wireAdsCollect();
-  adsWireSettings();
-  wireAdsChart();
+  campWireSettings();
 }
 // Меню выбора статусов кампаний (активные/остановленные)
-function adsWireSettings(){
-  var btn=document.getElementById('adsSetBtn'), menu=document.getElementById('adsSetMenu'); if(!btn||!menu) return;
+function campWireSettings(){
+  var btn=document.getElementById('campSetBtn'), menu=document.getElementById('campSetMenu'); if(!btn||!menu) return;
   btn.addEventListener('click',function(e){ e.stopPropagation(); menu.style.display=(menu.style.display==='none'?'block':'none'); });
   document.addEventListener('click',function(){ menu.style.display='none'; });
   menu.addEventListener('click',function(e){ e.stopPropagation(); });
   menu.querySelectorAll('input[type=checkbox]').forEach(function(ch){ ch.addEventListener('change',function(){
-    var he=document.getElementById('adsHideEmpty'); ADS_HIDE_EMPTY=!!(he&&he.checked);
+    var he=document.getElementById('campHideEmpty'); CAMP_HIDE_EMPTY=!!(he&&he.checked);
     var sel=Array.prototype.map.call(menu.querySelectorAll('input:checked'),function(c){return c.value;})
       .filter(function(v){ return v==='on'||v==='stopped'||v==='archived'; });
     if(!sel.length) sel=['on','stopped']; // не даём выбрать пусто
-    var hadArch=(ADS_STATES.indexOf('archived')>=0), nowArch=(sel.indexOf('archived')>=0);
-    ADS_STATES=sel; adsSaveStates();
+    var hadArch=(CAMP_STATES.indexOf('archived')>=0), nowArch=(sel.indexOf('archived')>=0);
+    CAMP_STATES=sel; campSaveStates();
     // Архивные тянутся отдельным запросом к серверу — если их включили/выключили, перезагружаем данные
-    if(hadArch!==nowArch) loadDirect(); else renderDirect(ADS_OV);
+    if(hadArch!==nowArch) loadDirect(); else renderDirect(CAMP_OV);
   }); });
 }
 // Заголовки таблицы: ключ сортировки → подпись
-var ADS_COLS=[['name','Кампания'],['cost','Расход'],['impressions','Показы'],['clicks','Клики'],['ctr','CTR'],['cpc','CPC'],['conversions','Заявки'],['cr','CR'],['cpa','CPA']];
+var CAMP_COLS=[['name','Кампания'],['cost','Расход'],['impressions','Показы'],['clicks','Клики'],['ctr','CTR'],['cpc','CPC'],['conversions','Заявки'],['cr','CR'],['cpa','CPA']];
 // Выбранные статусы кампаний для отображения/анализа: 'on' — активные, 'stopped' — остановленные
-var ADS_STATES=['on','stopped'], ADS_HIDE_EMPTY=false;
-function adsLoadStates(){ try{ var v=localStorage.getItem('ads_states_'+CUR.pid); if(v){ var a=JSON.parse(v); if(a&&a.length) ADS_STATES=a; } ADS_HIDE_EMPTY=localStorage.getItem('ads_hide_empty_'+CUR.pid)==='1'; }catch(e){} }
-function adsSaveStates(){ try{ localStorage.setItem('ads_states_'+CUR.pid, JSON.stringify(ADS_STATES)); localStorage.setItem('ads_hide_empty_'+CUR.pid, ADS_HIDE_EMPTY?'1':'0'); }catch(e){} }
+var CAMP_STATES=['on','stopped'], CAMP_HIDE_EMPTY=false;
+function campLoadStates(){ try{ var v=localStorage.getItem('ads_states_'+CUR.pid); if(v){ var a=JSON.parse(v); if(a&&a.length) CAMP_STATES=a; } CAMP_HIDE_EMPTY=localStorage.getItem('ads_hide_empty_'+CUR.pid)==='1'; }catch(e){} }
+function campSaveStates(){ try{ localStorage.setItem('ads_states_'+CUR.pid, JSON.stringify(CAMP_STATES)); localStorage.setItem('ads_hide_empty_'+CUR.pid, CAMP_HIDE_EMPTY?'1':'0'); }catch(e){} }
 // Категория статуса кампании: активная (ON) или остановленная (всё остальное, кроме архива)
-function adsStateCat(state){ return state==='ON'?'on':(state==='ARCHIVED'?'archived':'stopped'); }
-function adsVisibleItems(items){ return (items||[]).filter(function(c){
-  if(ADS_STATES.indexOf(adsStateCat(c.state))<0) return false;
-  if(ADS_HIDE_EMPTY && !(+c.cost||0) && !(+c.impressions||0) && !(+c.clicks||0)) return false; // без данных
+function campStateCat(state){ return state==='ON'?'on':(state==='ARCHIVED'?'archived':'stopped'); }
+function campVisibleItems(items){ return (items||[]).filter(function(c){
+  if(CAMP_STATES.indexOf(campStateCat(c.state))<0) return false;
+  if(CAMP_HIDE_EMPTY && !(+c.cost||0) && !(+c.impressions||0) && !(+c.clicks||0)) return false; // без данных
   return true;
 }); }
 // Статус кампании как в Директе: тип иконки + цвет + подпись (наведение — подсказка).
-function adsStatusInfo(c){
+function campStatusInfo(c){
   var s=c.state||'', st=c.status||'';
   if(s==='ARCHIVED') return {t:'В архиве',c:'#9aa0a6',k:'archive'};
   if(st==='DRAFT') return {t:'Черновик',c:'#9aa0a6',k:'draft'};
@@ -1291,7 +1305,7 @@ function adsStatusInfo(c){
   return {t:(st||s||'—'),c:'#9aa0a6',k:'stop'};
 }
 // SVG-иконка статуса (12x12), красится в si.c
-function adsStatusIcon(si){
+function campStatusIcon(si){
   var C=si.c, g;
   switch(si.k){
     case 'play':   g='<path d="M3 2.5 L9.5 6 L3 9.5 Z" fill="'+C+'"/>'; break;
@@ -1302,13 +1316,13 @@ function adsStatusIcon(si){
     case 'draft':  g='<path d="M8.4 2 L10 3.6 L4.6 9 L2.8 9.4 L3.2 7.6 Z" fill="'+C+'"/>'; break;
     default:       g='<rect x="2.6" y="2.6" width="6.8" height="6.8" rx="1.4" fill="'+C+'"/>'; // stop
   }
-  return '<span class="ads-st" title="'+esc(si.t)+'"><svg viewBox="0 0 12 12" width="12" height="12">'+g+'</svg></span>';
+  return '<span class="camp-st" title="'+esc(si.t)+'"><svg viewBox="0 0 12 12" width="12" height="12">'+g+'</svg></span>';
 }
 // HTML таблицы кампаний с учётом сортировки и фильтра статусов
-function adsTableHtml(items){
-  var arr=adsVisibleItems(items);
-  if(ADS_SORT){
-    var k=ADS_SORT.col, dir=ADS_SORT.dir;
+function campTableHtml(items){
+  var arr=campVisibleItems(items);
+  if(CAMP_SORT){
+    var k=CAMP_SORT.col, dir=CAMP_SORT.dir;
     var crv=function(x){ return x.clicks?((x.conversions||0)/x.clicks*100):0; };
     arr.sort(function(a,b){
       if(k==='name'){ return dir*String(a.name||'').localeCompare(String(b.name||''),'ru'); }
@@ -1316,58 +1330,63 @@ function adsTableHtml(items){
       va=(va==null?-1:+va); vb=(vb==null?-1:+vb);
       return dir*(va-vb);
     });
+  } else {
+    // По умолчанию: сначала запущенные (идут показы), затем остановленные, затем прочие;
+    // внутри группы — по убыванию расхода.
+    var srank=function(c){ return c.state==='ON'?0:((c.state==='SUSPENDED'||c.state==='OFF')?1:2); };
+    arr.sort(function(a,b){ var ra=srank(a),rb=srank(b); if(ra!==rb) return ra-rb; return (+b.cost||0)-(+a.cost||0); });
   }
   function th(col,lbl){
-    var a=(ADS_SORT&&ADS_SORT.col===col)?(ADS_SORT.dir>0?' ▲':' ▼'):'';
+    var a=(CAMP_SORT&&CAMP_SORT.col===col)?(CAMP_SORT.dir>0?' ▲':' ▼'):'';
     var al=(col==='name')?' style="text-align:left"':'';
-    return '<span class="ads-th" data-col="'+col+'"'+al+'>'+lbl+a+'</span>';
+    return '<span class="camp-th" data-col="'+col+'"'+al+'>'+lbl+a+'</span>';
   }
-  var head='<div class="ads-row ads-head">'+ADS_COLS.map(function(c){return th(c[0],c[1]);}).join('')+'</div>';
+  var head='<div class="camp-row camp-head">'+CAMP_COLS.map(function(c){return th(c[0],c[1]);}).join('')+'</div>';
   // Итоговая строка по видимым кампаниям — первой
   var T={cost:0,impr:0,clicks:0,conv:0};
   arr.forEach(function(c){ T.cost+=(+c.cost||0); T.impr+=(+c.impressions||0); T.clicks+=(+c.clicks||0); T.conv+=(+c.conversions||0); });
   var tctr=T.impr?(T.clicks/T.impr*100):0, tcpc=T.clicks?(T.cost/T.clicks):0, tcr=T.clicks?(T.conv/T.clicks*100):0, tcpa=T.conv?(T.cost/T.conv):null;
-  var totalRow='<div class="ads-row ads-total"><span class="ads-name" style="text-align:left">Итого <span class="muted">('+arr.length+')</span></span>'+
-     adsCell(moneyRu(T.cost)+'₽','')+adsCell(moneyRu(T.impr),'')+adsCell(moneyRu(T.clicks),'')+
-     adsCell(tctr.toFixed(2)+'%','')+adsCell(tcpc.toFixed(2)+'₽','')+adsCell(moneyRu(T.conv),'')+
-     adsCell(tcr.toFixed(1)+'%','')+adsCell(tcpa!=null?(moneyRu(tcpa)+'₽'):'—','')+'</div>';
+  var totalRow='<div class="camp-row camp-total"><span class="camp-name" style="text-align:left">Итого <span class="muted">('+arr.length+')</span></span>'+
+     campCell(moneyRu(T.cost)+'₽','')+campCell(moneyRu(T.impr),'')+campCell(moneyRu(T.clicks),'')+
+     campCell(tctr.toFixed(2)+'%','')+campCell(tcpc.toFixed(2)+'₽','')+campCell(moneyRu(T.conv),'')+
+     campCell(tcr.toFixed(1)+'%','')+campCell(tcpa!=null?(moneyRu(tcpa)+'₽'):'—','')+'</div>';
   var rows=arr.map(function(c){
     var p=c.prev||{};
     var cr=c.clicks?((c.conversions||0)/c.clicks*100):null;
     var crP=p.clicks?((p.conversions||0)/p.clicks*100):null;
-    var si=adsStatusInfo(c);
-    return '<div class="ads-row ads-crow" data-cid="'+esc(c.id)+'" data-cname="'+esc(c.name)+'" style="cursor:pointer">'+
-       '<span class="ads-name" style="text-align:left" title="'+esc(c.name)+'">▸ '+adsStatusIcon(si)+' '+esc(c.name)+'</span>'+
-       adsCell(moneyRu(c.cost)+'₽',adsPct(c.cost,p.cost,null))+
-       adsCell(moneyRu(c.impressions),'')+
-       adsCell(moneyRu(c.clicks),adsPct(c.clicks,p.clicks,true))+
-       adsCell((c.ctr||0)+'%','')+
-       adsCell((c.cpc||0)+'₽','')+
-       adsCell(moneyRu(c.conversions),adsPct(c.conversions,p.conversions,true))+
-       adsCell(cr!=null?(cr.toFixed(1)+'%'):'—',(crP!=null&&cr!=null)?adsPct(cr,crP,true):'')+
-       adsCell(c.cpa!=null?(moneyRu(c.cpa)+'₽'):'—','')+'</div>';
+    var si=campStatusInfo(c);
+    return '<div class="camp-row camp-crow" data-cid="'+esc(c.id)+'" data-cname="'+esc(c.name)+'" style="cursor:pointer">'+
+       '<span class="camp-name" style="text-align:left" title="'+esc(c.name)+'">▸ '+campStatusIcon(si)+' '+esc(c.name)+'</span>'+
+       campCell(moneyRu(c.cost)+'₽',campPct(c.cost,p.cost,null))+
+       campCell(moneyRu(c.impressions),'')+
+       campCell(moneyRu(c.clicks),campPct(c.clicks,p.clicks,true))+
+       campCell((c.ctr||0)+'%','')+
+       campCell((c.cpc||0)+'₽','')+
+       campCell(moneyRu(c.conversions),campPct(c.conversions,p.conversions,true))+
+       campCell(cr!=null?(cr.toFixed(1)+'%'):'—',(crP!=null&&cr!=null)?campPct(cr,crP,true):'')+
+       campCell(c.cpa!=null?(moneyRu(c.cpa)+'₽'):'—','')+'</div>';
   }).join('');
-  return '<div class="ads-tbl">'+head+totalRow+rows+'</div>';
+  return '<div class="camp-tbl">'+head+totalRow+rows+'</div>';
 }
 // Ячейка с показателем: значение сверху, динамика снизу (пустая строка резервируется — всё на одной линии)
-function adsCell(val,delta){ return '<span class="ads-cell"><span class="cv">'+val+'</span><span class="cd">'+(delta||'')+'</span></span>'; }
+function campCell(val,delta){ return '<span class="camp-cell"><span class="cv">'+val+'</span><span class="cd">'+(delta||'')+'</span></span>'; }
 // Навешиваем клики: сортировка по заголовкам + открытие кампании
 function wireAdsTable(){
-  var wrap=document.getElementById('adsTblWrap'); if(!wrap) return;
-  wrap.querySelectorAll('.ads-th').forEach(function(thEl){ thEl.addEventListener('click',function(){
+  var wrap=document.getElementById('campTblWrap'); if(!wrap) return;
+  wrap.querySelectorAll('.camp-th').forEach(function(thEl){ thEl.addEventListener('click',function(){
     var col=thEl.getAttribute('data-col');
-    if(ADS_SORT && ADS_SORT.col===col){ ADS_SORT.dir=-ADS_SORT.dir; }
-    else { ADS_SORT={col:col, dir:(col==='name'?1:-1)}; } // числа — сначала по убыванию, имя — по возрастанию
-    wrap.innerHTML=adsTableHtml((ADS_OV&&ADS_OV.items)||[]);
+    if(CAMP_SORT && CAMP_SORT.col===col){ CAMP_SORT.dir=-CAMP_SORT.dir; }
+    else { CAMP_SORT={col:col, dir:(col==='name'?1:-1)}; } // числа — сначала по убыванию, имя — по возрастанию
+    wrap.innerHTML=campTableHtml((CAMP_OV&&CAMP_OV.items)||[]);
     wireAdsTable();
   }); });
-  wrap.querySelectorAll('.ads-crow').forEach(function(row){ row.addEventListener('click',function(e){
+  wrap.querySelectorAll('.camp-crow').forEach(function(row){ row.addEventListener('click',function(e){
     toggleCampaign(row); // раскрыть/свернуть группы и объявления (статистика)
   }); });
 }
 // Кнопка «Обновить историю» — разовый сбор за 30 дней (иначе история копится кроном)
 function wireAdsCollect(){
-  var cb=document.getElementById('adsRefresh'); if(!cb) return;
+  var cb=document.getElementById('campRefresh'); if(!cb) return;
   cb.addEventListener('click',function(){
     cb.disabled=true; cb.textContent='Обновляю…';
     // Собираем историю за месяц, затем перезагружаем весь блок (свежие цифры + график)
@@ -1376,70 +1395,71 @@ function wireAdsCollect(){
       .then(function(r){return r.json();})
       .then(function(d){
         if(!d.ok){ cb.disabled=false; cb.textContent='Обновить'; alert('Не удалось обновить: '+(d.error||'')+(d.message?(' — '+d.message):'')); return; }
+        CAMP_DETAIL={}; CAMP_DETAIL_ERR={}; // сбрасываем кэш групп/объявлений — раскроются свежими
         loadDirect(); // перечитает обзор и историю
       })
       .catch(function(){ cb.disabled=false; cb.textContent='Обновить'; alert('Ошибка сети при обновлении'); });
   });
 }
 // ── Инлайновое раскрытие кампании: группы и объявления прямо в таблице ──
-var ADS_DETAIL={}, ADS_DETAIL_ERR={}; // кэш деталей и ошибок статистики по cid
-function adsCaret(el,ch){ var n=el.querySelector('.ads-name'); if(n) n.innerHTML=n.innerHTML.replace(/^[▸▾]/,ch); }
+var CAMP_DETAIL={}, CAMP_DETAIL_ERR={}; // кэш деталей и ошибок статистики по cid
+function campCaret(el,ch){ var n=el.querySelector('.camp-name'); if(n) n.innerHTML=n.innerHTML.replace(/^[▸▾]/,ch); }
 // 8 ячеек статистики (расход,показы,клики,CTR,CPC,заявки,CR,CPA) для строк групп/объявлений
 function statCells(s){ s=s||{}; var cr=s.clicks?((s.conv||0)/s.clicks*100):null;
-  return adsCell(moneyRu(s.cost||0)+'₽','')+adsCell(moneyRu(s.impr||0),'')+adsCell(moneyRu(s.clicks||0),'')+adsCell((s.ctr||0)+'%','')+adsCell((s.cpc||0)+'₽','')+adsCell(s.conv!=null?moneyRu(s.conv):'—','')+adsCell(cr!=null?(cr.toFixed(1)+'%'):'—','')+adsCell(s.cpa!=null?(moneyRu(s.cpa)+'₽'):'—',''); }
+  return campCell(moneyRu(s.cost||0)+'₽','')+campCell(moneyRu(s.impr||0),'')+campCell(moneyRu(s.clicks||0),'')+campCell((s.ctr||0)+'%','')+campCell((s.cpc||0)+'₽','')+campCell(s.conv!=null?moneyRu(s.conv):'—','')+campCell(cr!=null?(cr.toFixed(1)+'%'):'—','')+campCell(s.cpa!=null?(moneyRu(s.cpa)+'₽'):'—',''); }
 // Удалить все вставленные под кампанию строки (группы/объявления/тулбар)
 function collapseCampaign(cid){
-  document.querySelectorAll('.ads-child[data-parent="'+cssEsc(cid)+'"]').forEach(function(el){ el.remove(); });
+  document.querySelectorAll('.camp-child[data-parent="'+cssEsc(cid)+'"]').forEach(function(el){ el.remove(); });
 }
 function cssEsc(s){ return String(s).replace(/"/g,'\\"'); }
 function toggleCampaign(row){
   var cid=row.getAttribute('data-cid'), cname=row.getAttribute('data-cname');
-  if(row.classList.contains('exp')){ row.classList.remove('exp'); adsCaret(row,'▸'); collapseCampaign(cid); return; }
-  row.classList.add('exp'); adsCaret(row,'▾');
+  if(row.classList.contains('exp')){ row.classList.remove('exp'); campCaret(row,'▸'); collapseCampaign(cid); return; }
+  row.classList.add('exp'); campCaret(row,'▾');
   // временная строка-загрузка
-  row.insertAdjacentHTML('afterend','<div class="ads-child ads-loading" data-parent="'+esc(cid)+'"><span class="muted" style="font-size:12.5px;padding:8px 0;display:block">Загружаю группы и объявления…</span></div>');
+  row.insertAdjacentHTML('afterend','<div class="camp-child camp-loading" data-parent="'+esc(cid)+'"><span class="muted" style="font-size:12.5px;padding:8px 0;display:block">Загружаю группы и объявления…</span></div>');
   var done=function(groups){
     collapseCampaign(cid); // убрать загрузку
     var html='';
     // слим-строка: подсказка + возможная ошибка статистики (кнопка ИИ теперь в строке кампании)
-    html+='<div class="ads-child ads-toolrow" data-parent="'+esc(cid)+'"><span class="muted" style="font-size:11px">клик по группе раскроет объявления</span>'+
-      (ADS_DETAIL_ERR[cid]?(' <span style="font-size:11px;color:var(--warn)">статистика групп/объявлений недоступна: '+esc(ADS_DETAIL_ERR[cid])+'</span>'):'')+'</div>';
+    html+='<div class="camp-child camp-toolrow" data-parent="'+esc(cid)+'"><span class="muted" style="font-size:11px">клик по группе раскроет объявления</span>'+
+      (CAMP_DETAIL_ERR[cid]?(' <span style="font-size:11px;color:var(--warn)">статистика групп/объявлений недоступна: '+esc(CAMP_DETAIL_ERR[cid])+'</span>'):'')+'</div>';
     if(!groups.length){
-      html+='<div class="ads-child" data-parent="'+esc(cid)+'"><span class="muted" style="font-size:12.5px;padding:6px 0;display:block">В кампании пока нет групп/объявлений.</span></div>';
+      html+='<div class="camp-child" data-parent="'+esc(cid)+'"><span class="muted" style="font-size:12.5px;padding:6px 0;display:block">В кампании пока нет групп/объявлений.</span></div>';
     } else {
       // Сортируем группы по расходу (по убыванию) — с данными наверх
       var gs=groups.slice().sort(function(a,b){ return ((b.stats&&b.stats.cost)||0)-((a.stats&&a.stats.cost)||0); });
       gs.forEach(function(g){
-        html+='<div class="ads-row ads-child ads-grow" data-parent="'+esc(cid)+'" data-gid="'+esc(g.id)+'" style="cursor:pointer">'+
-          '<span class="ads-name" style="text-align:left;padding-left:18px" title="'+esc(g.name)+'">▸ '+esc(g.name)+' <span class="muted">('+g.ads.length+')</span></span>'+
+        html+='<div class="camp-row camp-child camp-grow" data-parent="'+esc(cid)+'" data-gid="'+esc(g.id)+'" style="cursor:pointer">'+
+          '<span class="camp-name" style="text-align:left;padding-left:18px" title="'+esc(g.name)+'">▸ '+esc(g.name)+' <span class="muted">('+g.ads.length+')</span></span>'+
           statCells(g.stats)+'</div>';
       });
     }
     row.insertAdjacentHTML('afterend',html);
     // навесить обработчики на группы и кнопку рекомендаций
-    document.querySelectorAll('.ads-grow[data-parent="'+cssEsc(cid)+'"]').forEach(function(gr){
+    document.querySelectorAll('.camp-grow[data-parent="'+cssEsc(cid)+'"]').forEach(function(gr){
       gr.addEventListener('click',function(){ toggleGroup(cid, gr); });
     });
-    var rb=document.querySelector('.ads-rec-btn[data-cid="'+cssEsc(cid)+'"]');
+    var rb=document.querySelector('.camp-rec-btn[data-cid="'+cssEsc(cid)+'"]');
     if(rb) rb.addEventListener('click',function(){ recommendCampaign(cid,cname,rb); });
   };
-  if(ADS_DETAIL[cid]){ done(ADS_DETAIL[cid]); return; }
+  if(CAMP_DETAIL[cid]){ done(CAMP_DETAIL[cid]); return; }
   fetch('/api/ychannel.php?project='+CUR.pid+'&item='+encodeURIComponent(cid)+'&days='+periodDays(),{credentials:'include'})
     .then(function(r){return r.json();})
     .then(function(d){
-      if(!d.ok){ collapseCampaign(cid); row.insertAdjacentHTML('afterend','<div class="ads-child" data-parent="'+esc(cid)+'"><span class="notice err" style="display:block;margin:6px 0">'+esc(d.error||'Ошибка')+(d.message?(' — '+esc(d.message)):'')+'</span></div>'); return; }
-      ADS_DETAIL[cid]=d.groups||[]; ADS_DETAIL_ERR[cid]=d.statsError?(d.statsError+(d.statsErrorMsg?(' — '+d.statsErrorMsg):'')):null; done(ADS_DETAIL[cid]);
+      if(!d.ok){ collapseCampaign(cid); row.insertAdjacentHTML('afterend','<div class="camp-child" data-parent="'+esc(cid)+'"><span class="notice err" style="display:block;margin:6px 0">'+esc(d.error||'Ошибка')+(d.message?(' — '+esc(d.message)):'')+'</span></div>'); return; }
+      CAMP_DETAIL[cid]=d.groups||[]; CAMP_DETAIL_ERR[cid]=d.statsError?(d.statsError+(d.statsErrorMsg?(' — '+d.statsErrorMsg):'')):null; done(CAMP_DETAIL[cid]);
     })
-    .catch(function(){ collapseCampaign(cid); row.insertAdjacentHTML('afterend','<div class="ads-child" data-parent="'+esc(cid)+'"><span class="notice err" style="display:block;margin:6px 0">Ошибка сети при загрузке кампании</span></div>'); });
+    .catch(function(){ collapseCampaign(cid); row.insertAdjacentHTML('afterend','<div class="camp-child" data-parent="'+esc(cid)+'"><span class="notice err" style="display:block;margin:6px 0">Ошибка сети при загрузке кампании</span></div>'); });
 }
 // Раскрытие/сворачивание объявлений внутри группы
 function toggleGroup(cid, grow){
   var gid=grow.getAttribute('data-gid');
-  if(grow.classList.contains('exp')){ grow.classList.remove('exp'); adsCaret(grow,'▸');
-    document.querySelectorAll('.ads-arow[data-parent="'+cssEsc(cid)+'"][data-gid="'+cssEsc(gid)+'"]').forEach(function(el){ el.remove(); });
+  if(grow.classList.contains('exp')){ grow.classList.remove('exp'); campCaret(grow,'▸');
+    document.querySelectorAll('.camp-arow[data-parent="'+cssEsc(cid)+'"][data-gid="'+cssEsc(gid)+'"]').forEach(function(el){ el.remove(); });
     return; }
-  grow.classList.add('exp'); adsCaret(grow,'▾');
-  var groups=ADS_DETAIL[cid]||[]; var g=null;
+  grow.classList.add('exp'); campCaret(grow,'▾');
+  var groups=CAMP_DETAIL[cid]||[]; var g=null;
   groups.forEach(function(x){ if(String(x.id)===String(gid)) g=x; });
   if(!g) return;
   // Только активные объявления, сортировка по расходу (по убыванию)
@@ -1447,20 +1467,20 @@ function toggleGroup(cid, grow){
   if(!ads.length) ads=g.ads||[]; // если активных нет — показываем все, чтобы не пусто
   ads=ads.slice().sort(function(a,b){ return ((b.stats&&b.stats.cost)||0)-((a.stats&&a.stats.cost)||0); });
   var html='';
-  if(!ads.length){ html='<div class="ads-row ads-child ads-arow" data-parent="'+esc(cid)+'" data-gid="'+esc(gid)+'"><span class="ads-name" style="text-align:left;padding-left:34px"><span class="muted">объявлений нет</span></span>'+statCells({})+'</div>'; }
+  if(!ads.length){ html='<div class="camp-row camp-child camp-arow" data-parent="'+esc(cid)+'" data-gid="'+esc(gid)+'"><span class="camp-name" style="text-align:left;padding-left:34px"><span class="muted">объявлений нет</span></span>'+statCells({})+'</div>'; }
   ads.forEach(function(a){
     var ttl=(a.title||'(без заголовка)')+(a.title2?(' — '+a.title2):'');
     var tip=ttl+(a.text?(' | '+a.text):'')+(a.href?(' | '+a.href):'');
-    html+='<div class="ads-row ads-child ads-arow" data-parent="'+esc(cid)+'" data-gid="'+esc(gid)+'">'+
-      '<span class="ads-name" style="text-align:left;padding-left:34px" title="'+esc(tip)+'">'+esc(ttl)+(a.href?(' <a href="'+esc(a.href)+'" target="_blank" rel="noopener" class="ads-ad-l" onclick="event.stopPropagation()">↗</a>'):'')+'</span>'+
+    html+='<div class="camp-row camp-child camp-arow" data-parent="'+esc(cid)+'" data-gid="'+esc(gid)+'">'+
+      '<span class="camp-name" style="text-align:left;padding-left:34px" title="'+esc(tip)+'">'+esc(ttl)+(a.href?(' <a href="'+esc(a.href)+'" target="_blank" rel="noopener" class="camp-ad-l" onclick="event.stopPropagation()">↗</a>'):'')+'</span>'+
       statCells(a.stats)+'</div>';
   });
   grow.insertAdjacentHTML('afterend',html);
 }
 // Этап 1 управления Директом: ИИ-рекомендации по ставкам/семантике (только чтение, применяете вручную)
 function recommendCampaign(cid, cname, b){
-  var out=document.getElementById('adsDetail'); if(!out) return;
-  out.innerHTML='<div class="ads-detail-h"><b>'+esc(cname)+'</b> — рекомендации</div><div class="muted" style="font-size:13px;margin-top:6px">ИИ анализирует ключевые фразы за 30 дней…</div>';
+  var out=document.getElementById('campDetail'); if(!out) return;
+  out.innerHTML='<div class="camp-detail-h"><b>'+esc(cname)+'</b> — рекомендации</div><div class="muted" style="font-size:13px;margin-top:6px">ИИ анализирует ключевые фразы за 30 дней…</div>';
   out.scrollIntoView({behavior:'smooth',block:'nearest'});
   if(b){ b.disabled=true; b.textContent='Анализирую…'; }
   fetch('/api/ychannel.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
@@ -1471,14 +1491,14 @@ function recommendCampaign(cid, cname, b){
         out.innerHTML='<div class="notice err">Сервер вернул не JSON (HTTP '+res.status+'):<br><span class="mono" style="font-size:11px">'+esc((res.text||'').slice(0,400))+'</span></div>'; return;
       }
       if(!d.ok){ out.innerHTML='<div class="notice err">'+esc(d.error==='no_ai_key'?'ИИ-ключ не настроен':(d.error||'Ошибка'))+(d.message?(' — '+esc(d.message)):'')+'</div>'; return; }
-      var h='<div class="ads-detail-h"><b>'+esc(cname)+'</b> — рекомендации</div>';
+      var h='<div class="camp-detail-h"><b>'+esc(cname)+'</b> — рекомендации</div>';
       if(d.statsError){ h+='<div class="muted" style="font-size:12px;margin:8px 0;color:var(--warn)">Статистика по фразам недоступна ('+esc(d.statsError)+') — рекомендации по текущим ставкам.</div>'; }
       // Таблица ключей: фраза, ставка, расход, конверсии, CPA
       var kws=d.keywords||[];
       if(kws.length){
-        h+='<div class="ads-tbl" style="margin-top:10px"><div class="ads-row ads-head" style="grid-template-columns:2fr 70px 80px 60px 70px"><span>Фраза</span><span>Ставка</span><span>Расход</span><span>Конв.</span><span>CPA</span></div>';
+        h+='<div class="camp-tbl" style="margin-top:10px"><div class="camp-row camp-head" style="grid-template-columns:2fr 70px 80px 60px 70px"><span>Фраза</span><span>Ставка</span><span>Расход</span><span>Конв.</span><span>CPA</span></div>';
         kws.slice(0,40).forEach(function(k){
-          h+='<div class="ads-row" style="grid-template-columns:2fr 70px 80px 60px 70px"><span style="text-align:left" title="'+esc(k.keyword)+'">'+esc(k.keyword)+'</span>'+
+          h+='<div class="camp-row" style="grid-template-columns:2fr 70px 80px 60px 70px"><span style="text-align:left" title="'+esc(k.keyword)+'">'+esc(k.keyword)+'</span>'+
              '<span>'+(k.bid!=null?moneyRu(k.bid)+'₽':'—')+'</span><span>'+moneyRu(k.cost)+'₽</span>'+
              '<span>'+moneyRu(k.conversions)+'</span><span>'+(k.cpa!=null?(moneyRu(k.cpa)+'₽'):'—')+'</span></div>';
         });
@@ -1491,11 +1511,11 @@ function recommendCampaign(cid, cname, b){
     .catch(function(){ if(b){ b.disabled=false; b.textContent='Рекомендации по ставкам и семантике'; } out.innerHTML='<div class="notice err">Ошибка сети (запрос не дошёл)</div>'; });
 }
 function analyzeDirect(){
-  var b=document.getElementById('adsAnalyze'), out=document.getElementById('adsAi'); if(!out) return;
+  var b=document.getElementById('campAnalyze'), out=document.getElementById('campAi'); if(!out) return;
   out.innerHTML='<div class="muted" style="font-size:13px">ИИ анализирует кампании…</div>';
   if(b){ b.disabled=true; b.textContent='Анализирую…'; }
   // Компактный обзор — только поля, нужные ИИ (чтобы не упереться в лимит размера запроса)
-  var ov=ADS_OV||{}, compact={from:ov.from,to:ov.to,totals:ov.totals||{},items:adsVisibleItems(ov.items).map(function(c){
+  var ov=CAMP_OV||{}, compact={from:ov.from,to:ov.to,totals:ov.totals||{},items:campVisibleItems(ov.items).map(function(c){
     return {name:c.name,impressions:c.impressions,clicks:c.clicks,ctr:c.ctr,cost:c.cost,cpc:c.cpc,conversions:c.conversions,cpa:c.cpa};
   })};
   fetch('/api/ychannel.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
@@ -2520,12 +2540,12 @@ function taskMove(id, status, zone){
 // ── Под-навигация вкладки «Реклама»: Кампании | Новая кампания (ИИ) ──
 var BUILD_LOADED=false;
 function wireAdsSubnav(){
-  var nav=document.querySelector('.ads-subnav'); if(!nav) return;
-  nav.querySelectorAll('.ads-subtab').forEach(function(btn){
+  var nav=document.querySelector('.camp-subnav'); if(!nav) return;
+  nav.querySelectorAll('.camp-subtab').forEach(function(btn){
     btn.addEventListener('click',function(){
       var sub=btn.getAttribute('data-sub');
-      nav.querySelectorAll('.ads-subtab').forEach(function(b){ b.classList.toggle('active', b===btn); });
-      var ov=document.getElementById('adsOverview'), bd=document.getElementById('adsBuild');
+      nav.querySelectorAll('.camp-subtab').forEach(function(b){ b.classList.toggle('active', b===btn); });
+      var ov=document.getElementById('campOverview'), bd=document.getElementById('campBuild');
       if(ov) ov.style.display=(sub==='overview')?'':'none';
       if(bd) bd.style.display=(sub==='build')?'':'none';
       if(sub==='build'){
@@ -2548,7 +2568,7 @@ function openBuilderForCampaign(cid){
   BUILD.editCi=null;
   // Открываем панель билдера БЕЗ флага createNew (гвард _gear не даст сбросить в режим создания)
   BUILD._gear=true;
-  var sub=document.querySelector('.ads-subtab[data-sub="build"]'); if(sub) sub.click();
+  var sub=document.querySelector('.camp-subtab[data-sub="build"]'); if(sub) sub.click();
   BUILD._gear=false;
   // Если билдер уже был загружен — click выше уже вызвал renderBuilder (там и сработает фокус). Иначе загрузка сама отрисует.
 }
@@ -2566,7 +2586,7 @@ function drFocusList(){ BUILD_FOCUS_CID=null; }
 function openDrafts(){
   BUILD.createNew=false; BUILD.editCi=null;
   BUILD._gear=true;
-  var sub=document.querySelector('.ads-subtab[data-sub="build"]'); if(sub) sub.click();
+  var sub=document.querySelector('.camp-subtab[data-sub="build"]'); if(sub) sub.click();
   BUILD._gear=false;
   if(BUILD_LOADED && typeof renderBuilder==='function') renderBuilder();
 }
@@ -2685,7 +2705,7 @@ function drGroupHtml(g,gi,ct){
      '<div class="dr-kw-add"><input type="text" class="ws-input dr-kw-inp" placeholder="Добавить фразу и Enter"></div></div>'+
      '<div class="dr-kw2-r"><div class="dr-kw-col-h">Подбор <button type="button" class="dr-kw-load">Подобрать</button></div><div class="dr-sug"></div></div></div>';
   h+='</div>';
-  if((g.ads||[]).length) h+='<div class="dr-ads-head"><span>Заголовок</span><span>Текст</span><span>Ссылка</span></div>';
+  if((g.ads||[]).length) h+='<div class="dr-camp-head"><span>Заголовок</span><span>Текст</span><span>Ссылка</span></div>';
   (g.ads||[]).forEach(function(a,ai){ h+=drAdEditor(a,ai,ct==='rsya'); });
   h+='<div class="dr-add-row"><button type="button" class="dr-add-btn dr-add-ad">+ объявление</button>'+
      '<button type="button" class="dr-add-btn dr-ai-ad">✦ Объявление (ИИ)</button></div>';
@@ -3553,7 +3573,9 @@ function projSettingsHtml(pid, mi, wi, di, pr, fx){
       obj='<div class="set-obj" data-objprov="'+prov+'" data-extid="'+esc(st.ext_id)+'">'+objTxt+'</div>'+
           '<div class="set-warn" data-warnprov="'+prov+'" style="display:none"></div>';
     }
-    return '<div class="set-row"><div class="set-chan">'+esc(label)+' <span class="muted" style="font-size:12px">'+status+'</span>'+obj+'</div>'+
+    // Для Директа показываем имя подключённого аккаунта (заполняется из обзора при загрузке вкладки «Реклама»).
+    var acc=(prov==='yandex_direct' && st.connected)?'<span class="set-direct-acc muted" style="font-size:12px"></span>':'';
+    return '<div class="set-row"><div class="set-chan">'+esc(label)+' <span class="muted" style="font-size:12px">'+status+'</span>'+acc+obj+'</div>'+
       '<div class="set-act">'+right+'<div class="relink-box"></div></div></div>';
   }
   return '<div id="projSettings" class="sa-modal" style="display:none"><div class="sa-modal-card" style="max-width:580px">'+
@@ -3631,7 +3653,7 @@ function projPanelHtml(d){
   // Вкладки проекта (перетаскиваемые, состояние запоминается): Страница, Позиции, ИИ-советы, Wordstat, История
   var seed=(d.project.domain||'').split('.')[0];
   // Определение вкладок: id + подпись. Порядок по умолчанию; реальный порядок применяется в wireTabs().
-  var TABDEFS=[['pages','Страницы'],['pos','Позиции'],['ai','Задачи'],['ws','Wordstat'],['art','Статьи'],['aivis','AI-видимость'],['stat','Статистика']];
+  var TABDEFS=[['pages','Аудиты'],['pos','Позиции'],['ai','Задачи'],['ws','Wordstat'],['art','Статьи'],['aivis','AI-видимость'],['stat','Статистика'],['camp','Реклама']];
   h+='<div id="projTabs" style="margin-top:16px">';
   // Полоса вкладок
   h+='<div class="tabnav" id="tabNav">'+TABDEFS.map(function(t){
@@ -3706,6 +3728,13 @@ function projPanelHtml(d){
   h+='<section class="tabpanel card" data-tab="stat">'+
     '<div class="tab-head"><b>Статистика</b></div>'+
     '<div id="statBox"><div class="muted" style="font-size:13px">Загружаю…</div></div>'+
+    '</section>';
+
+  // ── Реклама: Яндекс.Директ (только просмотр результата и ключевых параметров) ──
+  // Конструктор/создание кампаний и график пока отключены — нужен только аудит-обзор.
+  h+='<section class="tabpanel card" data-tab="camp">'+
+    '<div class="tab-head"><b>Реклама</b></div>'+
+    '<div id="campBox"><div class="muted" style="font-size:13px">Загружаю…</div></div>'+
     '</section>';
 
   h+='</div></div>'; // /tabpanels /projTabs
@@ -4012,8 +4041,9 @@ function renderPages(pages){
           btn.disabled=false;
           if(!data||!data.ok){ btn.textContent='Проверить'; alert((data&&data.error)||'Не удалось проверить'); return; }
           row.querySelector('.pg-sc').innerHTML='<span class="pg-score" style="color:'+scColor(data.score)+'">'+data.score+'</span>';
+          // Отчёт готовим заранее, но не раскрываем — только проставляем оценку, раскрытие по клику
           window.SA.renderReport(rep.querySelector('.pg-report-box'),data,{aiFixAllowed:AI_ALLOWED,pageUrl:url});
-          rep.style.display='block'; rep.setAttribute('data-loaded','1'); btn.textContent='Свернуть';
+          rep.style.display='none'; rep.setAttribute('data-loaded','1'); btn.textContent='Раскрыть';
         })
         .catch(function(){ btn.disabled=false; btn.textContent='Проверить'; });
     });

@@ -64,6 +64,11 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .top .row{display:flex;align-items:center;gap:16px;padding-block:12px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em;text-decoration:none}
 .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--ai));display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+/* Логотип Imtera в шапке: белый на тёмной теме, тёмный на светлой */
+.brand-logo{display:block;height:22px;width:auto}
+.logo-on-light{display:none}
+:root[data-theme="light"] .logo-on-dark{display:none}
+:root[data-theme="light"] .logo-on-light{display:block}
 .nav{margin-left:auto;display:flex;gap:20px;align-items:center;font-weight:600;font-size:14px;color:var(--ink-soft)}
 .nav a{text-decoration:none}
 .theme-toggle{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);
@@ -167,7 +172,8 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
   display:flex;align-items:center;justify-content:center;padding:20px;animation:saFade .18s ease}
 @keyframes saFade{from{opacity:0}to{opacity:1}}
 .sa-modal-card{position:relative;width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);
-  border-radius:20px;padding:26px 24px;box-shadow:0 40px 90px -30px #000}
+  border-radius:20px;padding:26px 24px;box-shadow:0 40px 90px -30px #000;
+  max-height:calc(100vh - 40px);overflow-y:auto}
 .sa-modal-x{position:absolute;top:14px;right:16px;background:none;border:0;color:var(--ink-soft);font-size:26px;line-height:1;cursor:pointer}
 .sa-modal-x:hover{color:var(--ink)}
 .sa-modal-h{font-size:20px;font-weight:800}
@@ -546,6 +552,19 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .kcard .kval.ok{color:var(--good)}.kcard .kval.warn{color:var(--warn)}.kcard .kval.err{color:var(--bad)}
 .kcard .ksub{font-size:12px;color:var(--ink-soft);margin-top:3px}
 
+/* GEO: готовность к AI-поиску (как на лендинге) */
+.geo-card{display:flex;gap:12px;align-items:stretch;margin-top:10px;flex-wrap:wrap}
+.geo-main{flex:1 1 260px;min-width:240px;display:flex;flex-direction:column;justify-content:center;background:var(--surface);border:1px solid rgba(34,211,197,.32);border-radius:14px;padding:14px 16px}
+.geo-main .geo-t{font-size:12.5px;color:var(--ink-soft)}
+.geo-main .geo-nw{display:inline-block;font-size:10.5px;font-weight:700;color:var(--ai);margin-left:6px}
+.geo-main .geo-v{font-size:17px;font-weight:800;margin:6px 0 9px;color:var(--ai)}
+.geo-bar{height:8px;border-radius:100px;background:var(--surface-2);overflow:hidden}
+.geo-bar span{display:block;height:100%;background:linear-gradient(90deg,var(--ai),var(--brand))}
+.geo-info{flex:1 1 230px;min-width:220px;display:flex;flex-direction:column;justify-content:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.geo-info b{display:block;font-size:11.5px;color:var(--ink-soft);font-weight:700;margin-bottom:7px}
+.geo-info i{display:flex;justify-content:space-between;gap:10px;font-style:normal;font-size:11.5px;color:var(--ink-soft);font-weight:500;padding:3px 0}
+.geo-info i em{font-style:normal;color:var(--ink);font-weight:700}
+
 /* Сетка секций */
 .sec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .sec-tile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;
@@ -721,25 +740,25 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .aiv-q{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:560px){.aiv-row{grid-template-columns:1fr 80px 48px}}
 /* Реклама (Директ) */
-.ads-tbl{border-top:1px solid var(--line);margin-top:8px;overflow-x:auto}
-.ads-row{display:grid;grid-template-columns:2fr 90px 80px 70px 56px 66px 64px 56px 72px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:720px}
-.ads-row span:not(.ads-name){text-align:left}
-.ads-row.ads-head{color:var(--ink-soft);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
-.ads-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
-.ads-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.camp-tbl{border-top:1px solid var(--line);margin-top:8px;overflow-x:auto}
+.camp-row{display:grid;grid-template-columns:2fr 90px 80px 70px 56px 66px 64px 56px 72px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:720px}
+.camp-row span:not(.camp-name){text-align:left}
+.camp-row.camp-head{color:var(--ink-soft);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.camp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.camp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
 /* Контурная мини-кнопка ИИ прямо в строке кампании */
 .btn-ai{font-size:10.5px;font-weight:500;line-height:1;padding:2px 7px;border:1px solid var(--brand);color:var(--brand);background:transparent;border-radius:6px;cursor:pointer;margin-left:4px}
 .btn-ai:hover{background:var(--brand);color:#fff}
-.ads-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.camp-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 /* Фильтр-кнопки в блоке рекламы чуть компактнее */
-.ads-actions .btn.mini{font-size:11.5px;padding:4px 9px}
-.ads-actions .btn.active{border-color:var(--brand);color:var(--brand)}
+.camp-actions .btn.mini{font-size:11.5px;padding:4px 9px}
+.camp-actions .btn.active{border-color:var(--brand);color:var(--brand)}
 /* Чипы-переключатели показателей графика */
-.ads-chips{display:flex;flex-wrap:wrap;gap:6px}
-.ads-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
-.ads-chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
-.ads-chip.off{opacity:.42}
-.ads-chip.off i{filter:grayscale(1)}
+.camp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.camp-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.camp-chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.camp-chip.off{opacity:.42}
+.camp-chip.off i{filter:grayscale(1)}
 /* Разметка «память проекта»: 👍/👎/🗑 в строках Wordstat/Позиции/ИИ-советы */
 .kn{display:inline-flex;gap:3px;vertical-align:middle}
 .kn-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid var(--line);background:transparent;border-radius:6px;color:var(--ink-soft);cursor:pointer;opacity:.55;transition:.12s}
@@ -776,39 +795,39 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .int-relink .unlink{color:var(--bad);cursor:pointer}
 .int-relink .relink-box{margin-top:8px}
 /* Иконка статуса кампании в строке */
-.ads-st{display:inline-flex;vertical-align:middle;line-height:0;margin:0 1px}
+.camp-st{display:inline-flex;vertical-align:middle;line-height:0;margin:0 1px}
 /* Тултип графика — всегда тёмная плашка со светлым текстом (для обеих тем) */
-.ads-tip{position:absolute;transform:translateX(-50%);pointer-events:none;background:#1f2430;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:7px 9px;font-size:11.5px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:5;white-space:nowrap}
-.ads-tip-h{font-weight:600;margin-bottom:4px}
-.ads-tip-r{display:flex;align-items:center;gap:6px;line-height:1.5}
-.ads-tip-r i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.camp-tip{position:absolute;transform:translateX(-50%);pointer-events:none;background:#1f2430;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:7px 9px;font-size:11.5px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:5;white-space:nowrap}
+.camp-tip-h{font-weight:600;margin-bottom:4px}
+.camp-tip-r{display:flex;align-items:center;gap:6px;line-height:1.5}
+.camp-tip-r i{width:8px;height:8px;border-radius:50%;display:inline-block}
 /* Итоговая строка таблицы кампаний */
-.ads-total{background:var(--bg-soft,rgba(127,127,127,.06))}
-.ads-total .cv{font-weight:700}
-.ads-total .ads-name{font-weight:700}
+.camp-total{background:var(--bg-soft,rgba(127,127,127,.06))}
+.camp-total .cv{font-weight:700}
+.camp-total .camp-name{font-weight:700}
 /* Ячейка показателя: значение + строка динамики под ним, всё выровнено по одной линии */
-.ads-cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.15}
-.ads-cell .cv{white-space:nowrap}
-.ads-cell .cd{min-height:12px;font-size:10.5px;line-height:1.1}
-.ads-th{cursor:pointer;user-select:none;white-space:nowrap}
-.ads-th:hover{color:var(--brand)}
-.ads-row .dlt{font-size:10.5px;font-weight:600}
+.camp-cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.15}
+.camp-cell .cv{white-space:nowrap}
+.camp-cell .cd{min-height:12px;font-size:10.5px;line-height:1.1}
+.camp-th{cursor:pointer;user-select:none;white-space:nowrap}
+.camp-th:hover{color:var(--brand)}
+.camp-row .dlt{font-size:10.5px;font-weight:600}
 /* Вложенные строки: группы и объявления внутри таблицы кампаний */
-.ads-grow{background:var(--bg-soft,rgba(127,127,127,.05));font-size:12.5px}
-.ads-grow:hover{background:var(--bg-soft2,rgba(127,127,127,.09))}
-.ads-arow{background:var(--bg-soft,rgba(127,127,127,.03));font-size:12px;color:var(--ink-soft)}
-.ads-arow .ads-name{white-space:normal}
-.ads-toolrow{padding:8px 0 8px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:720px}
-.ads-loading{min-width:720px}
-.ads-ad-l{text-decoration:none;color:var(--brand)}
-.ads-crow:hover{background:var(--surface-2)}
-.ads-detail-h{font-weight:700;margin-bottom:10px}
-.ads-grp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--surface-2)}
-.ads-grp-h{font-weight:600;margin-bottom:8px}
-.ads-ad{border-left:3px solid var(--brand);padding:6px 0 6px 10px;margin:8px 0}
-.ads-ad-t{font-weight:600;font-size:13.5px}
-.ads-ad-x{font-size:13px;color:var(--ink-soft);margin:2px 0}
-.ads-ad-l{font-size:12px;color:var(--brand);word-break:break-all}
+.camp-grow{background:var(--bg-soft,rgba(127,127,127,.05));font-size:12.5px}
+.camp-grow:hover{background:var(--bg-soft2,rgba(127,127,127,.09))}
+.camp-arow{background:var(--bg-soft,rgba(127,127,127,.03));font-size:12px;color:var(--ink-soft)}
+.camp-arow .camp-name{white-space:normal}
+.camp-toolrow{padding:8px 0 8px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:720px}
+.camp-loading{min-width:720px}
+.camp-ad-l{text-decoration:none;color:var(--brand)}
+.camp-crow:hover{background:var(--surface-2)}
+.camp-detail-h{font-weight:700;margin-bottom:10px}
+.camp-grp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--surface-2)}
+.camp-grp-h{font-weight:600;margin-bottom:8px}
+.camp-ad{border-left:3px solid var(--brand);padding:6px 0 6px 10px;margin:8px 0}
+.camp-ad-t{font-weight:600;font-size:13.5px}
+.camp-ad-x{font-size:13px;color:var(--ink-soft);margin:2px 0}
+.camp-ad-l{font-size:12px;color:var(--brand);word-break:break-all}
 /* Кнопки поспокойнее: убираем свечение и снижаем насыщенность у mini-primary */
 .mini{font-weight:600}
 .btn-primary.mini{background:var(--brand);box-shadow:none}
@@ -890,11 +909,11 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 }
 
 /* Под-навигация вкладки «Реклама»: Кампании | Новая кампания */
-.ads-subnav{display:inline-flex;gap:4px;background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:3px}
-.ads-subtab{border:none;background:transparent;color:var(--ink-soft);font:inherit;font-size:13px;font-weight:500;
+.camp-subnav{display:inline-flex;gap:4px;background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+.camp-subtab{border:none;background:transparent;color:var(--ink-soft);font:inherit;font-size:13px;font-weight:500;
   padding:6px 14px;border-radius:8px;cursor:pointer}
-.ads-subtab:hover{color:var(--ink)}
-.ads-subtab.active{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.camp-subtab:hover{color:var(--ink)}
+.camp-subtab.active{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 
 /* Черновик кампании (Этап 2) */
 .bf-sep{height:1px;background:var(--line);margin:22px 0 16px}
@@ -945,7 +964,7 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .dr-deployed:hover{background:rgba(22,163,74,.08)}
 
 /* Объявления таблицей с раскрытием (Этап 3, доработка) */
-.dr-ads-head{display:grid;grid-template-columns:1.2fr 1.6fr 0.9fr;gap:10px;padding:4px 26px;font-size:10.5px;
+.dr-camp-head{display:grid;grid-template-columns:1.2fr 1.6fr 0.9fr;gap:10px;padding:4px 26px;font-size:10.5px;
   text-transform:uppercase;letter-spacing:.02em;color:var(--ink-soft);font-weight:700}
 .dr-ad{border:1px solid var(--line);border-radius:9px;margin:6px 0;background:var(--card);overflow:hidden}
 .dr-ad-sum{display:grid;grid-template-columns:16px 1.2fr 1.6fr 0.9fr;gap:10px;align-items:center;padding:9px 10px;cursor:pointer}
@@ -965,10 +984,10 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .bf-goaldd{display:inline-block;min-width:220px}
 .bf-goaldd .an-dd-btn{width:100%;text-align:left}
 @media(max-width:560px){
-  .dr-ads-head{grid-template-columns:1fr 1fr;padding-left:10px}
+  .dr-camp-head{grid-template-columns:1fr 1fr;padding-left:10px}
   .dr-ad-sum{grid-template-columns:14px 1fr 1fr}
   .dr-sum-u{display:none}
-  .dr-ads-head span:last-child{display:none}
+  .dr-camp-head span:last-child{display:none}
 }
 
 /* Ключи за кнопкой + колонки минус/подбор (#2) */
@@ -989,8 +1008,8 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .dr-sync{margin-left:8px}
 .dr-deployed{margin-right:0}
 /* Шестерёнка в таблице кампаний (#1) */
-.ads-gear{border:none;background:transparent;color:var(--ink-soft);cursor:pointer;padding:0 4px;vertical-align:middle}
-.ads-gear:hover{color:var(--brand)}
+.camp-gear{border:none;background:transparent;color:var(--ink-soft);cursor:pointer;padding:0 4px;vertical-align:middle}
+.camp-gear:hover{color:var(--brand)}
 @media(max-width:700px){ .dr-kw-cols{grid-template-columns:1fr} }
 
 .dr-camp.dr-focus{box-shadow:0 0 0 2px var(--brand);transition:box-shadow .3s}

@@ -20,7 +20,7 @@ function ai_vis_ensure_schema() {
             project_id INT UNSIGNED NOT NULL,
             query      VARCHAR(255) NOT NULL,
             mentioned  TINYINT(1) NOT NULL DEFAULT 0,
-            rank       INT NULL,
+            `rank`     INT NULL,
             excerpt    TEXT NULL,
             checked_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
@@ -83,9 +83,9 @@ function ai_vis_run($project_id, $project, $api_key, $limit = 10) {
     $queries = array_slice($queries, 0, $limit);
 
     $up = db()->prepare(
-        'INSERT INTO ai_visibility (project_id, query, mentioned, rank, excerpt, checked_at)
+        'INSERT INTO ai_visibility (project_id, query, mentioned, `rank`, excerpt, checked_at)
          VALUES (?,?,?,?,?,NOW())
-         ON DUPLICATE KEY UPDATE mentioned=VALUES(mentioned), rank=VALUES(rank), excerpt=VALUES(excerpt), checked_at=NOW()'
+         ON DUPLICATE KEY UPDATE mentioned=VALUES(mentioned), `rank`=VALUES(`rank`), excerpt=VALUES(excerpt), checked_at=NOW()'
     );
     $checked = 0;
     foreach ($queries as $q) {
@@ -100,7 +100,7 @@ function ai_vis_run($project_id, $project, $api_key, $limit = 10) {
 // Сохранённые результаты + сводка.
 function ai_vis_get($project_id) {
     ai_vis_ensure_schema();
-    $st = db()->prepare('SELECT query, mentioned, rank, excerpt, checked_at FROM ai_visibility WHERE project_id = ? ORDER BY mentioned DESC, rank IS NULL, rank, query');
+    $st = db()->prepare('SELECT query, mentioned, `rank`, excerpt, checked_at FROM ai_visibility WHERE project_id = ? ORDER BY mentioned DESC, `rank` IS NULL, `rank`, query');
     $st->execute(array($project_id));
     $rows = $st->fetchAll();
     $items = array(); $vis = 0; $sumRank = 0; $nRank = 0;

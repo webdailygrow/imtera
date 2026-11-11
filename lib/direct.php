@@ -52,6 +52,39 @@ function direct_client_info($token) {
     return array('login' => $c ? (isset($c['Login'])?$c['Login']:'') : '', 'currency' => $c ? (isset($c['Currency'])?$c['Currency']:'') : '');
 }
 
+// Баланс счёта. В API v5 его нет, поэтому берём из Live v4 (AccountManagement.Get).
+// Возврат: array('amount'=>float, 'currency'=>str) либо null при любой ошибке/недоступности.
+function direct_account_balance($token, $login, &$dbg = null) {
+    if ($login === '') { if (is_array($dbg)) $dbg['skip']='no_login'; return null; }
+    // Logins НЕ передаём: с ним требуется, чтобы у логина был подключён общий счёт (иначе FaultCode 515).
+    // Без Logins v4 возвращает все доступные токену счета с их балансом (Amount).
+    $payload = json_encode(array(
+        'method' => 'AccountManagement',
+        'token'  => $token,
+        'locale' => 'ru',
+        'param'  => array('Action' => 'Get'),
+    ), JSON_UNESCAPED_UNICODE);
+    $ch = curl_init('https://api.direct.yandex.ru/live/v4/json/');
+    curl_setopt_array($ch, array(
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $payload,
+        CURLOPT_HTTPHEADER     => array('Content-Type: application/json; charset=utf-8'),
+        CURLOPT_TIMEOUT        => 12,
+    ));
+    $resp = curl_exec($ch);
+    $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err  = curl_error($ch);
+    curl_close($ch);
+    if (is_array($dbg)) { $dbg['http']=$http; $dbg['curlErr']=$err; $dbg['body']=mb_substr((string)$resp, 0, 500); }
+    if ($http !== 200 || !$resp) return null;
+    $d = json_decode($resp, true);
+    if (!isset($d['data']['Accounts'][0])) return null;
+    $acc = $d['data']['Accounts'][0];
+    if (!isset($acc['Amount'])) return null;
+    return array('amount' => (float)$acc['Amount'], 'currency' => isset($acc['Currency']) ? $acc['Currency'] : '');
+}
+
 // Список кампаний с базовыми полями. $includeArchived=true — тянем и архивные.
 // Явно перечисляем States: с пустым SelectionCriteria API иногда не отдаёт остановленные/ЕПК-кампании.
 function direct_campaigns($token, $includeArchived = false) {
@@ -65,6 +98,29 @@ function direct_campaigns($token, $includeArchived = false) {
     $r = direct_api('campaigns', 'get', $params, $token);
     if (isset($r['error'])) return $r;
     return array('campaigns' => isset($r['result']['Campaigns']) ? $r['result']['Campaigns'] : array());
+}
+
+// Имена/статусы кампаний по списку id (включая архивные) — для строк с «поздними»
+// конверсиями: заявка дошла по кампании, которой уже нет в активном списке.
+function direct_campaign_names($token, $ids) {
+    $ids = array_values(array_unique(array_map('intval', (array)$ids)));
+    if (!$ids) return array();
+    $params = array(
+        'SelectionCriteria' => array('Ids' => $ids),
+        'FieldNames' => array('Id', 'Name', 'State', 'Type'),
+    );
+    $r = direct_api('campaigns', 'get', $params, $token);
+    $out = array();
+    if (!empty($r['result']['Campaigns'])) {
+        foreach ($r['result']['Campaigns'] as $c) {
+            $out[(string)$c['Id']] = array(
+                'name' => isset($c['Name']) ? $c['Name'] : ('Кампания ' . $c['Id']),
+                'state' => isset($c['State']) ? $c['State'] : 'ARCHIVED',
+                'type' => isset($c['Type']) ? $c['Type'] : '',
+            );
+        }
+    }
+    return $out;
 }
 
 // Группы объявлений кампании.
@@ -328,7 +384,14 @@ function direct_detail_cache_ensure() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $done = true;
 }
-function direct_detail_cache_get($pid, $cid, $days, $ttl = 1800) {
+// Группы/объявления меняются редко, поэтому держим кэш неделю.
+// Сам кэш обновляется лениво по истечении недели, а кнопка «Обновить» чистит его сразу.
+function direct_detail_cache_clear($pid) {
+    direct_detail_cache_ensure();
+    $st = db()->prepare('DELETE FROM direct_detail_cache WHERE project_id=?');
+    $st->execute(array((int)$pid));
+}
+function direct_detail_cache_get($pid, $cid, $days, $ttl = 604800) {
     direct_detail_cache_ensure();
     $st = db()->prepare('SELECT payload, updated_at FROM direct_detail_cache WHERE project_id=? AND campaign_id=? AND days=?');
     $st->execute(array($pid, (string)$cid, (int)$days));
@@ -343,6 +406,39 @@ function direct_detail_cache_set($pid, $cid, $days, $data) {
     $st = db()->prepare('INSERT INTO direct_detail_cache (project_id, campaign_id, days, payload, updated_at)
         VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload), updated_at=VALUES(updated_at)');
     $st->execute(array($pid, (string)$cid, (int)$days, json_encode($data, JSON_UNESCAPED_UNICODE), time()));
+}
+
+// ---- Кэш сводки «Реклама» (overview + график) --------------------------------
+// Сводка собирается медленно (campaigns.get + отчёты Reports API), поэтому держим
+// готовый ответ сутки. Ключ учитывает период/цели/архив. Кнопка «Обновить» чистит кэш.
+function direct_overview_cache_ensure() {
+    static $done = false; if ($done) return;
+    db()->exec("CREATE TABLE IF NOT EXISTS direct_overview_cache (
+        project_id INT NOT NULL, ckey VARCHAR(32) NOT NULL,
+        payload MEDIUMTEXT NOT NULL, updated_at INT NOT NULL,
+        PRIMARY KEY (project_id, ckey)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $done = true;
+}
+function direct_overview_cache_get($pid, $ckey, $ttl = 86400) {
+    direct_overview_cache_ensure();
+    $st = db()->prepare('SELECT payload, updated_at FROM direct_overview_cache WHERE project_id=? AND ckey=?');
+    $st->execute(array((int)$pid, (string)$ckey));
+    $row = $st->fetch();
+    if (!$row) return null;
+    if (time() - (int)$row['updated_at'] > $ttl) return null; // протух
+    return $row['payload']; // отдаём как есть (готовый JSON-ответ)
+}
+function direct_overview_cache_set($pid, $ckey, $json) {
+    direct_overview_cache_ensure();
+    $st = db()->prepare('INSERT INTO direct_overview_cache (project_id, ckey, payload, updated_at)
+        VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload), updated_at=VALUES(updated_at)');
+    $st->execute(array((int)$pid, (string)$ckey, (string)$json, time()));
+}
+function direct_overview_cache_clear($pid) {
+    direct_overview_cache_ensure();
+    $st = db()->prepare('DELETE FROM direct_overview_cache WHERE project_id=?');
+    $st->execute(array((int)$pid));
 }
 
 // ---- История статистики Директа (ночной сбор) -------------------------------
@@ -543,6 +639,37 @@ function direct_overview($token, $days = 30, $goals = array(), $includeArchived 
             // Прошлый период по кампании (для стрелок динамики в таблице)
             'prev'=>array('impressions'=>$pImpr, 'clicks'=>$pClicks, 'cost'=>round($pCost,2), 'conversions'=>$pConv),
         );
+    }
+    // Кампании «Мастер кампаний»/ЕПК не приходят в campaigns.get, но есть в отчёте Reports API.
+    // Добавляем их из отчёта, иначе теряются их расход и конверсии (как было с МК-кампаниями).
+    $seen = array(); foreach ($camps['campaigns'] as $c) $seen[(string)$c['Id']] = true;
+    $extraIds = array();
+    foreach ($stats as $id => $row)     { if ($id !== '' && empty($seen[(string)$id])) $extraIds[(string)$id] = true; }
+    foreach ($statsPrev as $id => $row) { if ($id !== '' && empty($seen[(string)$id])) $extraIds[(string)$id] = true; }
+    if ($extraIds) {
+        $meta = direct_campaign_names($token, array_keys($extraIds)); // имя/статус/тип, если доступны
+        foreach (array_keys($extraIds) as $id) {
+            $s = isset($stats[$id]) ? $stats[$id] : array();
+            $sp = isset($statsPrev[$id]) ? $statsPrev[$id] : array();
+            $impr=(int)$cell($s,'Impressions'); $clicks=(int)$cell($s,'Clicks');
+            $cost=(float)$cell($s,'Cost'); $conv=(int)$cell($s,'Conversions');
+            $pImpr=(int)$cell($sp,'Impressions'); $pClicks=(int)$cell($sp,'Clicks');
+            $pCost=(float)$cell($sp,'Cost'); $pConv=(int)$cell($sp,'Conversions');
+            $ctr=$impr?round($clicks/$impr*100,2):0; $cpc=$clicks?round($cost/$clicks,2):0; $cpa=$conv?round($cost/$conv,2):null;
+            $nm = isset($meta[$id]['name']) ? $meta[$id]['name']
+                 : ((isset($s['CampaignName']) && $s['CampaignName']!=='') ? $s['CampaignName']
+                   : ((isset($sp['CampaignName']) && $sp['CampaignName']!=='') ? $sp['CampaignName'] : ('Кампания '.$id)));
+            $tot['impr']+=$impr; $tot['clicks']+=$clicks; $tot['cost']+=$cost; $tot['conv']+=$conv;
+            $totPrev['impr']+=$pImpr; $totPrev['clicks']+=$pClicks; $totPrev['cost']+=$pCost; $totPrev['conv']+=$pConv;
+            $items[] = array(
+                'id'=>(string)$id, 'name'=>$nm,
+                'state'=>isset($meta[$id]['state']) ? $meta[$id]['state'] : 'ON',
+                'status'=>'', 'type'=>isset($meta[$id]['type']) ? $meta[$id]['type'] : 'UNIFIED_CAMPAIGN',
+                'impressions'=>$impr, 'clicks'=>$clicks, 'cost'=>$cost, 'conversions'=>$conv,
+                'ctr'=>$ctr, 'cpc'=>$cpc, 'cpa'=>$cpa,
+                'prev'=>array('impressions'=>$pImpr, 'clicks'=>$pClicks, 'cost'=>round($pCost,2), 'conversions'=>$pConv),
+            );
+        }
     }
     $tot['ctr'] = $tot['impr'] ? round($tot['clicks']/$tot['impr']*100,2) : 0;
     $tot['cpc'] = $tot['clicks'] ? round($tot['cost']/$tot['clicks'],2) : 0;

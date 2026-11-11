@@ -6,14 +6,18 @@
 require_once __DIR__ . '/../lib/db.php';
 $cfg = app_config();
 
-$token = isset($_GET['token']) ? $_GET['token'] : '';
-// Админка на отдельном ADMIN_TOKEN; пока он не задан - фолбэк на INSTALL_TOKEN (без простоя)
-$adminSecret = !empty($cfg['ADMIN_TOKEN']) ? $cfg['ADMIN_TOKEN'] : (isset($cfg['INSTALL_TOKEN']) ? $cfg['INSTALL_TOKEN'] : '');
-if ($adminSecret === '' || !hash_equals((string)$adminSecret, (string)$token)) {
-    http_response_code(403);
-    header('Content-Type: text/plain; charset=utf-8');
-    echo 'forbidden';
-    exit;
+// Доступ: либо по токену (прямой вход в админку), либо из ЛК по сессии админа —
+// тогда включающий файл (/app/stats.php) выставляет $SA_STATS_SESSION_OK = true.
+if (empty($GLOBALS['SA_STATS_SESSION_OK'])) {
+    $token = isset($_GET['token']) ? $_GET['token'] : '';
+    // Админка на отдельном ADMIN_TOKEN; пока он не задан - фолбэк на INSTALL_TOKEN (без простоя)
+    $adminSecret = !empty($cfg['ADMIN_TOKEN']) ? $cfg['ADMIN_TOKEN'] : (isset($cfg['INSTALL_TOKEN']) ? $cfg['INSTALL_TOKEN'] : '');
+    if ($adminSecret === '' || !hash_equals((string)$adminSecret, (string)$token)) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'forbidden';
+        exit;
+    }
 }
 
 $pdo = db();

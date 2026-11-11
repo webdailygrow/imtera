@@ -51,6 +51,16 @@ function auth_current_user() {
     return null;
 }
 
+// Внутренний админ-аккаунт (видит раздел «Аналитика»). Список можно расширить через
+// config ADMIN_EMAILS (через запятую), по умолчанию — аккаунт кабинета otchetimtera.
+function is_admin_user($user) {
+    if (empty($user['email'])) return false;
+    $cfg = app_config();
+    $list = !empty($cfg['ADMIN_EMAILS']) ? $cfg['ADMIN_EMAILS'] : 'otchetimtera@yandex.ru';
+    $admins = array_filter(array_map('trim', explode(',', mb_strtolower($list))));
+    return in_array(mb_strtolower($user['email']), $admins, true);
+}
+
 function auth_logout() {
     $cfg = app_config();
     $cookie = isset($_COOKIE[$cfg['SESSION_COOKIE']]) ? $_COOKIE[$cfg['SESSION_COOKIE']] : '';

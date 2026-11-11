@@ -1,11 +1,12 @@
 <?php
 // Лендинг SEO Audit AI - лид-магнит ИМТЕРА. Только первый экран.
 // Живой аудит одной страницы через /api/audit.php.
-$cfg = require __DIR__ . '/config.php';
+// Конфиг грузим через app_config() (ищет config.php выше web-root), как и весь остальной код.
+require_once __DIR__ . '/lib/db.php';
+$cfg = app_config();
 
 // Реальная статистика для строки доверия (без выдуманных цифр).
 // Если БД недоступна или аудитов ещё нет - строку не показываем.
-require_once __DIR__ . '/lib/db.php';
 $stats = null;
 try {
     $r = db()->query("SELECT COUNT(*) a, COUNT(DISTINCT domain) s, COALESCE(SUM(err_count+warn_count),0) i FROM audits")->fetch();
@@ -438,7 +439,8 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft)
       <h1>SEO и GEO аудит<br><span class="grad">вашего сайта</span></h1>
       <p class="lead">Комплексная проверка под Яндекс, Google и AI-системы. Смотрим мета-теги, структуру, разметку Schema.org и готовность контента к&nbsp;ответам&nbsp;нейросетей.</p>
 
-      <div class="scan-tabs" role="tablist">
+      <!-- Выбор охвата временно скрыт: режим «весь сайт» на доработке (капча). Работает «одна страница». -->
+      <div class="scan-tabs" role="tablist" style="display:none">
         <button class="scan-tab active" data-mode="page" type="button">Одна страница</button>
         <button class="scan-tab" data-mode="site" type="button">Весь сайт</button>
       </div>

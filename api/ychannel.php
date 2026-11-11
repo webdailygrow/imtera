@@ -246,6 +246,9 @@ try {
             }
             $r = direct_stats_collect($project_id, $token, $goals, 30);
             if (isset($r['error'])) { echo json_encode(array('ok'=>false,'error'=>$r['error'],'message'=>isset($r['message'])?$r['message']:'')); exit; }
+            // Сброс кэша сводки и групп/объявлений — «Обновить» подтягивает всё свежее сразу
+            direct_overview_cache_clear($project_id);
+            direct_detail_cache_clear($project_id);
             echo json_encode(array('ok'=>true, 'rows'=>$r['rows'], 'series'=>direct_stats_series($project_id, 30)), JSON_UNESCAPED_UNICODE); exit;
         }
         http_response_code(400); echo json_encode(array('ok'=>false,'error'=>'bad request')); exit;
@@ -324,17 +327,22 @@ try {
                 $to = date('Y-m-d'); $from = date('Y-m-d', strtotime('-' . ($ddays - 1) . ' day'));
                 $gc = yandex_metrika_direct_conversions($mtoken, $counter, $from, $to, $goals, 'ym:s:directBannerGroup');
                 $ac = yandex_metrika_direct_conversions($mtoken, $counter, $from, $to, $goals, 'ym:s:directBanner');
+                // id Метрики ≠ id Директа, поэтому привязываем по имени (а по id — как запасной вариант)
+                $norm = function($s){ return function_exists('mb_strtolower') ? mb_strtolower(trim(preg_replace('/\s+/u',' ',$s)), 'UTF-8') : strtolower(trim(preg_replace('/\s+/u',' ',$s))); };
                 $gmap = isset($gc['map']) ? $gc['map'] : array();
                 $amap = isset($ac['map']) ? $ac['map'] : array();
+                $gnmap = array(); if (isset($gc['nmap'])) foreach ($gc['nmap'] as $k=>$v) $gnmap[$norm($k)] = (isset($gnmap[$norm($k)])?$gnmap[$norm($k)]:0)+(int)$v;
+                $anmap = array(); if (isset($ac['nmap'])) foreach ($ac['nmap'] as $k=>$v) $anmap[$norm($k)] = (isset($anmap[$norm($k)])?$anmap[$norm($k)]:0)+(int)$v;
                 foreach ($det['groups'] as &$g) {
-                    $gid = (string)$g['id'];
-                    $gconv = isset($gmap[$gid]) ? (int)$gmap[$gid] : 0;
+                    $gid = (string)$g['id']; $gkey = $norm($g['name']);
+                    $gconv = isset($gnmap[$gkey]) ? (int)$gnmap[$gkey] : (isset($gmap[$gid]) ? (int)$gmap[$gid] : 0);
                     $gcost = isset($g['stats']['cost']) ? (float)$g['stats']['cost'] : 0;
                     $g['stats']['conv'] = $gconv;
                     $g['stats']['cpa'] = $gconv ? round($gcost / $gconv, 2) : null;
                     foreach ($g['ads'] as &$a) {
                         $aid = (string)$a['id'];
-                        $aconv = isset($amap[$aid]) ? (int)$amap[$aid] : 0;
+                        $akey = isset($a['name']) ? $norm($a['name']) : '';
+                        $aconv = ($akey!=='' && isset($anmap[$akey])) ? (int)$anmap[$akey] : (isset($amap[$aid]) ? (int)$amap[$aid] : 0);
                         $acost = isset($a['stats']['cost']) ? (float)$a['stats']['cost'] : 0;
                         $a['stats']['conv'] = $aconv;
                         $a['stats']['cpa'] = $aconv ? round($acost / $aconv, 2) : null;
@@ -378,44 +386,86 @@ try {
     // Явные from/to (сегодня/вчера/произвольный) с фронта имеют приоритет над days
     $qFrom = isset($_GET['from']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from']) ? $_GET['from'] : null;
     $qTo   = isset($_GET['to'])   && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'])   ? $_GET['to']   : null;
+    // Кэш сводки: собирается она медленно, поэтому держим готовый ответ сутки.
+    // Ключ учитывает период/цели/архив; для режима «по дням» добавляем дату — так авто-обновление раз в сутки.
+    // Байпас: ?fresh=1 (кнопка «Обновить») и ?convdebug=1 (всегда свежий для диагностики).
+    $goalsK = $goals; sort($goalsK);
+    $ckRange = ($qFrom && $qTo) ? ($qFrom . '_' . $qTo) : ('d' . $days . '_' . date('Y-m-d'));
+    $ovCacheKey = md5($ckRange . '|' . implode(',', $goalsK) . '|' . ($includeArchived ? 1 : 0) . '|' . ($sandbox ? 1 : 0));
+    $ovCacheable = empty($_GET['fresh']) && empty($_GET['convdebug']);
+    if ($ovCacheable) {
+        $cached = direct_overview_cache_get($project_id, $ovCacheKey);
+        if ($cached !== null) { echo $cached; exit; }
+    }
     $ov = direct_overview($token, $days, $goals, $includeArchived, $qFrom, $qTo);
+    // Диагностика конверсий (?convdebug=1): цели, счётчик, что вернул join Метрики.
+    $convDbg = array('goals'=>$goals, 'counter'=>(isset($ints['yandex_metrika']['ext_id'])?$ints['yandex_metrika']['ext_id']:null), 'mtoken'=>false, 'blockRan'=>false, 'mapSize'=>0, 'mapSample'=>array(), 'itemIds'=>array());
     if (isset($ov['error'])) {
         echo json_encode(array('ok'=>true, 'linked'=>true, 'sandbox'=>$sandbox, 'error'=>$ov['error'], 'message'=>isset($ov['message'])?$ov['message']:''), JSON_UNESCAPED_UNICODE); exit;
     }
-    // Конверсии из Метрики (источник истины: у самого Директа отчёт часто по нолям).
-    // Берём разбивку по кампаниям (ym:s:directClickOrder) за текущий и прошлый период по тем же целям.
+    // Конверсии: ОСНОВНОЙ источник — отчёт Директа (Reports API с целями, разрез по кампаниям).
+    // Он отдаёт конверсии по всем кампаниям, включая Мастер кампаний, и уже разложен по item'ам в direct_overview.
+    // Метрику держим как ЗАПАСНОЙ источник: если у Директа по кампаниям 0, а в Метрике конверсии есть
+    // (бывает при недавней привязке счётчика/иной атрибуции) — подставляем по имени кампании, без дублей.
+    $ov['convSource'] = 'direct';
     if (!empty($goals) && !empty($ints['yandex_metrika']['ext_id'])) {
         $mtoken = project_get_token($project_id, 'yandex_metrika');
         $counter = $ints['yandex_metrika']['ext_id'];
+        $convDbg['mtoken'] = (bool)$mtoken;
         if ($mtoken) {
+            $convDbg['blockRan'] = true;
             require_once __DIR__ . '/../lib/yandex.php';
             $len = (int)floor((strtotime($ov['to']) - strtotime($ov['from'])) / 86400) + 1; if ($len < 1) $len = 1;
             $pto = date('Y-m-d', strtotime($ov['from'] . ' -1 day'));
             $pfrom = date('Y-m-d', strtotime($pto . ' -' . ($len - 1) . ' day'));
             $cm = yandex_metrika_direct_conversions($mtoken, $counter, $ov['from'], $ov['to'], $goals);
             $pm = yandex_metrika_direct_conversions($mtoken, $counter, $pfrom, $pto, $goals);
-            if (!isset($cm['error'])) {
-                $map = $cm['map']; $pmap = isset($pm['map']) ? $pm['map'] : array();
-                $sumC = 0; $sumP = 0;
+            $nmapM = isset($cm['nmap']) ? $cm['nmap'] : array();
+            $sumM = 0; foreach ($nmapM as $v) $sumM += (int)$v;
+            $ov['metrikaConv'] = $sumM;
+            $convDbg['mapSize'] = count($nmapM);
+            $convDbg['nameMap'] = $nmapM;
+            $convDbg['directTotal'] = (int)(isset($ov['totals']['conv']) ? $ov['totals']['conv'] : 0);
+            $convDbg['itemNames'] = array_map(function($x){ return (string)$x['name']; }, array_slice($ov['items'], 0, 12));
+            if (isset($cm['error'])) $convDbg['cmError'] = $cm['error'];
+            // Запасной путь: Директ по кампаниям дал 0, Метрика — нет. Привязываем по имени кампании.
+            if (empty($convDbg['directTotal']) && $sumM > 0 && !isset($cm['error'])) {
+                $pnmap = isset($pm['nmap']) ? $pm['nmap'] : array();
+                $norm = function($s){ return function_exists('mb_strtolower') ? mb_strtolower(trim(preg_replace('/\s+/u',' ',$s)), 'UTF-8') : strtolower(trim(preg_replace('/\s+/u',' ',$s))); };
+                $N = array();  foreach ($nmapM as $k=>$v)  $N[$norm($k)]  = (isset($N[$norm($k)])?$N[$norm($k)]:0) + (int)$v;
+                $PN = array(); foreach ($pnmap as $k=>$v) $PN[$norm($k)] = (isset($PN[$norm($k)])?$PN[$norm($k)]:0) + (int)$v;
+                $used = array();
                 foreach ($ov['items'] as &$it) {
-                    $id = (string)$it['id'];
-                    $c = isset($map[$id]) ? (int)$map[$id] : 0;
-                    $p = isset($pmap[$id]) ? (int)$pmap[$id] : 0;
+                    $key = $norm($it['name']);
+                    $c = isset($N[$key]) ? (int)$N[$key] : 0;
+                    $p = isset($PN[$key]) ? (int)$PN[$key] : 0;
                     $it['conversions'] = $c;
                     $it['cpa'] = $c ? round($it['cost'] / $c, 2) : null;
                     if (!isset($it['prev'])) $it['prev'] = array();
                     $it['prev']['conversions'] = $p;
-                    $sumC += $c; $sumP += $p;
+                    if ($c || $p) $used[$key] = true;
                 }
                 unset($it);
-                // Пересчитываем итоги под данные Метрики
-                $ov['totals']['conv'] = $sumC;
-                $ov['totals']['cpa'] = $sumC ? round($ov['totals']['cost'] / $sumC, 2) : null;
+                $sumP = 0; foreach ($pnmap as $v) $sumP += (int)$v;
+                $ov['totals']['conv'] = $sumM;
+                $ov['totals']['cpa'] = $sumM ? round($ov['totals']['cost'] / $sumM, 2) : null;
                 if (!isset($ov['totalsPrev'])) $ov['totalsPrev'] = array();
                 $ov['totalsPrev']['conv'] = $sumP;
                 $ov['convSource'] = 'metrika';
-                $ov['metrikaConv'] = $sumC; $ov['metrikaConvPrev'] = $sumP;
+                $ov['metrikaConvPrev'] = $sumP;
             }
+        }
+    }
+    // Баланс счёта + оценка «на сколько ещё хватит» (по среднему расходу за период).
+    // Попадает в суточный кэш overview — для примерной оценки этого достаточно.
+    if (!empty($ov['account'])) {
+        $bal = direct_account_balance($token, $ov['account']);
+        if ($bal && $bal['amount'] !== null) {
+            $ov['balance'] = round($bal['amount'], 2);
+            $ov['balanceCur'] = $bal['currency'];
+            $pdays = (int)floor((strtotime($ov['to']) - strtotime($ov['from'])) / 86400) + 1; if ($pdays < 1) $pdays = 1;
+            $avgDay = isset($ov['totals']['cost']) ? ((float)$ov['totals']['cost'] / $pdays) : 0;
+            $ov['balanceDays'] = ($avgDay > 0) ? (int)floor($bal['amount'] / $avgDay) : null;
         }
     }
     // График: берём быстрый ряд из БД (ночной сбор). Если пусто — падаем в живой отчёт.
@@ -442,7 +492,12 @@ try {
             }
         }
     }
-    echo json_encode(array('ok'=>true, 'linked'=>true, 'sandbox'=>$sandbox, 'overview'=>$ov, 'series'=>$series), JSON_UNESCAPED_UNICODE);
+    $resp = array('ok'=>true, 'linked'=>true, 'sandbox'=>$sandbox, 'overview'=>$ov, 'series'=>$series);
+    if (!empty($_GET['convdebug'])) $resp['convDebug'] = $convDbg;
+    $json = json_encode($resp, JSON_UNESCAPED_UNICODE);
+    // Кладём готовый ответ в кэш на сутки (кроме диагностики и форс-обновления)
+    if ($ovCacheable) direct_overview_cache_set($project_id, $ovCacheKey, $json);
+    echo $json;
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(array('ok'=>false, 'error'=>'Ошибка сервера: ' . $e->getMessage()), JSON_UNESCAPED_UNICODE);
