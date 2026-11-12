@@ -1,0 +1,26 @@
+<div class="page-head">
+  <div><div class="page-title">AI Диалоги</div>
+  <div class="page-sub">Качество переписок менеджеров с клиентами: оценки, точки роста и риски по направлениям.</div></div>
+  <div class="dlg-period"><span>Период</span>
+    <select class="group-sel" id="dlg-period"><option>Октябрь 2026</option><option>Сентябрь 2026</option><option>30 дней</option></select></div>
+</div>
+
+<!-- Сводные KPI -->
+<div class="dlg-kpis" id="dlg-kpi"></div>
+
+<!-- Направления -->
+<div class="dlg-sec-h">Направления</div>
+<div class="grid cols4" id="dlg-dirs" style="align-items:stretch;margin-bottom:8px"></div>
+
+<div class="grid cols2" style="align-items:start;gap:16px;margin-top:16px">
+  <!-- Рейтинг менеджеров -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="dlg-card-h">Рейтинг менеджеров</div>
+    <div style="overflow-x:auto"><table class="dlg-rank" id="dlg-rank"></table></div>
+  </div>
+  <!-- Топ точек роста и рисков -->
+  <div class="grid" style="gap:16px">
+    <div class="card"><div class="dlg-card-h" style="border:0;padding:0 0 10px">Топ точек роста</div><div id="dlg-top-growth"></div></div>
+    <div class="card"><div class="dlg-card-h" style="border:0;padding:0 0 10px">Топ рисков</div><div id="dlg-top-risks"></div></div>
+  </div>
+</div>

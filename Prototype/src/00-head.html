@@ -23,9 +23,14 @@ img{max-width:100%}[hidden]{display:none!important}
 .stage{display:none}.stage.on{display:block}
 
 /* ===== AUTH ===== */
-.auth-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px}
+.auth-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:44px 16px 28px}
 .reglogo{display:flex;align-items:center;gap:9px;margin-bottom:22px}
 .reglogo svg{width:34px;height:34px}.reglogo .wm{font-size:30px}
+/* логотип на экране входа — растровый, по натуральной пропорции */
+.reglogo.authlogo{margin-bottom:28px}
+.reglogo.authlogo img{height:46px;width:auto;display:block}
+/* ссылки в согласии — без жирности */
+.chk .link{font-weight:400}
 .authcard{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:30px;width:420px;max-width:100%}
 .auth-h{font-size:20px;font-weight:800;text-align:center;margin-bottom:4px}
 .auth-sub{font-size:13px;color:var(--ink-3);text-align:center;margin-bottom:22px}
@@ -48,6 +53,19 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:1
 .botbtn img{width:26px;height:26px;border-radius:7px}.botbtn .ar{margin-left:auto;color:var(--ink-3)}
 .chk{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:11.5px;color:var(--ink-3)}
 .chk input{margin-top:2px}
+/* поле пароля с «глазом» */
+.pwrow{position:relative}
+.pwrow .inp{padding-right:46px}
+.pweye{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;color:var(--ink-3);padding:5px;display:flex;line-height:0}
+.pweye svg{width:20px;height:20px}
+.pweye:hover{color:var(--ink-2)}
+/* строка ссылок в форме входа (регистрация / забыли пароль) */
+.authrow{display:flex;justify-content:space-between;gap:12px;margin:12px 2px 0;font-size:12.5px}
+/* соц-кнопки входа: Яндекс, eLama — контурные, по центру */
+.botbtn.soc{position:relative;justify-content:center;gap:0}
+.botbtn.soc .ar{display:none}
+.botbtn.soc img{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:0;object-fit:contain;flex:none}
+.botbtn.soc:hover{border-color:var(--ink-3);background:var(--card-2)}
 .authfoot{text-align:center;margin-top:18px;font-size:13px;color:var(--ink-2)}
 .link{color:var(--brand);font-weight:600;cursor:pointer;text-decoration:none}
 

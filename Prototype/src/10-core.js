@@ -2,8 +2,22 @@
 function authTab(t){
   document.getElementById('auth-reg').hidden=t!=='reg';
   document.getElementById('auth-log').hidden=t!=='log';
-  document.getElementById('tw-reg').classList.toggle('on',t==='reg');
-  document.getElementById('tw-log').classList.toggle('on',t==='log');
+  // старый переключатель вкладок удалён — защищаемся от его отсутствия
+  var tr=document.getElementById('tw-reg'),tl=document.getElementById('tw-log');
+  if(tr)tr.classList.toggle('on',t==='reg');
+  if(tl)tl.classList.toggle('on',t==='log');
+  window.scrollTo({top:0});
+}
+// показать/скрыть пароль
+function pwToggle(id,btn){var i=document.getElementById(id);if(!i)return;i.type=i.type==='password'?'text':'password';if(btn)btn.classList.toggle('on',i.type==='text');}
+// маска телефона: 000 000-00-00
+function maskPhone(el){
+  var d=el.value.replace(/\D/g,'').slice(0,10),o='';
+  if(d.length)o=d.slice(0,3);
+  if(d.length>3)o+=' '+d.slice(3,6);
+  if(d.length>6)o+='-'+d.slice(6,8);
+  if(d.length>8)o+='-'+d.slice(8,10);
+  el.value=o;
 }
 function enterApp(){document.getElementById('st-auth').classList.remove('on');document.getElementById('st-app').classList.add('on');window.scrollTo({top:0});}
 function logout(){document.getElementById('st-app').classList.remove('on');document.getElementById('st-auth').classList.add('on');window.scrollTo({top:0});}

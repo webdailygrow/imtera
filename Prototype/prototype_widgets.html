@@ -726,6 +726,253 @@ textarea{resize:vertical;min-height:80px}
 .wg-mprev-btn{position:absolute;right:20px;bottom:18px;width:52px;height:52px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(29,91,212,.4);display:inline-flex;align-items:center;justify-content:center}
 .wg-mprev-btn svg{width:24px;height:24px}
 
+/* ===================== Раздел «AI Диалоги» ===================== */
+/* оценка-чип */
+.score{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:26px;padding:0 9px;border-radius:13px;font-weight:700;font-size:14px}
+.score.low{background:#fbecea;color:var(--bad)}
+.score.mid{background:#fbf2e0;color:var(--warn)}
+.score.hi{background:#eaf5ec;color:var(--ok)}
+.score.big{min-width:54px;height:40px;font-size:20px;border-radius:12px}
+/* дельта */
+.dlg-d{font-weight:700;font-size:12.5px}
+.dlg-d.up{color:var(--ok)}.dlg-d.down{color:var(--bad)}.dlg-d.flat{color:var(--ink4)}
+.dlg-d-sub{font-size:12px;color:var(--ink4)}
+.muted{color:var(--ink4)}
+/* период в шапке */
+.dlg-period{display:flex;flex-direction:column;gap:4px}
+.dlg-period>span{font-size:11px;color:var(--ink4)}
+.dlg-period .group-sel{height:36px}
+/* KPI */
+.dlg-kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.dlg-kpi{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.dlg-kpi-v{font-size:30px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.dlg-kpi-l{font-size:12px;color:var(--ink3);margin:2px 0 6px}
+.dlg-kpi-x{font-size:12.5px}
+/* заголовки секций */
+.dlg-sec-h{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink4);margin:4px 0 10px}
+.dlg-card-h{font-weight:700;font-size:15px;color:var(--ink);padding:14px 18px;border-bottom:1px solid var(--line)}
+/* направления */
+.dlg-dir{padding:14px 16px}
+.dlg-dir-n{font-weight:700;font-size:14px;margin-bottom:8px}
+.dlg-dir-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.dlg-dir-mets{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--ink3)}
+.dlg-dir-mets b{color:var(--ink);font-weight:700}
+/* таблица рейтинга */
+.dlg-rank{width:100%;border-collapse:collapse;font-size:13.5px}
+.dlg-rank th,.dlg-rank td{padding:11px 14px;text-align:left;border-top:1px solid var(--line2)}
+.dlg-rank thead th{background:var(--panel2);color:var(--ink4);font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-top:0;font-weight:700}
+.dlg-rank td.n,.dlg-rank th.n{text-align:right}
+.dlg-rank tbody tr{cursor:pointer}
+.dlg-rank tbody tr:hover{background:var(--brand-weak)}
+.dlg-dirtable tbody tr{cursor:default}
+.dlg-dirtable tbody tr:hover{background:transparent}
+.dlg-dim{color:var(--ink3)}
+.dlg-mname{display:flex;align-items:center;gap:9px;font-weight:600}
+.dlg-ava{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none}
+.dlg-ava.lg{width:42px;height:42px;font-size:15px}
+/* бары топ-роста/рисков */
+.dlg-bar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:12.5px}
+.dlg-bar-l{flex:0 0 46%;color:var(--ink2)}
+.dlg-bar-tr{flex:1;height:8px;background:var(--line2);border-radius:5px;overflow:hidden}
+.dlg-bar-tr i{display:block;height:100%;border-radius:5px}
+.dlg-bar-tr i.g{background:#86e0a4}
+.dlg-bar-tr i.r{background:#f0a6a6}
+.dlg-bar-p{width:34px;text-align:right;font-weight:700;color:var(--ink2)}
+/* плитки менеджеров */
+.dlg-mtiles{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.dlg-mtile{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 12px;cursor:pointer;font:inherit;min-width:220px}
+.dlg-mtile.on{border-color:var(--brand-bd);background:var(--brand-weak)}
+.dlg-mtile-t{display:flex;flex-direction:column;line-height:1.3;text-align:left}
+.dlg-mtile-t b{font-size:13.5px;color:var(--ink)}
+.dlg-mtile-t span{font-size:11.5px;color:var(--ink3)}
+.dlg-mtile .score{margin-left:auto}
+/* вкладки */
+.dlg-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.dlg-tab{border:1px solid var(--line);border-bottom:none;background:var(--panel2);color:var(--ink3);padding:9px 16px;border-radius:9px 9px 0 0;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.dlg-tab.on{background:var(--panel);color:var(--ink);box-shadow:0 -2px 0 var(--brand) inset}
+/* отчёт менеджера */
+.dlg-report{overflow:hidden}
+.dlg-rhead{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dlg-rwho{flex:1;min-width:140px}
+.dlg-rwho .nm{font-weight:700;font-size:16px}
+.dlg-rwho .ro{color:var(--ink3);font-size:12px}
+.dlg-rmets{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.dlg-rmets .met{text-align:center}
+.dlg-rmets .met .v{font-weight:700;font-size:17px}
+.dlg-rmets .met .n{color:var(--ink4);font-size:11px}
+.dlg-prev{color:var(--ink4);font-weight:400;font-size:12px}
+.dlg-rcols{display:grid;grid-template-columns:1fr 1fr}
+.dlg-rcol{padding:16px 18px}
+.dlg-rcol+.dlg-rcol{border-left:1px solid var(--line)}
+.dlg-rcol h4,.dlg-analysis h4{margin:0 0 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink4);font-weight:700}
+.dlg-pts{list-style:none;margin:0;padding:0}
+.dlg-pts li{position:relative;padding:6px 0 6px 18px;font-size:13px;border-top:1px dashed var(--line2)}
+.dlg-pts li:first-child{border-top:none}
+.dlg-pts li::before{content:"";position:absolute;left:0;top:11px;width:8px;height:8px;border-radius:50%}
+.dlg-pts li.g::before{background:var(--ok)}
+.dlg-pts li.a::before{background:var(--warn)}
+.dlg-pts li.r::before{background:var(--bad)}
+.dlg-pts li.muted::before{display:none}
+.dlg-pct{float:right;margin-left:8px;font-size:11px;color:var(--ink4);background:var(--panel2);border-radius:10px;padding:1px 8px}
+.tagchip{float:right;margin-left:8px;font-size:11px;color:var(--brand);background:var(--brand-weak);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.dlg-summ{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.dlg-summ .sbox{padding:14px 18px;font-size:13px}
+.dlg-summ .sbox+.sbox{border-left:1px solid var(--line)}
+.dlg-summ h5{margin:0 0 6px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:700}
+.dlg-summ .keep h5{color:var(--ok)}
+.dlg-summ .improve h5{color:var(--warn)}
+.dlg-summ p{margin:0;color:var(--ink2)}
+.dlg-cmp{border-top:1px solid var(--line);padding:12px 18px;background:var(--panel2);font-size:12.5px;color:var(--ink2)}
+.dlg-cmp b{color:var(--brand)}
+/* карточки диалогов */
+.dlg-lead{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:var(--ink2)}
+.dlg-dcard{background:var(--panel);border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:12px 16px;margin-bottom:10px}
+.dlg-dcard.best{border-left-color:var(--ok)}
+.dlg-dcard.bad{border-left-color:var(--bad)}
+.dlg-dc-h{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.dlg-dc-type{font-size:11px;color:var(--ink4);background:var(--panel2);border-radius:10px;padding:1px 9px;margin-left:auto}
+.dlg-dcard p{margin:0;font-size:13.5px;color:var(--ink2)}
+.dlg-b24{display:inline-block;margin-top:9px;font-size:12.5px;font-weight:600;color:var(--brand);text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:3px 10px}
+.dlg-b24:hover{background:var(--brand-weak)}
+/* лента диалогов */
+.dlg-li{display:flex;gap:10px;width:100%;text-align:left;border:0;border-radius:10px;background:none;padding:10px;cursor:pointer;font:inherit}
+.dlg-li+.dlg-li{border-top:1px solid var(--line2)}
+.dlg-li.on{background:var(--brand-weak)}
+.dlg-li-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dlg-li-b b{font-size:13.5px;color:var(--ink)}
+.dlg-li-sub{font-size:11.5px;color:var(--ink3)}
+.dlg-li-reason{font-size:12px;color:var(--ink4);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* карточка диалога */
+.dlg-fc-h{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.dlg-fc-h b{font-size:15px}
+.dlg-fc-meta{font-size:12px;color:var(--ink3);margin-top:3px}
+.dlg-ptype{font-size:11px;border-radius:10px;padding:1px 9px;margin-left:4px}
+.pt-client{background:#eaf5ec;color:var(--ok)}
+.pt-agent{background:#f3e8ff;color:#7c3aed}
+.pt-service{background:var(--panel2);color:var(--ink4)}
+.dlg-chat{display:flex;flex-direction:column;gap:6px;background:var(--panel2);border-radius:12px;padding:12px;margin-bottom:14px}
+.dlg-msg{display:flex}
+.dlg-msg.me{justify-content:flex-end}
+.dlg-msg-b{max-width:78%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 11px;font-size:13px;color:var(--ink2);position:relative}
+.dlg-msg.me .dlg-msg-b{background:var(--brand-weak);border-color:var(--brand-bd)}
+.dlg-msg-t{display:block;font-size:10px;color:var(--ink4);margin-top:3px;text-align:right}
+.dlg-analysis{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.dlg-an-score{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.dlg-an-reason{font-size:13px;color:var(--ink2)}
+.dlg-an-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dlg-suggest{border:1px solid var(--brand-bd);border-radius:12px;padding:14px;background:var(--brand-weak)}
+.dlg-suggest-h{font-weight:700;font-size:13px;color:var(--ink);margin-bottom:10px}
+.dlg-suggest-h span{font-weight:400;color:var(--ink3);font-size:12px;margin-left:6px}
+.dlg-sug{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.dlg-sug-h{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.dlg-sug-n{font-size:11px;font-weight:700;color:var(--brand)}
+.dlg-stag{font-size:10.5px;color:var(--ink3);background:var(--panel2);border-radius:8px;padding:1px 7px}
+.dlg-sug-copy{margin-left:auto;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:7px;padding:3px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.dlg-sug-copy:hover{filter:brightness(1.05)}
+.dlg-sug-t{font-size:13px;color:var(--ink2);line-height:1.5}
+.dlg-note-info{background:var(--brand-weak);border:1px solid var(--brand-bd);border-radius:10px;padding:11px 14px;font-size:12.5px;color:var(--ink2);margin-bottom:14px}
+@media(max-width:820px){
+  .dlg-rcols,.dlg-summ,.dlg-an-cols{grid-template-columns:1fr}
+  .dlg-rcol+.dlg-rcol,.dlg-summ .sbox+.sbox{border-left:none;border-top:1px solid var(--line)}
+  .grid.cols2{grid-template-columns:1fr !important}
+}
+
+/* ===================== AI Диалоги · трёхпанельный мессенджер ===================== */
+.dlg-msgr{display:grid;grid-template-columns:300px minmax(0,1fr) 322px;gap:14px;height:calc(100vh - 96px);min-height:520px}
+body.embed .dlg-msgr{height:calc(100vh - 48px)}
+.dlg-left,.dlg-center,.dlg-right{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+/* левая панель */
+.dlg-left{padding:12px}
+.dlg-write{width:100%;justify-content:center;margin-bottom:10px}
+.dlg-search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:0 10px;height:36px;color:var(--ink4);margin-bottom:8px}
+.dlg-search input{border:0;outline:0;flex:1;font:inherit;font-size:13px;background:none;color:var(--ink)}
+.dlg-lfilters{display:flex;gap:8px;margin-bottom:10px}
+.dlg-lfilters .group-sel{flex:1;height:34px;min-width:0;font-size:12.5px}
+.dlg-ltabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 -4px 6px;padding:0 4px}
+.dlg-ltab{border:0;background:none;padding:7px 8px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent}
+.dlg-ltab.on{color:var(--brand);border-bottom-color:var(--brand)}
+.dlg-ltab span{font-size:11px;color:var(--ink4);background:var(--panel2);border-radius:8px;padding:0 5px;margin-left:2px}
+.dlg-ltab.on span{color:var(--brand);background:var(--brand-weak)}
+.dlg-chatlist{flex:1;overflow-y:auto;margin:0 -12px -12px;padding:0 6px}
+.dlg-ci{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:10px 8px;cursor:pointer;font:inherit}
+.dlg-ci:hover{background:var(--panel2)}
+.dlg-ci.on{background:var(--brand-weak)}
+.dlg-ci-av{position:relative;width:40px;height:40px;border-radius:50%;background:#dfe4ee;color:var(--ink3);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none}
+.dlg-ci-av.lg{width:44px;height:44px}
+.dlg-ch{position:absolute;right:-2px;bottom:-2px;min-width:16px;height:16px;border-radius:8px;color:#fff;font-size:8.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 3px;border:2px solid var(--panel)}
+.dlg-ci-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dlg-ci-top{display:flex;align-items:center;gap:6px}
+.dlg-ci-top b{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg-ci-time{margin-left:auto;font-size:11px;color:var(--ink4);flex:none}
+.dlg-ci-msg{font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.dlg-ci-unread{margin-left:auto;background:var(--ink4);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;flex:none}
+.dlg-ci.on .dlg-ci-unread{background:var(--brand)}
+.dlg-ci-tags{display:flex;gap:4px;flex-wrap:wrap}
+.dlg-ctag{font-size:10.5px;color:var(--ink3);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.dlg-ctag.deal{color:var(--bad);background:#fef2f2;border-color:#f6d4d4}
+/* центр */
+.dlg-chat-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlg-ch-who{flex:1;min-width:0}
+.dlg-ch-who .nm{font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px}
+.dlg-ch-who .nm .dlg-ch{position:static;border:0}
+.dlg-ch-who .ph{font-size:12px;color:var(--ink3)}
+.dlg-b24-link{font-size:12.5px;font-weight:600;color:var(--warn);background:#fdf3e8;border:1px solid #f3dcc0;border-radius:8px;padding:6px 11px;text-decoration:none;white-space:nowrap}
+.dlg-b24-link:hover{filter:brightness(.98)}
+.dlg-chat-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:7px;background:var(--panel2)}
+.dlg-composer{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.dlg-attach{border:0;background:none;color:var(--ink4);cursor:pointer;padding:4px;display:flex}
+.dlg-attach:hover{color:var(--brand)}
+.dlg-input{flex:1;border:1px solid var(--line);border-radius:10px;height:40px;padding:0 14px;font:inherit;font-size:13.5px;outline:none}
+.dlg-input:focus{border-color:var(--brand)}
+.dlg-send{border:0;background:var(--brand);color:#fff;width:40px;height:40px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.dlg-send:hover{filter:brightness(1.05)}
+.dlg-file{display:inline-flex;align-items:center;gap:6px;color:var(--brand);font-weight:600}
+.dlg-rr{color:var(--brand)}
+/* правая панель — аккордеоны */
+.dlg-right{overflow-y:auto;padding:12px;gap:10px}
+.dlg-acc{border:1px solid var(--line);border-radius:11px;overflow:hidden;flex:none}
+.dlg-acc-h{display:flex;align-items:center;gap:9px;width:100%;border:0;background:var(--panel2);padding:11px 13px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left}
+.dlg-acc-ic{width:22px;height:22px;border-radius:6px;background:var(--brand-weak);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:none}
+.dlg-acc-cv{margin-left:auto;color:var(--ink4);transition:transform .15s;font-size:11px}
+.dlg-acc.open .dlg-acc-cv{transform:rotate(180deg)}
+.dlg-acc-gen{margin-left:auto;margin-right:4px;border:1px solid var(--line);background:#fff;color:var(--ink3);width:24px;height:24px;border-radius:6px;cursor:pointer;font-size:13px}
+.dlg-acc-gen:hover{color:var(--brand);border-color:var(--brand-bd)}
+.dlg-acc-b{display:none;padding:12px 13px}
+.dlg-acc.open .dlg-acc-b{display:block}
+/* анализ в правой панели */
+.dlg-an-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dlg-an-side{display:flex;flex-direction:column;gap:3px}
+.dlg-an-stage{font-size:11px;color:var(--ink4)}
+.dlg-an-reason{font-size:12.5px;color:var(--ink2);line-height:1.45;background:var(--panel2);border-radius:8px;padding:9px 11px;margin-bottom:10px}
+.dlg-an-sub{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink4);font-weight:700;margin:8px 0 4px}
+.dlg-pts.sm li{font-size:12px;padding:4px 0 4px 16px}
+.dlg-pts.sm li::before{top:9px;width:7px;height:7px}
+/* CRM */
+.dlg-crm-row{display:flex;gap:8px;font-size:12.5px;color:var(--ink2);padding:4px 0}
+.dlg-crm-l{font-size:11px;color:var(--ink4);min-width:62px}
+.dlg-crm-deal{border-top:1px solid var(--line2);margin-top:6px;padding-top:8px}
+.dlg-crm-dname{font-weight:700;font-size:13px;color:var(--ink);margin:3px 0 7px}
+.dlg-crm-st{width:100%;height:34px}
+.dlg-cmt{background:var(--panel2);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink2);margin-top:6px}
+.dlg-cmt-d{font-size:10.5px;color:var(--ink4);margin-bottom:3px}
+.dlg-ctags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+/* шаблоны */
+.dlg-tpls{display:flex;flex-direction:column;gap:6px}
+.dlg-tpl{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 11px;font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer;text-align:left}
+.dlg-tpl:hover{border-color:var(--brand-bd);background:var(--brand-weak);color:var(--brand)}
+/* подсказки в правой панели */
+.dlg-right .dlg-sug{margin-bottom:8px}
+.dlg-right .dlg-sug-copy{width:100%;margin-top:8px}
+@media(max-width:960px){
+  .dlg-msgr{grid-template-columns:260px minmax(0,1fr)}
+  .dlg-right{display:none}
+}
+@media(max-width:720px){
+  .dlg-msgr{grid-template-columns:1fr;height:auto}
+  .dlg-left,.dlg-center{height:auto}
+  .dlg-chatlist{max-height:340px}
+}
+
 </style></head><body>
 <div class="topbar">
   <div class="topbar-logo">
@@ -739,7 +986,7 @@ textarea{resize:vertical;min-height:80px}
   <div class="topbar-divider"></div>
   <div class="sec-pick">
     <span class="sec-pick-lbl">Раздел</span>
-    <select id="sec-select"><optgroup label="Кабинет"><option value="prototype_cabinet.html">← Записи и кабинет</option></optgroup><optgroup label="Отзывы и карты"><option value="prototype_reviews.html">Отзывы</option></optgroup><optgroup label="Сайт"><option value="prototype_widgets.html" selected>Виджеты</option></optgroup><optgroup label="Коммуникации"><option value="prototype_mailings.html">Рассылки</option></optgroup><optgroup label="Аккаунт"><option value="prototype_billing.html">Тариф и оплата</option></optgroup></select>
+    <select id="sec-select"><optgroup label="Кабинет"><option value="prototype_cabinet.html">← Записи и кабинет</option></optgroup><optgroup label="Отзывы и карты"><option value="prototype_reviews.html">Отзывы</option></optgroup><optgroup label="Сайт"><option value="prototype_widgets.html" selected>Виджеты</option></optgroup><optgroup label="Продажи"><option value="prototype_dialogs.html">AI Диалоги</option></optgroup><optgroup label="Коммуникации"><option value="prototype_mailings.html">Рассылки</option></optgroup><optgroup label="Аккаунт"><option value="prototype_billing.html">Тариф и оплата</option></optgroup></select>
   </div>
   <div class="topbar-right">
     <div class="user-info"><div class="user-name" id="u-name">Денис Турушев</div><div class="user-balance" id="u-bal">Баланс: 32697.83 ₽</div></div>
@@ -1116,6 +1363,205 @@ window.DGDATA = {
     channels:['Франжипани · Макс (79265594849)','SunVolley · Telegram','SunVolley · WhatsApp (Green-API)'],
     vars:[['{имя}','Анна'],['{телефон}','+7 926 ···-45-67'],['{город}','Тюмень'],['{баланс}','2 400 ₽'],['{последний_визит}','12 дней назад'],['{ссылка_записи}','sunvolley.ru/book']]
   }
+};
+
+/* ===== Демо-данные раздела «AI Диалоги» (универсальные, не привязаны к клиенту) =====
+   Обобщённый отдел продаж: направления = сегменты/команды, теги роста и рисков универсальные. */
+window.DGDIALOGS = {
+  period: 'Октябрь 2026',
+  // сводные KPI по порталу
+  kpi: { dialogs:223, dialogsDelta:18, score:61, scoreDelta:3, conversion:24, conversionDelta:2, deals:38, dealsPrev:33 },
+  // универсальная таксономия (тег -> человекочитаемая подпись)
+  growthTags: {
+    needs_qualification:'Выяснение потребности', next_step:'Фиксация следующего шага',
+    response_speed:'Скорость ответов', objection_handling:'Отработка возражений',
+    message_clarity:'Ясность сообщений', object_info:'Информация о продукте',
+    initiative_followup:'Инициатива и касания', deal_support:'Сопровождение сделки'
+  },
+  riskTags: {
+    lead_unqualified:'Клиент не квалифицирован', next_step_missing:'Нет следующего шага',
+    no_response:'Клиент не отвечает', price_objection:'Возражение по цене',
+    client_pause:'Клиент взял паузу', competitor_risk:'Риск ухода к конкуренту',
+    unclear_finance:'Неясна схема оплаты'
+  },
+  // направления (универсально: команды/сегменты вместо отрасли клиента)
+  directions: [
+    { id:'d1', name:'Входящие заявки', color:'#1d5bd4', dialogs:82, score:64, scoreDelta:4, conversion:27, deals:14, managers:3 },
+    { id:'d2', name:'Партнёрский канал', color:'#7c3aed', dialogs:84, score:58, scoreDelta:-2, conversion:21, deals:12, managers:3 },
+    { id:'d3', name:'Повторные продажи', color:'#0e9f6e', dialogs:33, score:66, scoreDelta:5, conversion:33, deals:9, managers:1 },
+    { id:'d4', name:'Онлайн-чат', color:'#e8833a', dialogs:24, score:55, scoreDelta:1, conversion:17, deals:3, managers:1 }
+  ],
+  // топ точек роста и рисков по порталу (доля диалогов)
+  topGrowth: [ {tag:'next_step',pct:48},{tag:'needs_qualification',pct:41},{tag:'response_speed',pct:33},{tag:'objection_handling',pct:22},{tag:'message_clarity',pct:18} ],
+  topRisks: [ {tag:'next_step_missing',pct:44},{tag:'no_response',pct:29},{tag:'lead_unqualified',pct:21},{tag:'price_objection',pct:16},{tag:'client_pause',pct:12} ],
+  // менеджеры
+  managers: [
+    { id:'m1', name:'Анна Белова', dir:'Входящие заявки', ini:'АБ', dialogs:41, dialogsDelta:6, score:74, scoreDelta:5, conversion:34, deals:6, dealsPrev:4, trend:5,
+      strengths:[{tag:'response_speed',pct:60},{tag:'object_info',pct:45}],
+      growth:[{tag:'needs_qualification',pct:40,type:'a'},{tag:'next_step',pct:38,type:'a'},{tag:'next_step_missing',pct:30,type:'r'}],
+      keep:'Быстро отвечает и полно рассказывает о продукте, довела 6 сделок.',
+      improve:'Чаще фиксировать следующий шаг и глубже выяснять потребность.',
+      compare:'Выше среднего по направлению, стабильный рост.',
+      best:[
+        {score:82,type:'client',text:'Провела клиента по всем этапам и зафиксировала дату встречи, но не уточнила бюджет до показа варианта.'},
+        {score:76,type:'client',text:'Быстрый ответ на запрос и чёткий расчёт, но не предложила следующий шаг после отправки материалов.'}
+      ],
+      bad:[
+        {score:38,type:'client',text:'Клиент задал вопрос о рассрочке, менеджер ответил односложно и не выяснил условия, диалог заглох.'},
+        {score:40,type:'client',text:'После «подумаю» не уточнила причину паузы и не назначила повторное касание.'}
+      ] },
+    { id:'m2', name:'Игорь Савельев', dir:'Партнёрский канал', ini:'ИС', dialogs:38, dialogsDelta:-3, score:59, scoreDelta:-4, conversion:21, deals:5, dealsPrev:7, trend:-4,
+      strengths:[{tag:'initiative_followup',pct:50}],
+      growth:[{tag:'next_step',pct:52,type:'a'},{tag:'needs_qualification',pct:44,type:'a'},{tag:'no_response',pct:34,type:'r'},{tag:'price_objection',pct:21,type:'r'}],
+      keep:'Инициативен, сам напоминает о себе партнёрам.',
+      improve:'Спад −4: много диалогов без зафиксированного шага, слабая квалификация.',
+      compare:'Ниже среднего по направлению, тренд настораживает.',
+      best:[
+        {score:70,type:'agent',text:'Согласовал условия с партнёром и отправил расчёт, но не зафиксировал срок обратной связи.'}
+      ],
+      bad:[
+        {score:33,type:'client',text:'Клиент спросил цену, менеджер не дал конкретику и не предложил созвон, контакт потерян.'},
+        {score:41,type:'client',text:'Возражение по цене не отработано, альтернатива не предложена.'}
+      ] },
+    { id:'m3', name:'Мария Логинова', dir:'Повторные продажи', ini:'МЛ', dialogs:33, dialogsDelta:4, score:66, scoreDelta:5, conversion:33, deals:9, dealsPrev:6, trend:5,
+      strengths:[{tag:'deal_support',pct:55},{tag:'needs_qualification',pct:48}],
+      growth:[{tag:'next_step',pct:36,type:'a'},{tag:'client_pause',pct:18,type:'r'}],
+      keep:'Хорошо ведёт действующих клиентов и доводит до повторной покупки.',
+      improve:'Иногда теряет инициативу, когда клиент берёт паузу.',
+      compare:'Лидер по конверсии среди менеджеров.',
+      best:[
+        {score:88,type:'client',text:'Полностью сопроводила повторную сделку: от запроса до оплаты, зафиксировала все договорённости.'},
+        {score:79,type:'client',text:'Выяснила новую потребность клиента и предложила подходящий вариант с чётким следующим шагом.'}
+      ],
+      bad:[
+        {score:46,type:'client',text:'Клиент отложил решение, менеджер согласился без попытки удержать или назначить срок.'}
+      ] },
+    { id:'m4', name:'Олег Крылов', dir:'Входящие заявки', ini:'ОК', dialogs:40, dialogsDelta:2, score:58, scoreDelta:0, conversion:22, deals:5, dealsPrev:5, trend:0,
+      strengths:[{tag:'message_clarity',pct:42}],
+      growth:[{tag:'needs_qualification',pct:50,type:'a'},{tag:'next_step',pct:45,type:'a'},{tag:'lead_unqualified',pct:28,type:'r'}],
+      keep:'Пишет структурно и понятно.',
+      improve:'Слабая квалификация: берёт заявку в работу, не выяснив бюджет и сроки.',
+      compare:'На уровне среднего по направлению.',
+      best:[
+        {score:68,type:'client',text:'Дал понятный ответ и предложил два слота для звонка.'}
+      ],
+      bad:[
+        {score:35,type:'client',text:'Три сообщения без ответа клиента, потребность не выяснена, встреча не назначена.'},
+        {score:44,type:'client',text:'Ответил на вопрос, но не уточнил параметры запроса и не предложил шаг.'}
+      ] }
+  ],
+  // лента диалогов (разбор аналитика + подсказки ассистента)
+  feed: [
+    { id:'c1', name:'Наталья', channel:'max', phone:'+7 951 ···-56-40', dir:'Входящие заявки', manager:'Анна Белова', partnerType:'client', score:55, stage:'Выбор',
+      unread:3, lastTime:'14:13', state:'work',
+      deal:{ name:'Консультация', status:'В работе', comments:[{date:'сегодня, 13:58',text:'Клиент уточняет условия, передан расчёт. Ждёт обратный звонок.'}], crmTags:['новый лид','ждёт расчёт'] },
+      dealTag:'Консультация', tags:['ждёт расчёт','первый контакт'],
+      templates:['Приветствие','Отправка материалов','Назначение встречи','Запрос контактов'],
+      reason:'После ответа на вопрос о расчёте менеджер не предложил следующий шаг, диалог без движения.',
+      growthPoints:[{type:'pos',text:'Быстро ответила и отправила расчёт',tag:'response_speed'},{type:'neg',text:'Не выяснен бюджет и комфортный платёж',tag:'needs_qualification'},{type:'neg',text:'Не зафиксирован следующий шаг',tag:'next_step'}],
+      risks:[{text:'Клиент ждёт расчёт на руках, может уйти думать',tag:'client_pause'}],
+      suggestions:[
+        {text:'Наталья, подготовила расчёт с разбивкой. Когда удобно созвониться на 10 минут, чтобы разобрать по пунктам — сегодня после 17:00 или завтра утром?',tags:['следующий шаг','выбор времени']},
+        {text:'Чтобы подобрать точный вариант, подскажите комфортный бюджет и сроки?',tags:['квалификация']},
+        {text:'Отправила материалы. Что из этого ближе к вашему запросу — обсудим на коротком звонке?',tags:['вовлечение']}
+      ],
+      messages:[
+        {who:'client',text:'Здравствуйте! Можете прислать расчёт?',t:'10:02'},
+        {who:'manager',text:'Да, сейчас подготовлю и отправлю.',t:'10:05'},
+        {who:'manager',text:'Коммерческое предложение.pdf',t:'10:21',file:true},
+        {who:'manager',text:'Вот расчёт и материалы 🙂',t:'10:22'},
+        {who:'client',text:'Спасибо',t:'10:40'},
+        {who:'client',text:'Подскажите пожалуйста, есть ли дополнительные условия и акции?',t:'14:13'}
+      ] },
+    { id:'c2', name:'Партнёр · Семёнов', channel:'tg', phone:'+7 902 ···-11-20', dir:'Партнёрский канал', manager:'Игорь Савельев', partnerType:'agent', score:70, stage:'Решение',
+      unread:0, lastTime:'12:30', state:'wait',
+      deal:{ name:'Партнёрская заявка', status:'Согласование', comments:[{date:'сегодня, 12:14',text:'Партнёр ведёт своего клиента, отправлен расчёт по условиям.'}], crmTags:['партнёр','согласование'] },
+      dealTag:'Партнёр', tags:['согласование','ждёт ответ'],
+      templates:['Приветствие партнёра','Отправка условий','Запрос решения'],
+      reason:'Условия согласованы и расчёт отправлен, но не зафиксирован срок обратной связи.',
+      growthPoints:[{type:'pos',text:'Согласовал условия и отправил расчёт',tag:'deal_support'},{type:'neg',text:'Не зафиксирован срок ответа партнёра',tag:'next_step'}],
+      risks:[{text:'Партнёр может затянуть без дедлайна',tag:'next_step_missing'}],
+      suggestions:[
+        {text:'Отправил расчёт по вашему клиенту. Давайте зафиксируем: жду обратную связь до четверга, подойдёт?',tags:['дедлайн']},
+        {text:'Если по условиям всё ок, подготовлю документы сегодня. Что ещё нужно от меня для решения?',tags:['продвижение']},
+        {text:'Подскажите, клиент уже видел расчёт? Могу подключиться на звонок с ним вместе.',tags:['поддержка']}
+      ],
+      messages:[
+        {who:'agent',text:'Привет, есть клиент, что по условиям?',t:'12:10'},
+        {who:'manager',text:'Привет! Условия стандартные, сейчас пришлю расчёт.',t:'12:14'},
+        {who:'manager',text:'Условия и расчёт.pdf',t:'12:30',file:true}
+      ] },
+    { id:'c3', name:'Клиент · входящий', channel:'wa', phone:'+7 964 ···-64-21', dir:'Онлайн-чат', manager:'Олег Крылов', partnerType:'client', score:35, stage:'Знакомство',
+      unread:1, lastTime:'11:00', state:'new',
+      deal:{ name:'Входящая заявка', status:'Новый', comments:[], crmTags:['новый лид'] },
+      dealTag:'Заявка', tags:['новый лид','не отвечает'],
+      templates:['Приветствие','Квалификация','Возврат в диалог'],
+      reason:'Три сообщения менеджера без ответа клиента, потребность не выяснена.',
+      growthPoints:[{type:'neg',text:'Не выяснена потребность с первого контакта',tag:'needs_qualification'},{type:'neg',text:'Нет вопроса, вовлекающего в диалог',tag:'message_clarity'}],
+      risks:[{text:'Клиент не отвечает, контакт остывает',tag:'no_response'},{text:'Лид не квалифицирован',tag:'lead_unqualified'}],
+      suggestions:[
+        {text:'Подскажите, что рассматриваете и в каком бюджете — подберу 2–3 точных варианта и пришлю сразу.',tags:['квалификация','вовлечение']},
+        {text:'Чтобы не потерять время: вам удобнее коротко в переписке или созвониться на пару минут?',tags:['канал','следующий шаг']},
+        {text:'Оставлю за собой подбор под ваш запрос. Какой срок для вас комфортный?',tags:['удержание']}
+      ],
+      messages:[
+        {who:'manager',text:'Здравствуйте! Чем могу помочь?',t:'09:30'},
+        {who:'manager',text:'Подскажу по наличию и ценам.',t:'09:45'},
+        {who:'manager',text:'Если актуально — напишите, пожалуйста.',t:'11:00'}
+      ] },
+    { id:'c4', name:'Кирилл', channel:'max', phone:'+7 924 ···-45-67', dir:'Входящие заявки', manager:'Анна Белова', partnerType:'client', score:62, stage:'Решение',
+      unread:0, lastTime:'13:58', state:'work',
+      deal:{ name:'Повторная продажа', status:'В работе', comments:[{date:'вчера, 18:20',text:'Действующий клиент, интересуется расширением.'}], crmTags:['повторный','тёплый'] },
+      dealTag:'Повторная продажа', tags:['тёплый','согласование'],
+      templates:['Приветствие','Предложение','Назначение встречи'],
+      reason:'Менеджер выясняет потребность и ведёт к встрече, расчёт ещё не зафиксирован.',
+      growthPoints:[{type:'pos',text:'Хорошо выясняет потребность',tag:'needs_qualification'},{type:'neg',text:'Не предложена конкретная дата встречи',tag:'next_step'}],
+      risks:[{text:'Нет зафиксированной даты следующего касания',tag:'next_step_missing'}],
+      suggestions:[
+        {text:'Кирилл, добрый вечер! Готова показать вариант под ваш запрос. Удобно встретиться завтра в 15:00 или послезавтра утром?',tags:['следующий шаг','выбор времени']},
+        {text:'Подготовлю сравнение двух вариантов к встрече. На какой бюджет ориентируемся?',tags:['квалификация']},
+        {text:'Могу прислать короткое видео с обзором — посмотрите и обсудим?',tags:['вовлечение']}
+      ],
+      messages:[
+        {who:'manager',text:'Кирилл, добрый вечер! Подобрала для вас пару вариантов.',t:'13:40'},
+        {who:'client',text:'Добрый, да, интересно',t:'13:52'},
+        {who:'client',text:'Елена, добрый вечер, сегодня буду посмотреть',t:'13:58'}
+      ] },
+    { id:'c5', name:'Юлия', channel:'max', phone:'+7 950 ···-04-08', dir:'Повторные продажи', manager:'Мария Логинова', partnerType:'client', score:48, stage:'Знакомство',
+      unread:7, lastTime:'13:57', state:'wait',
+      deal:{ name:'Повторная продажа', status:'Пауза', comments:[{date:'сегодня, 11:00',text:'Клиент взял паузу, уточнить причину.'}], crmTags:['на паузе'] },
+      dealTag:'Пауза', tags:['взял паузу','стоимость'],
+      templates:['Возврат в диалог','Отработка паузы','Предложение'],
+      reason:'Клиент сомневается по стоимости, менеджер не отработал возражение.',
+      growthPoints:[{type:'neg',text:'Возражение по цене не отработано',tag:'objection_handling'},{type:'neg',text:'Не предложена альтернатива',tag:'next_step'}],
+      risks:[{text:'Возражение по цене не снято',tag:'price_objection'},{text:'Клиент взял паузу',tag:'client_pause'}],
+      suggestions:[
+        {text:'Юлия, понимаю про бюджет. Есть вариант с меньшим стартовым платежом — показать расчёт для сравнения?',tags:['возражение','альтернатива']},
+        {text:'Что именно смущает в стоимости — сумма целиком или ежемесячный платёж? Подберу под комфортный вариант.',tags:['квалификация']},
+        {text:'Давайте сверимся через пару дней — когда удобнее вернуться к вопросу?',tags:['следующий шаг']}
+      ],
+      messages:[
+        {who:'manager',text:'Юлия, добрый день! Готова рассчитать удобный вариант.',t:'13:30'},
+        {who:'client',text:'Да он пока остаётся актуальным, но дороговато выходит',t:'13:57'}
+      ] },
+    { id:'c6', name:'Алексей', channel:'tg', phone:'+7 964 ···-10-33', dir:'Входящие заявки', manager:'Олег Крылов', partnerType:'client', score:58, stage:'Оформление',
+      unread:0, lastTime:'13:33', state:'work',
+      deal:{ name:'Оформление', status:'Оформление', comments:[{date:'сегодня, 12:00',text:'Готовит документы, нужна справка о доходах.'}], crmTags:['оформление','документы'] },
+      dealTag:'Оформление', tags:['документы','справка о доходах'],
+      templates:['Список документов','Напоминание','Сопровождение'],
+      reason:'Сделка на оформлении, менеджер ведёт по документам, но не напомнил о сроке.',
+      growthPoints:[{type:'pos',text:'Чётко ведёт по этапу оформления',tag:'deal_support'},{type:'neg',text:'Не обозначен срок подачи документов',tag:'next_step'}],
+      risks:[{text:'Задержка документов может затянуть сделку',tag:'next_step_missing'}],
+      suggestions:[
+        {text:'Алексей, для следующего шага нужна справка о доходах. Успеете прислать до пятницы — тогда подаём на неделе?',tags:['следующий шаг','дедлайн']},
+        {text:'Собрал короткий список документов — отправить, чтобы ничего не потерялось?',tags:['сопровождение']},
+        {text:'Если удобно, подключу специалиста, чтобы помочь с оформлением. Когда вам комфортно созвониться?',tags:['поддержка']}
+      ],
+      messages:[
+        {who:'client',text:'Тогда не делаю пока выписку?',t:'13:20'},
+        {who:'manager',text:'Выписку пока не нужно, сначала справка о доходах.',t:'13:33'}
+      ] }
+  ]
 };
 
 ;(function(){

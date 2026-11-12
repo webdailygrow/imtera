@@ -513,6 +513,54 @@
       SUBS.push({nav:wNav,sub:sub});
     })();
 
+    /* ===== Раздел «AI Диалоги»: отдельный пункт меню, грузит prototype_dialogs.html в iframe.
+       Анализ переписок менеджеров: дашборд, отчёты, лента диалогов с подсказками. ===== */
+    (function(){
+      var refNav=document.querySelector('.snav[data-p="widgets-ext"]') || document.querySelector('.snav[data-p="reviews-ext"]');
+      var main=document.querySelector('.main');
+      if(!refNav||!main||document.querySelector('.snav[data-p="dialogs-ext"]'))return;
+      var dNav=refNav.cloneNode(true);
+      dNav.setAttribute('data-p','dialogs-ext');
+      dNav.className='snav';dNav.__revDone=0;
+      dNav.setAttribute('onclick',"go('dialogs-ext',this)");
+      dNav.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-4-1L3 20l1-5a8.4 8.4 0 0 1-1-4 8.5 8.5 0 0 1 17 0z"/></svg>AI Диалоги';
+      refNav.insertAdjacentElement('afterend',dNav);
+
+      var st=document.createElement('style');
+      st.textContent='.main:has(#p-dialogs-ext.on){padding:0;max-width:none}'
+        +'#dlg-frame{display:block;width:100%;height:calc(100vh - 52px);border:0}'
+        +'@media(max-width:900px){#dlg-frame{height:calc(100vh - 52px - 58px)}}';
+      document.head.appendChild(st);
+
+      var pane=document.createElement('div');pane.className='pane';pane.id='p-dialogs-ext';
+      var frame=document.createElement('iframe');frame.id='dlg-frame';frame.title='AI Диалоги';
+      var DEF='dialogs/feed';
+      frame.src='prototype_dialogs.html?embed=1#'+DEF;
+      pane.appendChild(frame);main.appendChild(pane);
+      var want=DEF;
+      frame.addEventListener('load',function(){try{if(want&&frame.contentWindow.DG)frame.contentWindow.DG.go(want);}catch(e){}});
+      function dGo(pid){want=pid;
+        try{var w=frame.contentWindow;if(w&&w.DG&&w.DG.go){w.DG.go(pid);return;}}catch(e){}
+        frame.src='prototype_dialogs.html?embed=1#'+pid;
+      }
+      var ITEMS=[['dialogs/feed','Диалоги'],['dialogs/dashboard','Дашборд'],['dialogs/managers','Менеджеры'],['dialogs/directions','Направления']];
+      var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';dNav.appendChild(chev);
+      var sub=document.createElement('div');sub.className='subnav';var links=[];
+      ITEMS.forEach(function(it){
+        var a=document.createElement('a');a.textContent=it[1];a.__pid=it[0];
+        if(it[0]===want)a.classList.add('on');
+        a.addEventListener('click',function(e){e.preventDefault();
+          if(window.go)go('dialogs-ext',dNav);
+          sub.classList.add('open');dNav.classList.add('exp');
+          dGo(it[0]);
+          links.forEach(function(x){x.classList.remove('on');});a.classList.add('on');
+        });
+        links.push(a);sub.appendChild(a);
+      });
+      dNav.insertAdjacentElement('afterend',sub);
+      SUBS.push({nav:dNav,sub:sub});
+    })();
+
     /* один обработчик: клик по пункту меню раскрывает его подменю и сворачивает остальные */
     var side=document.querySelector('.side');
     if(side&&!side.__subHook){side.__subHook=1;side.addEventListener('click',function(e){var n=e.target.closest('.snav');if(!n)return;

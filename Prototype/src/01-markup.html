@@ -2,37 +2,34 @@
 <!-- ======================= AUTH ======================= -->
 <div class="stage on" id="st-auth">
   <div class="auth-wrap">
-    <div class="reglogo"><svg viewBox="0 0 44 44"><path d="M4 4 L22 22 L4 40 Z" fill="#1a6cc0"/><path d="M18 4 L40 22 L18 40 Z" fill="#3f9be0"/></svg><span class="wm">Daily<span class="g">Grow</span></span></div>
+    <div class="reglogo authlogo"><img src="assets/dailygrow-logo.webp" alt="DailyGrow"></div>
     <div class="authcard">
-      <div class="tabsw"><button class="on" id="tw-reg" onclick="authTab('reg')">Регистрация</button><button id="tw-log" onclick="authTab('log')">Вход</button></div>
-
       <div id="auth-reg">
-        <div class="auth-sub">Один аккаунт для всех сервисов DailyGrow</div>
+        <div class="auth-h">Регистрация</div>
         <label class="f">Электронная почта</label>
         <input class="inp" type="email" placeholder="you@company.ru">
-        <div class="hint">Почта — ваш логин. На неё придёт ссылка активации.</div>
+        <div class="hint">Почта — ваш логин. На неё придёт ссылка для активации аккаунта.</div>
         <label class="f">Телефон</label>
-        <div class="phonerow"><span class="codesel">+7 ▾</span><input class="inp" type="tel" placeholder="000 000-00-00"></div>
+        <div class="phonerow"><span class="codesel">+7 ▾</span><input class="inp" type="tel" inputmode="tel" placeholder="000 000-00-00" oninput="maskPhone(this)"></div>
         <label class="f">Пароль</label>
-        <input class="inp" type="password" placeholder="Минимум 8 символов">
+        <div class="pwrow"><input class="inp" type="password" id="reg-pw" placeholder="Минимум 8 символов"><button type="button" class="pweye" onclick="pwToggle('reg-pw',this)" aria-label="Показать пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <button class="btn" onclick="enterApp()">Зарегистрироваться</button>
-        <div class="chk"><input type="checkbox"><span>Соглашаюсь с <a class="link">условиями</a> и <a class="link">политикой конфиденциальности</a></span></div>
-        <div class="divider">или войдите</div>
-        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp">Войти через Макс<span class="ar">→</span></button>
-        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp">Войти через Telegram<span class="ar">→</span></button>
-        <div class="authfoot" style="display:none"></div>
+        <div class="chk"><input type="checkbox"><span>Соглашаюсь с <a class="link">условиями использования</a>, <a class="link">обработкой персональных данных</a> и <a class="link">политикой конфиденциальности</a></span></div>
+        <div class="divider">или</div>
+        <button class="botbtn soc" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/yandex.webp">Войти через Яндекс</button>
+        <button class="botbtn soc" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/elama.webp">Войти через eLama</button>
+        <div class="authfoot">Уже есть аккаунт? <a class="link" onclick="authTab('log')">Войти</a></div>
       </div>
 
       <div id="auth-log" hidden>
-        <div class="auth-sub">Войдите в кабинет DailyGrow</div>
+        <div class="auth-h">Вход в Daily Grow</div>
         <label class="f">Электронная почта</label>
         <input class="inp" type="email" placeholder="you@company.ru" value="denis@company.ru">
         <label class="f">Пароль</label>
-        <input class="inp" type="password" placeholder="Пароль">
-        <button class="btn" onclick="enterApp()">Войти</button>
-        <div class="divider">или через бота</div>
-        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/max.webp">Войти через Макс<span class="ar">→</span></button>
-        <button class="botbtn" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/telegram.webp">Войти через Telegram<span class="ar">→</span></button>
+        <div class="pwrow"><input class="inp" type="password" id="log-pw" placeholder="Пароль"><button type="button" class="pweye" onclick="pwToggle('log-pw',this)" aria-label="Показать пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="authrow"><a class="link" onclick="authTab('reg')">Зарегистрироваться</a><a class="link">Забыли пароль?</a></div>
+        <button class="btn sec" onclick="enterApp()">Войти</button>
+        <button class="botbtn soc" onclick="enterApp()"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/elama.webp">Войти через eLama</button>
       </div>
     </div>
   </div>

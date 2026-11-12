@@ -5,6 +5,7 @@
     { "id": "cabinet", "title": "← Записи и кабинет", "group": "Кабинет", "file": "prototype_cabinet.html" },
     { "id": "reviews", "title": "Отзывы", "icon": "star", "group": "Отзывы и карты" },
     { "id": "widgets", "title": "Виджеты", "icon": "widget", "group": "Сайт" },
+    { "id": "dialogs", "title": "AI Диалоги", "icon": "chat", "group": "Продажи" },
     { "id": "mailings", "title": "Рассылки", "icon": "mail", "group": "Коммуникации" },
     { "id": "billing", "title": "Тариф и оплата", "icon": "card", "group": "Аккаунт" }
   ],
@@ -22,6 +23,10 @@
     { "id": "reviews/form",          "section": "reviews", "title": "Настройки" },
     { "id": "widgets/reviews",       "section": "widgets", "title": "Виджет отзывов" },
     { "id": "widgets/messengers",    "section": "widgets", "title": "Виджет мессенджеров" },
+    { "id": "dialogs/feed",          "section": "dialogs", "title": "Диалоги" },
+    { "id": "dialogs/dashboard",     "section": "dialogs", "title": "Дашборд" },
+    { "id": "dialogs/managers",      "section": "dialogs", "title": "Менеджеры" },
+    { "id": "dialogs/directions",    "section": "dialogs", "title": "Направления" },
     { "id": "billing/tariffs",       "section": "billing", "title": "Тариф и оплата" }
   ]
 }
