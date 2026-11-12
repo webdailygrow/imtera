@@ -114,13 +114,17 @@ try {
             }
             $cur  = yandex_metrika_summary($token, $counter, $r['d1'], $r['d2'], $domain, $goalsSel, $source);
             $prev = yandex_metrika_summary($token, $counter, $r['p1'], $r['p2'], $domain, $goalsSel, $source);
+            // Тот же отрезок год назад — для сравнения «год к году» в карточках
+            $y1 = date('Y-m-d', strtotime($r['d1'] . ' -1 year'));
+            $y2 = date('Y-m-d', strtotime($r['d2'] . ' -1 year'));
+            $yoy = yandex_metrika_summary($token, $counter, $y1, $y2, $domain, $goalsSel, $source);
             if (isset($cur['error']) && (strpos($cur['error'],'http_401')!==false || strpos($cur['error'],'http_403')!==false)) {
                 // Яндекс отклонил токен — доступ истёк, нужен реконнект
                 $out['metrika'] = array('status'=>'reconnect', 'provider'=>'yandex_metrika');
             } elseif (isset($cur['error'])) {
                 $out['metrika'] = array('status'=>'error', 'error'=>$cur['error']);
             } else {
-                $out['metrika'] = array('status'=>'ok', 'current'=>$cur, 'prev'=>(isset($prev['error'])?null:$prev));
+                $out['metrika'] = array('status'=>'ok', 'current'=>$cur, 'prev'=>(isset($prev['error'])?null:$prev), 'yoy'=>(isset($yoy['error'])?null:$yoy));
             }
             // Топ страниц за период (+ заявки по каждой странице)
             $tp = yandex_metrika_top_pages($token, $counter, $r['d1'], $r['d2'], $domain, 50, $goalsSel, $source);

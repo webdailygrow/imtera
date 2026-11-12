@@ -151,17 +151,25 @@ function yandex_refresh_token($refresh_token) {
 
 // Общий GET к API Яндекса с OAuth-токеном. Возвращает декодированный JSON или array('error'=>..).
 function yandex_api_get($url, $token) {
-    $ch = curl_init($url);
-    curl_setopt_array($ch, array(
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => array('Authorization: OAuth ' . $token),
-        CURLOPT_TIMEOUT        => 20,
-        CURLOPT_CONNECTTIMEOUT => 7, // быстрый фейл, если хост недоступен (напр. блок исходящих у хостинга)
-    ));
-    $resp = curl_exec($ch);
-    $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $cerr = curl_error($ch);
-    unset($ch);
+    // Один повтор при временной ошибке Метрики (бывают разовые 400/429/5xx и сетевые сбои)
+    $transient = array(400, 429, 500, 502, 503, 504);
+    $resp = false; $http = 0; $cerr = '';
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, array(
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => array('Authorization: OAuth ' . $token),
+            CURLOPT_TIMEOUT        => 20,
+            CURLOPT_CONNECTTIMEOUT => 7, // быстрый фейл, если хост недоступен (напр. блок исходящих у хостинга)
+        ));
+        $resp = curl_exec($ch);
+        $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $cerr = curl_error($ch);
+        unset($ch);
+        $isTransient = ($resp === false || $http === 0 || in_array($http, $transient, true));
+        if (!$isTransient || $attempt === 1) break;
+        usleep(400000); // 0.4 c перед повтором
+    }
     // Сетевой сбой (не достучались до хоста) — отдельная причина, не путать с отказом доступа
     if ($resp === false || $http === 0) {
         return array('error' => 'unreachable', 'detail' => $cerr);

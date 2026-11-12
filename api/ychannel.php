@@ -25,6 +25,22 @@ try {
         if (!$project) { http_response_code(404); echo json_encode(array('ok'=>false,'error'=>'not found')); exit; }
         $action = isset($body['action']) ? $body['action'] : '';
 
+        // Клиентский аккаунт представителя (Client-Login) — применяем ко всем вызовам Директа ниже.
+        $pints0 = project_integrations($project_id);
+        if (!empty($pints0['yandex_direct']['meta'])) {
+            $dm0 = json_decode($pints0['yandex_direct']['meta'], true);
+            if (is_array($dm0) && !empty($dm0['client_login'])) direct_client_login($dm0['client_login']);
+        }
+
+        // Сохранить выбранный клиентский аккаунт Директа (логин для Client-Login; пусто — свой аккаунт токена).
+        if ($action === 'set_account') {
+            $login = isset($body['login']) ? trim((string)$body['login']) : '';
+            project_integration_meta_merge($project_id, 'yandex_direct', array('client_login' => $login));
+            direct_overview_cache_clear($project_id);
+            direct_detail_cache_clear($project_id);
+            echo json_encode(array('ok'=>true, 'login'=>$login), JSON_UNESCAPED_UNICODE); exit;
+        }
+
         if ($action === 'analyze') {
             if (empty($cfg['DEEPSEEK_API_KEY'])) { echo json_encode(array('ok'=>false,'error'=>'no_ai_key')); exit; }
             // Используем уже загруженные данные с фронта (быстро, без повторных вызовов API).
@@ -274,6 +290,48 @@ try {
     if (!$project) { http_response_code(404); echo json_encode(array('ok'=>false,'error'=>'not found')); exit; }
 
     $ints = project_integrations($project_id);
+
+    // Список доступных аккаунтов Директа: свой (из токена) + клиентские аккаунты организации/агентства.
+    // Выполняется БЕЗ Client-Login, чтобы увидеть и представителя, и его клиентов (напр. аккаунт eLama).
+    if (isset($_GET['accounts'])) {
+        $token = project_get_token($project_id, 'yandex_direct');
+        if (!$token) { echo json_encode(array('ok'=>true, 'linked'=>true, 'error'=>'reconnect')); exit; }
+        $self = direct_api('clients', 'get', array('FieldNames'=>array('Login','ClientId','Type')), $token);
+        $ag   = direct_api('agencyclients', 'get', array('FieldNames'=>array('Login','ClientId')), $token);
+        $list = array(); $seen = array();
+        foreach ((isset($self['result']['Clients'])?$self['result']['Clients']:array()) as $c) {
+            $lg = isset($c['Login']) ? $c['Login'] : ''; if ($lg!=='' && empty($seen[$lg])) { $seen[$lg]=1; $list[]=array('login'=>$lg,'self'=>true); }
+        }
+        foreach ((isset($ag['result']['Clients'])?$ag['result']['Clients']:array()) as $c) {
+            $lg = isset($c['Login']) ? $c['Login'] : ''; if ($lg!=='' && empty($seen[$lg])) { $seen[$lg]=1; $list[]=array('login'=>$lg,'self'=>false); }
+        }
+        $cur = '';
+        if (!empty($ints['yandex_direct']['meta'])) { $dm=json_decode($ints['yandex_direct']['meta'],true); if (is_array($dm)&&!empty($dm['client_login'])) $cur=$dm['client_login']; }
+        echo json_encode(array('ok'=>true, 'accounts'=>$list, 'current'=>$cur,
+            'agencyError'=>isset($ag['error'])?$ag['error']:null,
+            'selfError'=>isset($self['error'])?$self['error']:null), JSON_UNESCAPED_UNICODE); exit;
+    }
+
+    // Проба доступа к конкретному клиентскому логину (Client-Login). Не сохраняет выбор —
+    // просто проверяет, пускает ли API токен к этому аккаунту (для аккаунтов eLama/организации,
+    // которые не видны в agencyclients). Успех = clients.get вернул логин и валюту.
+    if (isset($_GET['probe'])) {
+        $token = project_get_token($project_id, 'yandex_direct');
+        if (!$token) { echo json_encode(array('ok'=>true, 'linked'=>true, 'error'=>'reconnect')); exit; }
+        $login = trim((string)$_GET['probe']);
+        direct_client_login($login);
+        $r = direct_api('clients', 'get', array('FieldNames'=>array('Login','Currency','ClientId')), $token);
+        direct_client_login('');
+        if (isset($r['error'])) { echo json_encode(array('ok'=>false, 'error'=>$r['error'], 'message'=>isset($r['message'])?$r['message']:''), JSON_UNESCAPED_UNICODE); exit; }
+        $c = isset($r['result']['Clients'][0]) ? $r['result']['Clients'][0] : null;
+        echo json_encode(array('ok'=>true, 'login'=>$c&&isset($c['Login'])?$c['Login']:'', 'currency'=>$c&&isset($c['Currency'])?$c['Currency']:''), JSON_UNESCAPED_UNICODE); exit;
+    }
+
+    // Если в проекте выбран клиентский аккаунт представителя — все вызовы Директа идут с его Client-Login.
+    if (!empty($ints['yandex_direct']['meta'])) {
+        $dm = json_decode($ints['yandex_direct']['meta'], true);
+        if (is_array($dm) && !empty($dm['client_login'])) direct_client_login($dm['client_login']);
+    }
 
     // Бриф билдера кампаний (Этап 1). Доступен и без подключённого Директа.
     if (isset($_GET['brief'])) {

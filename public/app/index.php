@@ -35,7 +35,7 @@ $plan = $user ? $user['plan'] : 'free';
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/favicon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="/assets/styles.css?v=111">
+<link rel="stylesheet" href="/assets/styles.css?v=112">
 <script>
 // Применяем сохранённую тему до отрисовки, чтобы не было мигания
 (function(){try{var t=localStorage.getItem('sa_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
@@ -45,9 +45,8 @@ $plan = $user ? $user['plan'] : 'free';
 <header class="top"><div class="wrap row">
   <a class="brand" href="/" aria-label="Imtera"><img class="brand-logo logo-on-dark" src="/assets/logo-on-dark.webp" alt="Imtera" height="22"><img class="brand-logo logo-on-light" src="/assets/logo-on-light.webp" alt="Imtera" height="22"></a>
   <nav class="nav">
-    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Сменить тему" title="Светлая / тёмная тема"></button>
     <?php if ($user): ?>
-      <?php if (is_admin_user($user)): ?><a href="/app/stats.php" class="nav-a">Аналитика</a><?php endif; ?>
+      <?php if (is_admin_user($user)): ?><a href="/app/stats.php" class="nav-a">Аналитика</a><a href="/app/seo-kpi.php" class="nav-a">KPI SEO</a><?php endif; ?>
       <a href="/app/kb.php" class="nav-a">База знаний</a>
       <span class="muted"><?= htmlspecialchars($user['name'] ?: $user['email'] ?: 'Аккаунт') ?></span>
       <a href="#" id="logout" class="btn btn-ghost">Выйти</a>
@@ -1240,12 +1239,14 @@ function renderDirect(ov){
           '<label class="an-dd-item" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><input type="checkbox" id="campHideEmpty"'+(CAMP_HIDE_EMPTY?' checked':'')+'> Скрыть без данных</label>'+
           '<div class="muted" style="font-size:11px;padding:4px 6px">Применяется к таблице статистики</div>'+
         '</div></div>'+
+      '<div class="an-dd" id="campAccDD"><button type="button" class="btn btn-ghost mini an-dd-btn" id="campAccBtn" title="Выбрать аккаунт Директа (для аккаунтов организации/eLama через Client-Login)">Аккаунт ▾</button>'+
+        '<div class="an-dd-menu" id="campAccMenu" style="display:none;min-width:240px"><div class="muted" style="font-size:11px;padding:6px">Загрузка…</div></div></div>'+
       '<button class="btn btn-ghost mini" id="campRefresh" type="button" title="Обновить данные и собрать историю">Обновить</button>'+
     '</div></div>';
   // Виджеты KPI убраны — итоги есть в строке «Итого» таблицы.
   // График пока отключён — нужен только аудит-обзор (результат и ключевые параметры).
   if(!ov.items.length){ h+='<div class="muted" style="font-size:13px;margin-top:12px">Кампаний не найдено'+(ov.account?(' в аккаунте <b>'+esc(ov.account)+'</b>.'):'.')+' Если ваши кампании в другом аккаунте Яндекса — переподключите Директ под нужным логином (кнопка ниже).</div>'+
-    '<a class="btn btn-ghost mini" style="margin-top:10px" href="/api/yandex/connect.php?project='+CUR.pid+'&provider=yandex_direct">Переподключить Директ</a>'; box.innerHTML=h; wireAdsCollect();
+    '<a class="btn btn-ghost mini" style="margin-top:10px" href="/api/yandex/connect.php?project='+CUR.pid+'&provider=yandex_direct">Переподключить Директ</a>'; box.innerHTML=h; wireAdsCollect(); campWireAccount();
     return; }
   // Таблица кампаний (сортируемая, со сравнением с прошлым периодом)
   h+='<div id="campTblWrap">'+campTableHtml(ov.items)+'</div><div id="campDetail" style="margin-top:14px"></div>';
@@ -1261,6 +1262,69 @@ function renderDirect(ov){
   wireAdsTable();
   wireAdsCollect();
   campWireSettings();
+  campWireAccount();
+}
+// Выбор аккаунта Директа: свой (по токену) или клиентский аккаунт организации/агентства (Client-Login).
+// Нужно для аккаунтов eLama: OAuth идёт под представителем (porg-...), а данные берутся по логину клиента (e-...).
+function campWireAccount(){
+  var btn=document.getElementById('campAccBtn'), menu=document.getElementById('campAccMenu'); if(!btn||!menu) return;
+  var loaded=false;
+  btn.addEventListener('click',function(e){ e.stopPropagation();
+    var vis=menu.style.display!=='none';
+    document.querySelectorAll('.an-dd-menu').forEach(function(m){ m.style.display='none'; });
+    menu.style.display=vis?'none':'block';
+    if(!vis && !loaded){ loaded=true; campLoadAccList(menu); }
+  });
+  menu.addEventListener('click',function(e){ e.stopPropagation(); });
+  document.addEventListener('click',function(){ menu.style.display='none'; });
+}
+function campLoadAccList(menu){
+  fetch('/api/ychannel.php?project='+CUR.pid+'&accounts=1',{credentials:'include'})
+    .then(function(r){return r.json();}).then(function(d){
+      if(!d||!d.ok){ menu.innerHTML='<div class="muted" style="font-size:11px;padding:6px">Не удалось загрузить аккаунты</div>'; return; }
+      var acc=d.accounts||[], cur=d.current||'';
+      var selfs=acc.filter(function(a){ return a.self; });
+      var clients=acc.filter(function(a){ return !a.self; });
+      var selfTxt=selfs.length?(' — '+selfs.map(function(a){return esc(a.login);}).join(', ')):'';
+      var html='<label class="an-dd-item"><input type="radio" name="dacc" value=""'+(cur===''?' checked':'')+'> Свой аккаунт (по токену)'+selfTxt+'</label>';
+      clients.forEach(function(a){
+        html+='<label class="an-dd-item"><input type="radio" name="dacc" value="'+esc(a.login)+'"'+(cur===a.login?' checked':'')+'> '+esc(a.login)+' <span class="muted" style="font-size:11px">клиент</span></label>';
+      });
+      if(!clients.length){ html+='<div class="muted" style="font-size:11px;padding:6px;border-top:1px solid var(--line);margin-top:4px">Список клиентов недоступен'+(d.agencyError?(' ('+esc(d.agencyError)+')'):'')+'. Это нормально для аккаунтов eLama/организации — укажите логин клиента вручную ниже.</div>'; }
+      // Ручной ввод логина клиента: для аккаунтов eLama (e-...) и организаций (porg-...),
+      // которые не перечисляются через agencyclients. Проверяем доступ и сохраняем.
+      var manualVal = (cur && !clients.some(function(a){return a.login===cur;})) ? cur : '';
+      html+='<div style="border-top:1px solid var(--line);margin-top:4px;padding:6px">'+
+        '<div class="muted" style="font-size:11px;margin-bottom:4px">Логин аккаунта Директа (напр. porg-xxxxxx), если им управляете как представитель:</div>'+
+        '<div style="display:flex;gap:6px"><input id="campAccManual" type="text" value="'+esc(manualVal)+'" placeholder="e-XXXXXXXX" style="flex:1;min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:var(--card);color:inherit">'+
+        '<button id="campAccApply" class="btn btn-primary mini" type="button">Проверить</button></div>'+
+        '<div id="campAccMsg" class="muted" style="font-size:11px;margin-top:5px"></div></div>';
+      menu.innerHTML=html;
+      menu.querySelectorAll('input[name=dacc]').forEach(function(inp){ inp.addEventListener('change',function(){ campSaveAccount(inp.value); }); });
+      var ap=document.getElementById('campAccApply'); if(ap) ap.addEventListener('click',campProbeAccount);
+      var mi=document.getElementById('campAccManual'); if(mi) mi.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); campProbeAccount(); } });
+    }).catch(function(){ menu.innerHTML='<div class="muted" style="font-size:11px;padding:6px">Ошибка сети</div>'; });
+}
+// Проверить доступ к введённому логину клиента и, если API пускает, сохранить его для проекта.
+function campProbeAccount(){
+  var inp=document.getElementById('campAccManual'), msg=document.getElementById('campAccMsg'), btn=document.getElementById('campAccApply');
+  if(!inp) return;
+  var login=inp.value.trim();
+  if(!login){ if(msg){ msg.style.color=''; msg.textContent='Впишите логин клиента'; } return; }
+  if(msg){ msg.style.color=''; msg.textContent='Проверяю доступ…'; } if(btn) btn.disabled=true;
+  fetch('/api/ychannel.php?project='+CUR.pid+'&probe='+encodeURIComponent(login),{credentials:'include'})
+    .then(function(r){return r.json();}).then(function(d){
+      if(btn) btn.disabled=false;
+      if(d&&d.ok){ if(msg){ msg.style.color='var(--good,#3bbd6a)'; msg.textContent='Доступ есть: '+(d.login||login)+(d.currency?(' · '+d.currency):'')+'. Сохраняю…'; } campSaveAccount(d.login||login); }
+      else { var e=d?((d.error||'')+(d.message?(' — '+d.message):'')):'ошибка';
+        var hint = (d&&d.error&&(d.error==='api_58'||d.error==='api_54')) ? ' Токен otchetimtera не имеет доступа к этому аккаунту по API. Нужно, чтобы в eLama/организации включили API-доступ к аккаунту для вашего Яндекс ID.' : '';
+        if(msg){ msg.style.color='#e5484d'; msg.textContent='Нет доступа: '+e+'.'+hint; } }
+    }).catch(function(){ if(btn) btn.disabled=false; if(msg){ msg.style.color='#e5484d'; msg.textContent='Ошибка сети'; } });
+}
+function campSaveAccount(login){
+  fetch('/api/ychannel.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
+    body:JSON.stringify({project:CUR.pid,action:'set_account',login:login})})
+    .then(function(r){return r.json();}).then(function(){ var m=document.getElementById('campAccMenu'); if(m) m.style.display='none'; loadDirect(); });
 }
 // Меню выбора статусов кампаний (активные/остановленные)
 function campWireSettings(){
@@ -1532,7 +1596,7 @@ function analyzeDirect(){
 }
 
 // ── Позиции в Яндексе ──
-var POS_DATA=[], POS_SUMMARY={cur:{},prev:{}}, POS_FILTER=null, POS_SERIES=[];
+var POS_DATA=[], POS_SUMMARY={cur:{},prev:{}}, POS_FILTER=null, POS_SERIES=[], POS_MATRIX={dates:[],rows:[]};
 function wirePositions(){
   pruneCustomRegions(); // убираем накопившиеся дубли городов из хранилища
   var chk=document.getElementById('posCheck'); if(chk) chk.addEventListener('click',checkAllPositions);
@@ -1586,7 +1650,7 @@ function addPosBulk(){
       if(ba){ ba.disabled=false; ba.textContent='Добавить список'; }
       if(!d.ok){ alert(d.error||'Ошибка'); return; }
       t.value=''; var bw=document.getElementById('posBulkWrap'); if(bw) bw.style.display='none';
-      POS_FILTER=null; renderPositions(d.items,d.summary);
+      POS_FILTER=null; loadPositions();
     })
     .catch(function(){ if(ba){ ba.disabled=false; ba.textContent='Добавить список'; } alert('Ошибка сети'); });
 }
@@ -1598,7 +1662,7 @@ function loadPositions(){
   fetch('/api/positions.php?project='+CUR.pid,{credentials:'include'})
     .then(function(r){return r.json();})
     .then(function(d){ if(!d.ok){ box.innerHTML='<div class="notice err">'+esc(d.error||'Ошибка')+'</div>'; return; }
-      if(d.region){ CUR.region=d.region; syncPosRegion(); } knEnsure(function(){ renderPositions(d.items,d.summary,d.series); knWire(); }); })
+      if(d.region){ CUR.region=d.region; syncPosRegion(); } POS_MATRIX=d.matrix||{dates:[],rows:[]}; knEnsure(function(){ renderPositions(d.items,d.summary); knWire(); }); })
     .catch(function(){ box.innerHTML='<div class="notice err">Ошибка сети</div>'; });
 }
 // Смена региона съёма: сохраняем и перезагружаем (история по новому региону начнётся заново)
@@ -1608,7 +1672,7 @@ function setPosRegion(region){
     body:JSON.stringify({project:CUR.pid,action:'set_region',region:region})})
     .then(function(r){return r.json();})
     .then(function(d){ if(!d.ok){ alert(d.error||'Ошибка'); return; }
-      if(d.region){ CUR.region=d.region; syncPosRegion(); } POS_FILTER=null; renderPositions(d.items,d.summary,d.series); });
+      if(d.region){ CUR.region=d.region; syncPosRegion(); } POS_FILTER=null; loadPositions(); });
 }
 function posDelta(cur,prev){
   if(cur==null && prev==null) return '';
@@ -1664,8 +1728,8 @@ function renderPositions(items,summary,series){
   var box=document.getElementById('posBox'); if(!box) return;
   var s=POS_SUMMARY||{cur:{},prev:{}}, cur=s.cur||{}, prev=s.prev||{};
   var defs=[['top3','Топ-3','t3'],['top10','Топ-10','t10'],['top50','Топ-50','t50'],['top100','Топ-100','t100']];
-  // График динамики (если есть история хотя бы за 2 съёма)
-  var h=posChart(POS_SERIES);
+  // График динамики скрыт по просьбе: оставляем KPI-бакеты и таблицу
+  var h='';
   // KPI-бакеты (кликабельные — фильтр таблицы)
   h+='<div class="pos-kpis">'+defs.map(function(x){
     var act=POS_FILTER===x[0]?' active':'';
@@ -1690,24 +1754,39 @@ function renderPositions(items,summary,series){
     });
     h+='</div>';
   } else {
-    // Обычная таблица со всеми запросами
-    h+='<div class="pos-tbl"><div class="pos-row pos-head"><span>Запрос</span><span>Позиция</span><span>Δ</span><span></span></div>';
-    POS_DATA.forEach(function(it,idx){
-      if(knGet('keyword',it.query)==='excluded') return; // исключённые не показываем
-      var pv=it.pos!=null?('<a href="'+esc(it.url||'#')+'" target="_blank" rel="noopener" class="pos-link">'+it.pos+'</a>'):'<span class="muted">&gt;100</span>';
-      h+='<div class="pos-row" data-i="'+idx+'"><span class="pos-q" title="'+esc(it.query)+'">'+esc(it.query)+'</span>'+
-         '<span class="pos-val">'+pv+'</span><span class="pos-d">'+posDelta(it.pos,it.prev)+'</span>'+
-         '<span class="pos-mk"><button class="pos-check-one" type="button" data-i="'+idx+'" title="Снять позицию по этому запросу">⟳</button>'+knBtns('keyword',it.query,'positions')+'</span></div>';
-    });
-    h+='</div>';
-    if(POS_DATA[0]&&POS_DATA[0].checked) h+='<div class="ai-upd muted">Последняя проверка: '+esc((POS_DATA[0].checked||'').replace('T',' ').slice(0,16))+'</div>';
+    // Матрица: строки — запросы, столбцы — даты съёмов (новые слева), как в Топвизоре
+    var M=POS_MATRIX||{dates:[],rows:[]};
+    if(!M.dates||!M.dates.length){
+      h+='<div class="muted" style="font-size:13px;margin-top:10px">Ещё нет съёмов позиций. Нажмите «Проверить позиции», чтобы снять первый срез.</div>';
+    } else {
+      var dcols=M.dates.map(function(d){ return '<th>'+esc(posDate(d))+'</th>'; }).join('');
+      h+='<div class="pos-mx-wrap"><table class="pos-mx"><thead><tr><th class="q">Запрос</th>'+dcols+'<th class="act"></th></tr></thead><tbody>';
+      M.rows.forEach(function(row){
+        if(knGet('keyword',row.query)==='excluded') return;
+        var cells=row.cells.map(function(c){
+          if(c.pos==null) return '<td class="c"><span class="muted">—</span></td>';
+          var dl='';
+          if(c.delta!=null && c.delta!==0){ dl=' <span class="mdl '+(c.delta>0?'mup':'mdn')+'">'+(c.delta>0?'▲':'▼')+Math.abs(c.delta)+'</span>'; }
+          return '<td class="c">'+c.pos+dl+'</td>';
+        }).join('');
+        h+='<tr><td class="q"><div class="qwrap"><span class="pos-q" title="'+esc(row.query)+'">'+esc(row.query)+'</span>'+
+           '<span class="pos-acts"><button class="pos-check-one" type="button" data-q="'+esc(row.query)+'" title="Снять позицию по этому запросу">⟳</button>'+
+           knBtns('keyword',row.query,'positions')+
+           '<button class="pos-rm-q" type="button" data-q="'+esc(row.query)+'" title="Убрать запрос из отслеживания">✕</button></span></div></td>'+
+           cells+'<td class="act"></td></tr>';
+      });
+      h+='</tbody></table></div>';
+    }
   }
   box.innerHTML=h;
   wirePosKpis();
   var clr=document.getElementById('posClear'); if(clr) clr.addEventListener('click',function(e){ e.preventDefault(); POS_FILTER=null; renderPositions(); });
   box.querySelectorAll('.pos-rm').forEach(function(x){ x.addEventListener('click',function(){ var i=+x.getAttribute('data-i'); if(POS_DATA[i]) removePosQuery(POS_DATA[i].query); }); });
-  box.querySelectorAll('.pos-check-one').forEach(function(b){ b.addEventListener('click',function(e){ e.stopPropagation(); var i=+b.getAttribute('data-i'); if(POS_DATA[i]) checkOnePosition(POS_DATA[i].query,b); }); });
+  box.querySelectorAll('.pos-rm-q').forEach(function(b){ b.addEventListener('click',function(e){ e.stopPropagation(); var q=b.getAttribute('data-q'); if(q) removePosQuery(q); }); });
+  box.querySelectorAll('.pos-check-one').forEach(function(b){ b.addEventListener('click',function(e){ e.stopPropagation(); var q=b.getAttribute('data-q'); if(q) checkOnePosition(q,b); }); });
 }
+// Дата съёма ГГГГ-ММ-ДД → ДД.ММ.ГГ
+function posDate(d){ if(!d) return ''; var p=(''+d).split('-'); return p.length===3?(p[2]+'.'+p[1]+'.'+p[0].slice(2)):d; }
 // Снять позицию по одному запросу (синхронно через Яндекс.Поиск), затем обновить таблицу
 function checkOnePosition(q,btn){
   if(btn){ btn.disabled=true; btn.classList.add('spin'); }
@@ -1715,9 +1794,9 @@ function checkOnePosition(q,btn){
     body:JSON.stringify({project:CUR.pid,action:'check',query:q})})
     .then(function(r){return r.json();}).then(function(d){
       if(!d.ok){ if(btn){btn.disabled=false;btn.classList.remove('spin');} alert(d.error==='not_configured'?'Поиск по API не настроен в проекте.':(d.error||'Не удалось снять позицию.')); return; }
-      // Перечитываем список, чтобы обновились позиция, дельта и счётчики топов
+      // Перечитываем список, чтобы обновились позиции, матрица и счётчики топов
       fetch('/api/positions.php?project='+CUR.pid,{credentials:'include'})
-        .then(function(r){return r.json();}).then(function(dd){ if(dd.ok) renderPositions(dd.items,dd.summary,dd.series); else if(btn){btn.disabled=false;btn.classList.remove('spin');} });
+        .then(function(r){return r.json();}).then(function(dd){ if(dd.ok){ POS_MATRIX=dd.matrix||POS_MATRIX; renderPositions(dd.items,dd.summary); } else if(btn){btn.disabled=false;btn.classList.remove('spin');} });
     })
     .catch(function(){ if(btn){btn.disabled=false;btn.classList.remove('spin');} alert('Ошибка сети.'); });
 }
@@ -1731,7 +1810,7 @@ function aiSuggestPositions(){
   fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
     body:JSON.stringify({project:CUR.pid,action:'ai_suggest'})})
     .then(function(r){return r.json();}).then(function(d){ if(b){b.disabled=false;b.textContent='✦ ИИ-подбор';}
-      if(!d.ok){ alert(d.error||'Ошибка'); return; } POS_FILTER=null; renderPositions(d.items,d.summary);
+      if(!d.ok){ alert(d.error||'Ошибка'); return; } POS_FILTER=null; loadPositions();
       if(!d.added) alert(d.note==='no_webmaster'?'Нужен привязанный Вебмастер, чтобы понять, по каким запросам сайт уже виден.':'Новых релевантных запросов не найдено (возможно, уже добавлены).');
       else alert('ИИ добавил запросов: '+d.added+'. Нажмите «Проверить позиции».');
     })
@@ -1741,36 +1820,44 @@ function addPosQuery(q){
   var ai=document.getElementById('posAdd'); if(ai) ai.value='';
   fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
     body:JSON.stringify({project:CUR.pid,action:'add',queries:[q]})})
-    .then(function(r){return r.json();}).then(function(d){ if(d.ok){ POS_FILTER=null; renderPositions(d.items,d.summary); } });
+    .then(function(r){return r.json();}).then(function(d){ if(d.ok){ POS_FILTER=null; loadPositions(); } });
 }
 function removePosQuery(q){
   fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
     body:JSON.stringify({project:CUR.pid,action:'remove',query:q})})
-    .then(function(r){return r.json();}).then(function(d){ if(d.ok) renderPositions(d.items,d.summary); });
+    .then(function(r){return r.json();}).then(function(d){ if(d.ok) loadPositions(); });
 }
 function importPositions(){
   var b=document.getElementById('posImport'); if(b){b.disabled=true;b.textContent='Импортирую…';}
   fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
     body:JSON.stringify({project:CUR.pid,action:'import'})})
     .then(function(r){return r.json();}).then(function(d){ if(b){b.disabled=false;b.textContent='Импорт из Вебмастера';}
-      if(!d.ok){ alert(d.error||'Ошибка'); return; } POS_FILTER=null; renderPositions(d.items,d.summary);
+      if(!d.ok){ alert(d.error||'Ошибка'); return; } POS_FILTER=null; loadPositions();
       if(!d.added) alert('Новых запросов не найдено (Вебмастер не привязан или запросы уже добавлены).');
     })
     .catch(function(){ if(b){b.disabled=false;b.textContent='Импорт из Вебмастера';} });
 }
-// Отложенный съём: отправляем задания (дёшево), затем фоново опрашиваем готовность
+// Групповой съём: синхронно обновляем ВСЕ запросы батчами (по offset), с прогрессом
 function checkAllPositions(){
   if(!POS_DATA.length){ alert('Сначала добавьте запросы.'); return; }
-  var btn=document.getElementById('posCheck'); if(btn){btn.disabled=true;btn.textContent='Отправляю…';}
-  fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
-    body:JSON.stringify({project:CUR.pid,action:'submit'})})
-    .then(function(r){return r.json();})
-    .then(function(d){
-      if(!d.ok){ if(btn){btn.disabled=false;btn.textContent='Проверить позиции';} alert(d.error||'Ошибка'); return; }
-      if(btn) btn.textContent='Собираю результаты…';
-      pollPositions(0);
-    })
-    .catch(function(){ if(btn){btn.disabled=false;btn.textContent='Проверить позиции';} });
+  var btn=document.getElementById('posCheck'); if(btn){btn.disabled=true;btn.textContent='Проверяю…';}
+  function batch(offset){
+    fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
+      body:JSON.stringify({project:CUR.pid,action:'check_all',offset:offset,limit:6})})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(!d.ok){ if(btn){btn.disabled=false;btn.textContent='Проверить позиции';} alert(d.error||'Ошибка'); return; }
+        if(d.note==='not_configured'){ if(btn){btn.disabled=false;btn.textContent='Проверить позиции';} alert('Поиск по API не настроен в проекте.'); return; }
+        var done=Math.min((d.offset||0)+6, d.total||0);
+        if(btn) btn.textContent='Проверяю '+done+'/'+(d.total||0)+'…';
+        if(d.next!=null){ batch(d.next); return; }
+        if(d.matrix) POS_MATRIX=d.matrix;
+        if(d.items) renderPositions(d.items,d.summary);
+        if(btn){ btn.disabled=false; btn.textContent='Проверить позиции'; }
+      })
+      .catch(function(){ if(btn){ btn.disabled=false; btn.textContent='Проверить позиции'; } alert('Ошибка сети.'); });
+  }
+  batch(0);
 }
 function pollPositions(attempt){
   var btn=document.getElementById('posCheck');
@@ -1778,7 +1865,7 @@ function pollPositions(attempt){
     body:JSON.stringify({project:CUR.pid,action:'poll'})})
     .then(function(r){return r.json();})
     .then(function(d){
-      if(d.ok) renderPositions(d.items,d.summary,d.series);
+      if(d.ok){ POS_MATRIX=d.matrix||POS_MATRIX; renderPositions(d.items,d.summary); }
       if(d.ok && d.pending>0 && attempt<12){
         if(btn) btn.textContent='Собираю ('+d.pending+' в очереди)…';
         setTimeout(function(){ pollPositions(attempt+1); }, 10000);
@@ -3752,21 +3839,28 @@ function updateStatus(d){
 
 // Одна KPI-карточка
 function kcard(lbl,val,sub){ return '<div class="kcard"><div class="klbl">'+lbl+'</div><div class="kval">'+val+'</div><div class="ksub">'+(sub||'')+'</div></div>'; }
+// Бейдж «год к году» (тот же отрезок год назад), добавляется к карточке рядом с MoM
+function yoyBadge(cur,prev,invert){
+  var p=pctChange(cur,prev); if(p===null) return '';
+  var cls,txt;
+  if(p===0){ cls='zero'; txt='→ 0%'; } else { var up=p>0, good=invert?!up:up; cls=good?'good':'bad'; txt=(up?'▲':'▼')+' '+Math.abs(p)+'%'; }
+  return '<span class="dlt '+cls+'" style="margin-left:7px" title="к тому же периоду год назад">г/г '+txt+'</span>';
+}
 
 // Единая панель KPI: Метрика + Вебмастер, одинаковые карточки (2 ряда по 4)
 function renderKpis(m,w){
   var box=document.getElementById('anMetrika'); if(!box) return;
   var cards=[];
-  var mok=m&&m.status==='ok'; var c=(mok&&m.current)||{}, p=(mok&&m.prev)||{};
+  var mok=m&&m.status==='ok'; var c=(mok&&m.current)||{}, p=(mok&&m.prev)||{}, y=(mok&&m.yoy)||{};
   if(mok){
-    cards.push(kcard('Визиты', nf(c.visits), deltaBadge(c.visits,p.visits,false)));
-    cards.push(kcard('Посетители', nf(c.users), deltaBadge(c.users,p.users,false)));
+    cards.push(kcard('Визиты', nf(c.visits), deltaBadge(c.visits,p.visits,false)+yoyBadge(c.visits,y.visits,false)));
+    cards.push(kcard('Посетители', nf(c.users), deltaBadge(c.users,p.users,false)+yoyBadge(c.users,y.users,false)));
     if(c.conversions!=null){
-      cards.push(kcard('Заявки', nf(c.conversions), deltaBadge(c.conversions,p.conversions,false)));
-      cards.push(kcard('Конверсия', c.convRate!=null?c.convRate+'%':'—', deltaBadge(c.convRate,p.convRate,false)));
+      cards.push(kcard('Заявки', nf(c.conversions), deltaBadge(c.conversions,p.conversions,false)+yoyBadge(c.conversions,y.conversions,false)));
+      cards.push(kcard('Конверсия', c.convRate!=null?c.convRate+'%':'—', deltaBadge(c.convRate,p.convRate,false)+yoyBadge(c.convRate,y.convRate,false)));
     }
-    cards.push(kcard('Отказы', c.bounceRate!=null?c.bounceRate+'%':'—', deltaBadge(c.bounceRate,p.bounceRate,true)));
-    cards.push(kcard('Глубина', c.pageDepth!=null?c.pageDepth:'—', deltaBadge(c.pageDepth,p.pageDepth,false)));
+    cards.push(kcard('Отказы', c.bounceRate!=null?c.bounceRate+'%':'—', deltaBadge(c.bounceRate,p.bounceRate,true)+yoyBadge(c.bounceRate,y.bounceRate,true)));
+    cards.push(kcard('Глубина', c.pageDepth!=null?c.pageDepth:'—', deltaBadge(c.pageDepth,p.pageDepth,false)+yoyBadge(c.pageDepth,y.pageDepth,false)));
   }
   var wok=w&&w.status==='ok';
   if(wok){

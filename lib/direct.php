@@ -14,6 +14,21 @@ function direct_base() {
         : 'https://api.direct.yandex.com/json/v5/';
 }
 
+// Логин клиентского аккаунта для заголовка Client-Login. Нужен, когда токен принадлежит
+// представителю (организации/агентству), а работать надо с аккаунтом клиента — например
+// аккаунт eLama e-NNNNNNNN под профилем porg-XXXXXX. Без логина заголовок не шлём.
+// Вызов с аргументом — установить, без аргумента — прочитать текущий.
+function direct_client_login($set = null) {
+    static $login = '';
+    if ($set !== null) $login = trim((string)$set);
+    return $login;
+}
+// Заголовок Client-Login как массив (0 или 1 элемент) — подмешиваем в каждый запрос к API.
+function direct_cl_headers() {
+    $l = direct_client_login();
+    return $l !== '' ? array('Client-Login: ' . $l) : array();
+}
+
 // Универсальный JSON-вызов сервиса Директа. Возвращает ['result'=>..] или ['error'=>..].
 function direct_api($service, $method, $params, $token) {
     $body = json_encode(array('method' => $method, 'params' => $params), JSON_UNESCAPED_UNICODE);
@@ -22,11 +37,11 @@ function direct_api($service, $method, $params, $token) {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => $body,
-        CURLOPT_HTTPHEADER     => array(
+        CURLOPT_HTTPHEADER     => array_merge(array(
             'Authorization: Bearer ' . $token,
             'Accept-Language: ru',
             'Content-Type: application/json; charset=utf-8',
-        ),
+        ), direct_cl_headers()),
         CURLOPT_TIMEOUT        => 40,
     ));
     $resp = curl_exec($ch);
@@ -56,13 +71,16 @@ function direct_client_info($token) {
 // Возврат: array('amount'=>float, 'currency'=>str) либо null при любой ошибке/недоступности.
 function direct_account_balance($token, $login, &$dbg = null) {
     if ($login === '') { if (is_array($dbg)) $dbg['skip']='no_login'; return null; }
-    // Logins НЕ передаём: с ним требуется, чтобы у логина был подключён общий счёт (иначе FaultCode 515).
-    // Без Logins v4 возвращает все доступные токену счета с их балансом (Amount).
+    // Logins НЕ передаём для своего аккаунта: с ним требуется подключённый общий счёт (иначе FaultCode 515).
+    // Но для клиентского аккаунта представителя указываем его логин явно — иначе v4 вернёт счета токена, а не клиента.
+    $param = array('Action' => 'Get');
+    $cl = direct_client_login();
+    if ($cl !== '') $param['Logins'] = array($cl);
     $payload = json_encode(array(
         'method' => 'AccountManagement',
         'token'  => $token,
         'locale' => 'ru',
-        'param'  => array('Action' => 'Get'),
+        'param'  => $param,
     ), JSON_UNESCAPED_UNICODE);
     $ch = curl_init('https://api.direct.yandex.ru/live/v4/json/');
     curl_setopt_array($ch, array(
@@ -80,7 +98,17 @@ function direct_account_balance($token, $login, &$dbg = null) {
     if ($http !== 200 || !$resp) return null;
     $d = json_decode($resp, true);
     if (!isset($d['data']['Accounts'][0])) return null;
-    $acc = $d['data']['Accounts'][0];
+    $accounts = $d['data']['Accounts'];
+    $acc = null;
+    // Для клиентского аккаунта (представитель) берём именно его счёт по логину:
+    // v4 на нераспознанный Logins может вернуть счёт самого токена — чужой баланс не показываем.
+    $want = direct_client_login() !== '' ? direct_client_login() : $login;
+    if (direct_client_login() !== '') {
+        foreach ($accounts as $a) { if (isset($a['Login']) && $a['Login'] === $want) { $acc = $a; break; } }
+        if (!$acc) { if (is_array($dbg)) $dbg['skip']='login_mismatch'; return null; }
+    } else {
+        $acc = $accounts[0];
+    }
     if (!isset($acc['Amount'])) return null;
     return array('amount' => (float)$acc['Amount'], 'currency' => isset($acc['Currency']) ? $acc['Currency'] : '');
 }
@@ -158,9 +186,9 @@ function direct_perf_report($token, $campaign_id, $dim, $days = 30) {
         'DateRangeType' => 'CUSTOM_DATE', 'Format' => 'TSV', 'IncludeVAT' => 'YES', 'IncludeDiscount' => 'NO',
     );
     $body = json_encode(array('params' => $params), JSON_UNESCAPED_UNICODE);
-    $headers = array('Authorization: Bearer ' . $token, 'Accept-Language: ru',
+    $headers = array_merge(array('Authorization: Bearer ' . $token, 'Accept-Language: ru',
         'Content-Type: application/json; charset=utf-8', 'processingMode: auto',
-        'returnMoneyInMicros: false', 'skipReportHeader: true', 'skipReportSummary: true');
+        'returnMoneyInMicros: false', 'skipReportHeader: true', 'skipReportSummary: true'), direct_cl_headers());
     for ($try = 0; $try < 8; $try++) {
         $ch = curl_init(direct_base() . 'reports');
         curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER=>true, CURLOPT_POST=>true,
@@ -239,7 +267,7 @@ function direct_report($token, $date_from, $date_to, $goals = array()) {
     );
     if (!empty($goals)) $params['Goals'] = array_values(array_map('intval', $goals));
     $body = json_encode(array('params' => $params), JSON_UNESCAPED_UNICODE);
-    $headers = array(
+    $headers = array_merge(array(
         'Authorization: Bearer ' . $token,
         'Accept-Language: ru',
         'Content-Type: application/json; charset=utf-8',
@@ -247,7 +275,7 @@ function direct_report($token, $date_from, $date_to, $goals = array()) {
         'returnMoneyInMicros: false',
         'skipReportHeader: true',
         'skipReportSummary: true',
-    );
+    ), direct_cl_headers());
     // Отчёт может готовиться асинхронно (201/202) — несколько попыток с паузой.
     for ($try = 0; $try < 4; $try++) {
         $ch = curl_init(direct_base() . 'reports');
@@ -322,12 +350,12 @@ function direct_keyword_report($token, $campaign_id, $days = 30, $goals = array(
     );
     if (!empty($goals)) $params['Goals'] = array_values(array_map('intval', $goals));
     $body = json_encode(array('params' => $params), JSON_UNESCAPED_UNICODE);
-    $headers = array(
+    $headers = array_merge(array(
         'Authorization: Bearer ' . $token, 'Accept-Language: ru',
         'Content-Type: application/json; charset=utf-8',
         'processingMode: auto', 'returnMoneyInMicros: false',
         'skipReportHeader: true', 'skipReportSummary: true',
-    );
+    ), direct_cl_headers());
     for ($try = 0; $try < 5; $try++) {
         $ch = curl_init(direct_base() . 'reports');
         curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER=>true, CURLOPT_POST=>true,
@@ -480,7 +508,7 @@ function direct_report_daily($token, $date_from, $date_to, $goals = array()) {
     );
     if (!empty($goals)) $params['Goals'] = array_values(array_map('intval', $goals));
     $body = json_encode(array('params' => $params), JSON_UNESCAPED_UNICODE);
-    $headers = array(
+    $headers = array_merge(array(
         'Authorization: Bearer ' . $token,
         'Accept-Language: ru',
         'Content-Type: application/json; charset=utf-8',
@@ -488,7 +516,7 @@ function direct_report_daily($token, $date_from, $date_to, $goals = array()) {
         'returnMoneyInMicros: false',
         'skipReportHeader: true',
         'skipReportSummary: true',
-    );
+    ), direct_cl_headers());
     for ($try = 0; $try < 5; $try++) {
         $ch = curl_init(direct_base() . 'reports');
         curl_setopt_array($ch, array(

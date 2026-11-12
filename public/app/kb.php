@@ -41,13 +41,27 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
   .kb-price{font-weight:700;white-space:nowrap}
   .kb-acts{display:flex;gap:6px}
   .kb-acts button{padding:6px 10px}
+  /* Статичные инструкции: раскрывающийся блок, нейтральные тона для обеих тем */
+  .kb-doc{border:1px solid rgba(128,128,128,.25);border-radius:12px;background:rgba(128,128,128,.06);margin:10px 0;overflow:hidden}
+  .kb-doc>summary{cursor:pointer;padding:13px 16px;font-weight:700;font-size:14px;list-style:none}
+  .kb-doc>summary::-webkit-details-marker{display:none}
+  .kb-doc>summary::before{content:'▸ ';opacity:.6}
+  .kb-doc[open]>summary::before{content:'▾ '}
+  .kb-doc-body{padding:4px 18px 16px;font-size:13.5px;line-height:1.65}
+  .kb-doc-body p{margin:10px 0}
+  .kb-doc-body ol,.kb-doc-body ul{margin:8px 0;padding-left:20px}
+  .kb-doc-body li{margin:6px 0}
+  .kb-doc-body code{background:rgba(128,128,128,.18);padding:1px 6px;border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:12px}
+  .kb-shot{display:block;max-width:420px;width:100%;margin:8px 0 2px;border:1px solid rgba(128,128,128,.3);border-radius:8px}
+  .kb-shots{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+  .kb-shots .kb-shot{margin:0;max-width:300px}
+  .kb-cap{font-size:11px;opacity:.6;margin:0 0 6px}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap row">
   <a class="brand" href="/app/"><span class="logo">SA</span> SEO&nbsp;Audit&nbsp;<span style="color:var(--ai)">AI</span></a>
   <nav class="nav">
-    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Сменить тему" title="Светлая / тёмная тема"></button>
     <a href="/app/" class="nav-a">← В кабинет</a>
     <span class="muted"><?= htmlspecialchars($user['name'] ?: $user['email'] ?: 'Аккаунт') ?></span>
   </nav>
@@ -56,6 +70,37 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
 <main class="wrap" style="padding-block:28px">
   <h1 style="font-size:24px;font-weight:800;margin:0 0 4px">База знаний продаж</h1>
   <div class="muted">Тарифы, кейсы, возражения и FAQ по проектам. Источник для чат-бота и менеджеров.</div>
+
+  <h2 style="font-size:16px;margin:22px 0 2px">Инструкции</h2>
+  <details class="kb-doc">
+    <summary>Как подключить аккаунт Яндекс Директа из eLama или организации</summary>
+    <div class="kb-doc-body">
+      <p><b>Когда нужно.</b> Аккаунт заведён через eLama (номер вида <code>e-20351334</code>) или доступен «через организацию» (профиль <code>porg-xxxxxx</code>). Обычный OAuth его не подхватывает: токен видит только личный кабинет Яндекса, а не этот аккаунт.</p>
+      <p><b>Почему так.</b> OAuth-токен всегда привязан к личному аккаунту Директа. Доступ «через организацию» работает в вебе, но на API не переносится. Нужен механизм «управляющий аккаунт» (представитель).</p>
+      <p><b>Шаги подключения:</b></p>
+      <ol>
+        <li>В нужном аккаунте Директа (<code>porg-xxxxxx</code>): <b>Настройки → Представители → Управляющие аккаунты → «Добавить управляющий аккаунт»</b>. Укажи Яндекс-логин, под которым будешь подключать Директ в приложении (напр. <code>otchetimtera@yandex.ru</code>), роль <b>Администрирование</b>.
+          <a href="/assets/kb/direct/predstaviteli.png" target="_blank"><img class="kb-shot" src="/assets/kb/direct/predstaviteli.png" alt="Представители и управляющие аккаунты"></a></li>
+        <li>Зайди в этот Яндекс-аккаунт и <b>прими приглашение</b> стать управляющим — придёт письмо от Яндекс Директа, либо приглашение всплывёт в самом кабинете. Пока стоит «приглашение пока не принято» — доступ частичный, баланс не подтянется.
+          <div class="kb-shots">
+            <a href="/assets/kb/direct/invite-email.png" target="_blank"><img class="kb-shot" src="/assets/kb/direct/invite-email.png" alt="Приглашение в письме"></a>
+            <a href="/assets/kb/direct/invite-accept.png" target="_blank"><img class="kb-shot" src="/assets/kb/direct/invite-accept.png" alt="Принять приглашение в кабинете"></a>
+          </div></li>
+        <li>Проверь, что включён программный доступ: в аккаунте Директа <b>Инструменты → Настройки API → Программный доступ: открыт</b>.
+          <a href="/assets/kb/direct/api-access.png" target="_blank"><img class="kb-shot" src="/assets/kb/direct/api-access.png" alt="Программный доступ открыт"></a></li>
+        <li>В приложении: проект → <b>Реклама → Подключить Директ</b>, авторизуйся под тем же управляющим логином.</li>
+        <li>Реклама → <b>«Аккаунт ▾»</b> → в поле «Логин аккаунта Директа» впиши логин аккаунта (напр. <code>porg-xxxxxx</code>) → <b>«Проверить»</b>. Станет зелёным — логин сохранится, статистика пойдёт по этому аккаунту.
+          <a href="/assets/kb/direct/app-account.png" target="_blank"><img class="kb-shot" src="/assets/kb/direct/app-account.png" alt="Выбор аккаунта в приложении"></a></li>
+      </ol>
+      <p><b>Важно:</b></p>
+      <ul>
+        <li>Логин для подключения — это именно <code>porg-xxxxxx</code> (логин аккаунта в Директе), а не номер eLama <code>e-xxxxxxxx</code>.</li>
+        <li>Ошибка <code>api_8800</code> «логин не существует» — нет прав управляющего (проверь, принято ли приглашение) или логин указан неверно.</li>
+        <li>Ошибка <code>api_58</code> «нет доступа» — нет прав представителя или не включён программный доступ.</li>
+        <li>Ошибка <code>api_54</code> при автосписке клиентов — это норма: твой аккаунт не агентство, аккаунт просто не перечисляется, подключай по логину вручную.</li>
+      </ul>
+    </div>
+  </details>
 
   <h2 style="font-size:16px;margin:22px 0 2px">Проекты</h2>
   <div class="kb-cards" id="pcards"><div class="muted">Загрузка…</div></div>

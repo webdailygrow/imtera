@@ -150,8 +150,9 @@ function auth_request_magic_link($email) {
     if (!auth_email_allowed($cfg0, $email)) {
         return array('ok' => false, 'error' => 'Доступ только для сотрудников - обратитесь к администратору.');
     }
-    // Регистрация закрыта: ссылку шлём существующим пользователям или адресам из белого списка
-    $regOpen = !isset($cfg0['REGISTRATION_OPEN']) || $cfg0['REGISTRATION_OPEN'];
+    // Регистрация закрыта по умолчанию: ссылку шлём только существующим пользователям или
+    // адресам из белого списка. Открыть можно явно через REGISTRATION_OPEN=true в config.
+    $regOpen = isset($cfg0['REGISTRATION_OPEN']) ? (bool)$cfg0['REGISTRATION_OPEN'] : false;
     if (!$regOpen) {
         $st = db()->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
         $st->execute(array($email));

@@ -305,6 +305,62 @@ function pos_list($project_id) {
     return $out;
 }
 
+// Матрица позиций: строки — отслеживаемые запросы, столбцы — даты съёмов (последние $limit,
+// новые первыми). В ячейке — лучшая (минимальная) позиция за день и дельта к предыдущему съёму
+// запроса (>0 — рост, позиция уменьшилась). Формат как в Топвизоре.
+function pos_matrix($project_id, $limit = 8) {
+    positions_ensure_schema();
+    $region = pos_get_region($project_id);
+    $limit = max(1, min(30, (int)$limit));
+    // Даты съёмов по дню, новые первыми
+    $dSt = db()->prepare('SELECT DISTINCT DATE(checked_at) d FROM positions WHERE project_id=? AND region=? ORDER BY d DESC LIMIT ' . $limit);
+    $dSt->execute(array($project_id, $region));
+    $dates = array();
+    foreach ($dSt->fetchAll() as $r) $dates[] = $r['d'];
+    $tracked = pos_tracked($project_id);
+    $posSt = db()->prepare('SELECT DATE(checked_at) d, MIN(pos) pos FROM positions
+                            WHERE project_id=? AND region=? AND query=? AND pos IS NOT NULL
+                            GROUP BY DATE(checked_at)');
+    $rows = array();
+    foreach ($tracked as $t) {
+        $posSt->execute(array($project_id, $region, $t['query']));
+        $byDate = array();
+        foreach ($posSt->fetchAll() as $r) $byDate[$r['d']] = (int)$r['pos'];
+        $cells = array();
+        $cnt = count($dates);
+        foreach ($dates as $i => $d) {
+            $pos = isset($byDate[$d]) ? $byDate[$d] : null;
+            $prev = null;
+            for ($j = $i + 1; $j < $cnt; $j++) { if (isset($byDate[$dates[$j]])) { $prev = $byDate[$dates[$j]]; break; } }
+            $delta = ($pos !== null && $prev !== null) ? ($prev - $pos) : null;
+            $cells[] = array('pos' => $pos, 'delta' => $delta);
+        }
+        $rows[] = array('query' => $t['query'], 'cells' => $cells);
+    }
+    return array('dates' => $dates, 'rows' => $rows);
+}
+
+// Сколько отслеживаемых запросов было в Топ-$limit на дату $date (последний снимок на/до этой
+// даты по каждому запросу). Возвращает число или null, если снимков до этой даты ещё нет.
+function pos_top_at($project_id, $date, $limit = 10) {
+    positions_ensure_schema();
+    $region = pos_get_region($project_id);
+    $bound = $date . ' 23:59:59';
+    $st = db()->prepare(
+        'SELECT p.query, p.pos
+         FROM positions p
+         JOIN (SELECT query, MAX(id) mid FROM positions
+               WHERE project_id = ? AND region = ? AND checked_at <= ?
+               GROUP BY query) m ON m.mid = p.id'
+    );
+    $st->execute(array($project_id, $region, $bound));
+    $rows = $st->fetchAll();
+    if (!$rows) return null;
+    $c = 0;
+    foreach ($rows as $r) { if ($r['pos'] !== null && (int)$r['pos'] <= $limit) $c++; }
+    return $c;
+}
+
 // Сводка по бакетам Топ-3/10/50/100: текущие значения и предыдущие (для динамики).
 function pos_buckets($items) {
     $c = array('t3'=>0,'t10'=>0,'t50'=>0,'t100'=>0);

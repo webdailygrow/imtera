@@ -57,6 +57,14 @@ function projects_ensure_schema() {
     if ($so && (int)$so['c'] === 0) {
         $db->exec('ALTER TABLE projects ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER name, ADD KEY k_project_sort (user_id, sort_order)');
     }
+    // Колонка projects.seo_kpi — проект включён в свод KPI SEO (ручной список агентства)
+    $sk = $db->query(
+        "SELECT COUNT(*) c FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'projects' AND COLUMN_NAME = 'seo_kpi'"
+    )->fetch();
+    if ($sk && (int)$sk['c'] === 0) {
+        $db->exec('ALTER TABLE projects ADD COLUMN seo_kpi TINYINT NOT NULL DEFAULT 0 AFTER sort_order, ADD KEY k_project_seokpi (seo_kpi)');
+    }
     // Домен делаем необязательным: название проекта произвольное, адрес берётся из Метрики/Вебмастера
     // (NULL разрешён, в UNIQUE(user_id, domain) несколько NULL не конфликтуют).
     $dnul = $db->query(

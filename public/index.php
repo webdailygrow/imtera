@@ -2,6 +2,14 @@
 // Лендинг SEO Audit AI - лид-магнит ИМТЕРА. Только первый экран.
 // Живой аудит одной страницы через /api/audit.php.
 // Конфиг грузим через app_config() (ищет config.php выше web-root), как и весь остальной код.
+// На хосте app.imtera.ru корень — это вход в ЛК, а не лендинг (лендинг только на seo-audit-ai.ru).
+$host = isset($_SERVER['HTTP_HOST']) ? strtolower($_SERVER['HTTP_HOST']) : '';
+if (strpos($host, 'app.imtera.ru') !== false) {
+    header('X-Robots-Tag: noindex, nofollow', true);
+    header('Location: /app/');
+    exit;
+}
+
 require_once __DIR__ . '/lib/db.php';
 $cfg = app_config();
 

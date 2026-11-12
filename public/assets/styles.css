@@ -778,6 +778,25 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .pos-check-one:hover{color:var(--brand)}
 .pos-check-one:disabled{cursor:default;opacity:.7}
 .pos-check-one.spin{animation:spin .7s linear infinite;color:var(--brand)}
+/* Матрица позиций по датам съёмов (как в Топвизоре) */
+.pos-mx-wrap{overflow-x:auto;border-top:1px solid var(--line);margin-top:4px}
+.pos-mx{width:100%;border-collapse:collapse;font-size:13px}
+.pos-mx th,.pos-mx td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pos-mx thead th{color:var(--ink-soft);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;text-align:center}
+.pos-mx thead th.q{text-align:left}
+.pos-mx td.q{text-align:left;max-width:360px}
+.pos-mx td.c{text-align:center;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.pos-mx td.c:first-of-type,.pos-mx th:nth-child(2){background:rgba(63,106,255,.05)}
+.pos-mx .mdl{font-size:10px;font-weight:700;margin-left:2px;vertical-align:super}
+.pos-mx .mup{color:var(--good)}
+.pos-mx .mdn{color:#e5484d}
+.pos-mx tbody tr:hover{background:rgba(128,128,128,.045)}
+.pos-mx .qwrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pos-mx .qwrap .pos-q{overflow:hidden;text-overflow:ellipsis}
+.pos-mx .pos-acts{display:inline-flex;align-items:center;gap:8px;opacity:0;transition:opacity .12s}
+.pos-mx tbody tr:hover .pos-acts{opacity:1}
+.pos-mx .pos-rm-q{cursor:pointer;background:none;border:0;padding:0;color:var(--ink-soft);font-size:13px;line-height:1}
+.pos-mx .pos-rm-q:hover{color:#e5484d}
 /* Панель «Мои оценки» (память проекта) */
 .kn-mgr{margin-bottom:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .kn-mgr>summary{cursor:pointer;padding:10px 12px;font-size:13px;font-weight:600;color:var(--ink);list-style:none}

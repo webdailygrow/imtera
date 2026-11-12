@@ -89,10 +89,35 @@ try {
             $n = pos_submit($project_id, $project['domain']);
             echo json_encode(array('ok'=>true, 'submitted'=>$n), JSON_UNESCAPED_UNICODE); exit;
         }
+        if ($action === 'check_all') {
+            // Синхронный групповой съём: обновляем ВСЕ запросы, батчами (клиент идёт по offset),
+            // чтобы не упереться в таймаут PHP. Каждый запрос снимается сразу (как ручная проверка).
+            @set_time_limit(120);
+            $region = pos_get_region($project_id);
+            $qs = array(); foreach (pos_tracked($project_id) as $t) $qs[] = $t['query'];
+            $total  = count($qs);
+            $offset = isset($body['offset']) ? max(0, (int)$body['offset']) : 0;
+            $limit  = isset($body['limit'])  ? max(1, min(10, (int)$body['limit'])) : 6;
+            $slice  = array_slice($qs, $offset, $limit);
+            $done = 0; $note = null;
+            foreach ($slice as $q) {
+                $r = pos_check_one($project_id, $project['domain'], $q, $region);
+                if (isset($r['error'])) { $note = $r['error']; if ($note === 'not_configured') break; continue; }
+                $done++;
+            }
+            $next = ($offset + $limit < $total) ? ($offset + $limit) : null;
+            $resp = array('ok'=>true, 'processed'=>$done, 'offset'=>$offset, 'next'=>$next, 'total'=>$total);
+            if ($note) $resp['note'] = $note;
+            if ($next === null) {
+                $items = pos_list($project_id);
+                $resp['items'] = $items; $resp['summary'] = pos_buckets($items); $resp['matrix'] = pos_matrix($project_id);
+            }
+            echo json_encode($resp, JSON_UNESCAPED_UNICODE); exit;
+        }
         if ($action === 'poll') {
             $r = pos_poll($project_id);
             $items = pos_list($project_id);
-            echo json_encode(array('ok'=>true, 'done'=>$r['done'], 'pending'=>$r['pending'], 'items'=>$items, 'summary'=>pos_buckets($items), 'series'=>pos_history_series($project_id)), JSON_UNESCAPED_UNICODE); exit;
+            echo json_encode(array('ok'=>true, 'done'=>$r['done'], 'pending'=>$r['pending'], 'items'=>$items, 'summary'=>pos_buckets($items), 'matrix'=>pos_matrix($project_id)), JSON_UNESCAPED_UNICODE); exit;
         }
         if ($action === 'check' && !empty($body['query'])) {
             // Ручной синхронный съём одного запроса (мгновенно, дороже) — оставлен как запасной
@@ -107,7 +132,7 @@ try {
     $project = project_get($project_id, $user['id']);
     if (!$project) { http_response_code(404); echo json_encode(array('ok'=>false,'error'=>'not found')); exit; }
     $items = pos_list($project_id);
-    echo json_encode(array('ok'=>true, 'items'=>$items, 'summary'=>pos_buckets($items), 'region'=>pos_get_region($project_id), 'series'=>pos_history_series($project_id)), JSON_UNESCAPED_UNICODE);
+    echo json_encode(array('ok'=>true, 'items'=>$items, 'summary'=>pos_buckets($items), 'region'=>pos_get_region($project_id), 'matrix'=>pos_matrix($project_id)), JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(array('ok'=>false, 'error'=>'Ошибка сервера: ' . $e->getMessage()), JSON_UNESCAPED_UNICODE);
