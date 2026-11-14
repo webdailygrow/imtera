@@ -22,6 +22,9 @@ return array(
     'B24_LEAD_WEBHOOK'  => 'https://your-portal.bitrix24.ru/rest/1/xxxxxxxx/crm.lead.add.json',
     // Необязательно: id ответственного сотрудника Б24 за лиды лендинга (иначе — по правилам Б24)
     'B24_LEAD_ASSIGNED' => null,
+    // Этап воронки лидов для аудитов (SEO/GEO). STATUS_ID из crm.status.list (ENTITY_ID=STATUS).
+    // Если пусто — в коде используется этап «Аудит» (UC_VC74PA).
+    'B24_AUDIT_STATUS_ID' => 'UC_VC74PA',
 
     // Биллинг-хаб (см. project_billing_hub): подключается на этапе монетизации.
     // Приложение в общем пуле аккаунта host1888853 (там же billing/reviews/invoices),

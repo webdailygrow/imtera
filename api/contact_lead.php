@@ -25,6 +25,7 @@ $name    = isset($body['name'])    ? trim((string)$body['name'])    : '';
 $phone   = isset($body['phone'])   ? trim((string)$body['phone'])   : '';
 $comment = isset($body['comment']) ? trim((string)$body['comment']) : '';
 $site    = isset($body['site'])    ? trim((string)$body['site'])    : '';
+$report  = isset($body['report'])  ? trim((string)$body['report'])  : '';
 $cap     = isset($body['cap'])     ? (string)$body['cap']           : '';
 $hp      = isset($body['hp'])      ? (string)$body['hp']            : '';
 
@@ -49,8 +50,21 @@ foreach (array('utm_source','utm_medium','utm_campaign','utm_content','utm_term'
 }
 $utmStr = implode('&', $utmParts);
 
-// 5) Лид в Bitrix24 через входящий вебхук из config (без тире в названии)
-$res = contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr);
+// 5) Домен проверенного сайта — из ссылки на отчёт (?u=), иначе из поля site.
+//    По нему ищем лид, который мог создаться после кнопки «Проверить» в этой же сессии.
+$leadDomain = contact_report_domain($report);
+if ($leadDomain === '' && $site !== '') $leadDomain = contact_report_domain($site);
+
+// 6) Анти-дубль: если по этому домену недавно (в этой сессии) уже создан лид
+//    после «Проверить» — дописываем в него данные формы, а не плодим второй лид.
+$existingId = contact_find_recent_lead($leadDomain, client_ip());
+
+if ($existingId) {
+    $res = contact_update_b24($cfg, $existingId, $name, $phone, $comment, $site, $utmStr);
+} else {
+    // Нового лида создаём со ссылкой на отчёт (без парсинга сайта — ссылку даёт фронт).
+    $res = contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr, $report);
+}
 
 if (!empty($res['ok'])) {
     echo json_encode(array('ok'=>true, 'id'=>isset($res['id']) ? $res['id'] : null));
@@ -60,8 +74,99 @@ if (!empty($res['ok'])) {
     echo json_encode(array('ok'=>false, 'error'=>isset($res['error']) ? $res['error'] : 'b24_error'));
 }
 
+// --- домен проверенного сайта из ссылки на отчёт (?u=...) или из адреса сайта ---
+function contact_report_domain($s) {
+    $s = trim((string)$s);
+    if ($s === '') return '';
+    // Если это ссылка на отчёт — берём значение параметра u
+    if (preg_match('~[?&]u=([^&]+)~', $s, $m)) $s = urldecode($m[1]);
+    // Добавим схему, чтобы parse_url корректно вытащил host
+    if (!preg_match('~^https?://~i', $s)) $s = 'http://' . $s;
+    $host = parse_url($s, PHP_URL_HOST);
+    if (!$host) return '';
+    return preg_replace('/^www\./i', '', strtolower($host));
+}
+
+// --- поиск недавнего лида, созданного после кнопки «Проверить» по этому домену ---
+// Возвращает b24_id или 0. Приоритет — тот же IP; окно 3 часа (одна сессия визита).
+function contact_find_recent_lead($domain, $ip) {
+    if ($domain === '') return 0;
+    try {
+        if (!function_exists('db')) return 0;
+        $st = db()->prepare(
+            "SELECT b24_id FROM leads_log
+             WHERE domain = ? AND b24_id IS NOT NULL
+               AND created_at > NOW() - INTERVAL 3 HOUR
+             ORDER BY (ip = ?) DESC, created_at DESC
+             LIMIT 1"
+        );
+        $st->execute(array($domain, $ip ?: ''));
+        $id = $st->fetchColumn();
+        return $id ? (int)$id : 0;
+    } catch (Exception $e) {
+        return 0; // нет таблицы/БД — просто создадим обычный лид
+    }
+}
+
+// --- база вебхука (без метода) из полного URL crm.lead.add.json ---
+function contact_hook_base($hook) {
+    return preg_replace('~crm\.lead\.[a-z]+\.json/?$~i', '', rtrim($hook, '/')) ;
+}
+
+// --- дописать данные формы в уже существующий лид (crm.lead.get + crm.lead.update) ---
+function contact_update_b24($cfg, $leadId, $name, $phone, $comment, $site, $utmStr) {
+    $hook = !empty($cfg['B24_LEAD_WEBHOOK'])
+        ? $cfg['B24_LEAD_WEBHOOK']
+        : 'https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json';
+    $base = contact_hook_base($hook); // .../rest/1/TOKEN/
+
+    // Текущие комментарии лида, чтобы дописать, а не затереть.
+    $cur = contact_b24_call($base . 'crm.lead.get.json', array('id' => $leadId));
+    $prevComments = isset($cur['result']['COMMENTS']) ? (string)$cur['result']['COMMENTS'] : '';
+
+    $add  = "\n--- Данные из формы заявки ---\n";
+    if ($name !== '')    $add .= "Имя: " . $name . "\n";
+    if ($phone !== '')   $add .= "Телефон: " . $phone . "\n";
+    if ($site !== '')    $add .= "Сайт: " . $site . "\n";
+    if ($comment !== '') $add .= "Задача: " . $comment . "\n";
+    if ($utmStr !== '')  $add .= "UTM: " . $utmStr . "\n";
+
+    $fields = array(
+        'COMMENTS' => $prevComments . $add,
+        'PHONE'    => array(array('VALUE' => $phone, 'VALUE_TYPE' => 'WORK')),
+    );
+    if ($name !== '') $fields['NAME'] = $name;
+
+    $upd = contact_b24_call($base . 'crm.lead.update.json', array(
+        'id'     => $leadId,
+        'fields' => $fields,
+        'params' => array('REGISTER_SONET_EVENT' => 'Y'),
+    ));
+    if (isset($upd['result']) && $upd['result']) {
+        return array('ok' => true, 'id' => (int)$leadId, 'updated' => true);
+    }
+    return array('ok' => false, 'error' => isset($upd['error_description']) ? $upd['error_description'] : 'b24_update_error');
+}
+
+// --- вызов метода Б24, возвращает декодированный JSON ---
+function contact_b24_call($url, $payload) {
+    $ch = curl_init();
+    curl_setopt_array($ch, array(
+        CURLOPT_URL            => $url,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => http_build_query($payload),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_CONNECTTIMEOUT => 10,
+    ));
+    $resp = curl_exec($ch);
+    unset($ch);
+    $j = json_decode($resp, true);
+    return is_array($j) ? $j : array();
+}
+
 // --- создание лида в Б24 ---
-function contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr) {
+function contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr, $report = '') {
     // Вебхук и ответственный — не секреты (вебхук и так открыт в клиентском JS),
     // поэтому значения по умолчанию зашиты тут; config может переопределить.
     $hook = !empty($cfg['B24_LEAD_WEBHOOK'])
@@ -78,6 +183,7 @@ function contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr) {
     if ($name !== '')    $c .= "Имя: " . $name . "\n";
     if ($site !== '')    $c .= "Сайт: " . $site . "\n";
     if ($comment !== '') $c .= "Задача: " . $comment . "\n";
+    if ($report !== '')  $c .= "Отчёт по аудиту: " . $report . "\n";
     if ($utmStr !== '')  $c .= "UTM: " . $utmStr . "\n";
 
     $fields = array(

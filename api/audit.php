@@ -52,6 +52,16 @@ if ($isLead) {
         echo json_encode(array('ok'=>false,'error'=>'Не удалось подтвердить запрос. Обновите страницу и попробуйте снова.'), JSON_UNESCAPED_UNICODE);
         exit;
     }
+    // Отсекаем заведомо «не клиентов» (госсектор, ОФД, поисковики, маркетплейсы, инфра, IP):
+    // по таким адресам не гоняем аудит и не создаём лид.
+    require_once __DIR__ . '/../lib/net_guard.php';
+    $uForHost = preg_match('~^https?://~i', $body['url']) ? $body['url'] : 'http://' . ltrim((string)$body['url']);
+    $hostChk  = parse_url($uForHost, PHP_URL_HOST);
+    if ($hostChk && ng_is_non_client($hostChk)) {
+        http_response_code(422);
+        echo json_encode(array('ok'=>false,'error'=>'Похоже, это не сайт компании. Введите адрес вашего сайта.'), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }
 
 // Проверка лимита тарифа

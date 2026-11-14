@@ -66,6 +66,49 @@ function ng_host_is_safe($host) {
     return true;
 }
 
+// Хост — заведомо «не клиент» лид-магнита? Возвращает код причины или '' (ок).
+// Отсекаем госсектор, ОФД/фискальные сервисы, поисковики/почту/соцсети, маркетплейсы,
+// облачную инфраструктуру и голые IP — по ним незачем заводить лид и гонять аудит.
+function ng_is_non_client($host) {
+    $host = strtolower(trim((string)$host));
+    $host = preg_replace('/^www\./', '', $host);
+    if ($host === '') return '';
+    // Голый IP — не представительский сайт компании
+    if (filter_var($host, FILTER_VALIDATE_IP)) return 'ip';
+
+    // Точные домены (совпадение по host или поддомену *.d)
+    $exact = array(
+        // Госсектор
+        'nalog.ru','nalog.gov.ru','gosuslugi.ru','mos.ru','pfr.gov.ru','sfr.gov.ru',
+        'gibdd.ru','fssp.gov.ru','pravo.gov.ru','rkn.gov.ru','fns.gov.ru',
+        // ОФД / фискальные сервисы
+        'ofd-ya.ru','platformaofd.ru','first-ofd.ru','ofd.ru','e-ofd.ru','kontur-ofd.ru','taxcom.ru',
+        // Поиск / почта / соцсети / видео / мессенджеры
+        'yandex.ru','ya.ru','yandex.com','google.com','google.ru','mail.ru','vk.com','ok.ru',
+        'dzen.ru','rambler.ru','youtube.com','rutube.ru','t.me','telegram.org','telegram.me','whatsapp.com',
+        // Маркетплейсы / агрегаторы / классифайды
+        'ozon.ru','wildberries.ru','avito.ru','aliexpress.ru','aliexpress.com','2gis.ru',
+        'sbermegamarket.ru','megamarket.ru','market.yandex.ru','drom.ru','cian.ru','hh.ru',
+        'zoon.ru','yell.ru','flamp.ru','prodoctorov.ru',
+        // Сокращатели ссылок
+        'clck.ru','goo.gl','bit.ly','vk.cc',
+    );
+    foreach ($exact as $d) {
+        if ($host === $d || substr($host, -(strlen($d) + 1)) === '.' . $d) return 'known';
+    }
+
+    // Суффиксы: облачная инфраструктура/хостинг и госзоны (никогда не сайт компании-клиента)
+    $suffixes = array(
+        '.cloudfront.net','.amazonaws.com','.azureedge.net','.googleusercontent.com',
+        '.appspot.com','.firebaseapp.com','.workers.dev',
+        '.gov.ru','.gov.by','.gov.kz','.mil.ru','.edu.ru',
+    );
+    foreach ($suffixes as $sfx) {
+        if (substr($host, -strlen($sfx)) === $sfx) return 'infra';
+    }
+    return '';
+}
+
 // Полная проверка URL перед запросом: схема, порт, хост.
 function ng_url_is_safe($url) {
     $url = trim($url);

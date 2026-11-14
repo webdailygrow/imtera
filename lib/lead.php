@@ -191,6 +191,8 @@ function lead_push_b24($cfg, $domain, $contacts, $meta) {
         'TITLE'              => 'SEO-аудит: ' . $domain,
         'NAME'               => $domain,
         'COMPANY_TITLE'      => $domain,
+        // Этап воронки «Аудит» (в Б24 — STATUS_ID). Можно переопределить в config.
+        'STATUS_ID'          => !empty($cfg['B24_AUDIT_STATUS_ID']) ? $cfg['B24_AUDIT_STATUS_ID'] : 'UC_VC74PA',
         'SOURCE_ID'          => 'WEB',
         'SOURCE_DESCRIPTION' => 'Лид-магнит SEO/GEO аудит (imtera.ru/seo-audit)',
         'COMMENTS'           => $comment,
@@ -236,6 +238,10 @@ function lead_create_from_url($url, $cfg, $meta) {
     $p = parse_url(normalize_url($url));
     $domain = isset($p['host']) ? preg_replace('/^www\./i', '', strtolower($p['host'])) : '';
     if (!$domain || strpos($domain, '.') === false) return array('ok' => false, 'error' => 'bad_domain');
+
+    // Заведомо «не клиент» (госсектор, ОФД, поисковики, маркетплейсы, инфра, IP) — лид не заводим.
+    require_once __DIR__ . '/net_guard.php';
+    if (ng_is_non_client($domain)) return array('ok' => false, 'error' => 'non_client');
 
     $ip = isset($meta['ip']) ? $meta['ip'] : '';
 
@@ -306,4 +312,102 @@ function lead_create_from_url($url, $cfg, $meta) {
 
     return array('ok' => !empty($res['ok']), 'id' => isset($res['id']) ? $res['id'] : null,
                  'phones' => count($contacts['phones']), 'emails' => count($contacts['emails']));
+}
+
+// ── GEO-лид: по результату аудита карточки создаём лид на этапе «Аудит» ──
+// $res — результат geo_audit_run (source, name, rating, score, total), $url — ссылка на карточку.
+function geo_lead_create($url, $cfg, $res, $meta) {
+    lead_ensure_schema();
+    $source = isset($res['source']) ? $res['source'] : '';
+    // Ключ дедупа по карточке (площадка + числовой id из ссылки)
+    $id = '';
+    if (preg_match('~(\d{6,})~', (string)$url, $m)) $id = $m[1];
+    $domain = 'geo:' . $source . ':' . ($id !== '' ? $id : substr(md5((string)$url), 0, 12));
+    $ip = isset($meta['ip']) ? $meta['ip'] : '';
+
+    // Лимит по IP (как у SEO): не больше 20 лидов в час
+    if ($ip) {
+        $st = db()->prepare("SELECT COUNT(*) FROM leads_log WHERE ip = ? AND created_at > (NOW() - INTERVAL 1 HOUR)");
+        $st->execute(array($ip));
+        if ((int)$st->fetchColumn() >= 20) return array('ok' => false, 'error' => 'rate_limited');
+    }
+    // Анти-дубль по карточке: успешный лид держит слот 24ч, бронь — 2 минуты
+    $st = db()->prepare(
+        "SELECT id FROM leads_log WHERE domain = ? AND (
+            (b24_id IS NOT NULL AND created_at > NOW() - INTERVAL 24 HOUR)
+            OR created_at > NOW() - INTERVAL 2 MINUTE
+         ) LIMIT 1"
+    );
+    $st->execute(array($domain));
+    if ($st->fetchColumn()) return array('ok' => true, 'dedup' => true);
+
+    $st = db()->prepare("INSERT INTO leads_log (domain, ip, b24_id, phones, emails, created_at) VALUES (?,?,NULL,NULL,NULL,NOW())");
+    $st->execute(array($domain, $ip ?: null));
+    $rowId = (int)db()->lastInsertId();
+
+    if ($ip && empty($meta['city'])) $meta['city'] = lead_geo_city($ip);
+
+    $push = geo_push_b24($cfg, $res, $url, $meta);
+
+    $st = db()->prepare("UPDATE leads_log SET b24_id = ? WHERE id = ?");
+    $st->execute(array(!empty($push['ok']) && isset($push['id']) ? $push['id'] : null, $rowId));
+
+    return array('ok' => !empty($push['ok']), 'id' => isset($push['id']) ? $push['id'] : null);
+}
+
+// Создание GEO-лида в Bitrix24 на этапе «Аудит».
+function geo_push_b24($cfg, $res, $url, $meta) {
+    $hook = !empty($cfg['B24_LEAD_WEBHOOK']) ? $cfg['B24_LEAD_WEBHOOK']
+          : 'https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json';
+    if (!$hook || strpos($hook, 'your-portal') !== false) {
+        return array('ok' => false, 'error' => 'webhook_not_configured');
+    }
+    $status   = !empty($cfg['B24_AUDIT_STATUS_ID']) ? $cfg['B24_AUDIT_STATUS_ID'] : 'UC_VC74PA';
+    $assigned = !empty($cfg['B24_LEAD_ASSIGNED']) ? $cfg['B24_LEAD_ASSIGNED'] : null;
+    $platform = (isset($res['source']) && $res['source'] === '2gis') ? '2ГИС' : 'Яндекс.Карты';
+    $name     = isset($res['name']) && $res['name'] !== '' ? $res['name'] : 'карточка';
+
+    $c  = "Заявка с лид-магнита GEO-аудита (imtera.ru/geo-audit)\n";
+    $c .= "Площадка: " . $platform . "\n";
+    $c .= "Карточка: " . $name . "\n";
+    $c .= "Ссылка на карточку: " . $url . "\n";
+    if (isset($res['rating']) && $res['rating'] !== null) $c .= "Рейтинг: " . $res['rating'] . "\n";
+    if (isset($res['score'])) $c .= "Балл аудита: " . $res['score'] . "/100\n";
+    if (isset($res['total'])) $c .= "Отзывов: " . $res['total'] . "\n";
+    $c .= "Отчёт: https://imtera.ru/geo-audit/?u=" . rawurlencode((string)$url) . "\n";
+    if (!empty($meta['city'])) $c .= "Город (по IP): " . $meta['city'] . "\n";
+    if (!empty($meta['utm']))  $c .= "UTM: " . $meta['utm'] . "\n";
+
+    $fields = array(
+        'TITLE'              => 'GEO-аудит: ' . $name,
+        'NAME'               => $name,
+        'COMPANY_TITLE'      => $name,
+        'STATUS_ID'          => $status,
+        'SOURCE_ID'          => 'WEB',
+        'SOURCE_DESCRIPTION' => 'Лид-магнит GEO-аудит (imtera.ru/geo-audit)',
+        'COMMENTS'           => $c,
+        'ASSIGNED_BY_ID'     => $assigned,
+    );
+    if (!empty($meta['city'])) $fields['ADDRESS_CITY'] = $meta['city'];
+    $fields = array_filter($fields, function ($v) { return $v !== null; });
+
+    $payload = array('fields' => $fields, 'params' => array('REGISTER_SONET_EVENT' => 'Y'));
+    $ch = curl_init();
+    curl_setopt_array($ch, array(
+        CURLOPT_URL            => rtrim($hook, '/'),
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => http_build_query($payload),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_CONNECTTIMEOUT => 10,
+    ));
+    $resp = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err  = curl_error($ch);
+    unset($ch);
+    $j = json_decode($resp, true);
+    if ($code >= 200 && $code < 300 && isset($j['result'])) {
+        return array('ok' => true, 'id' => (int)$j['result']);
+    }
+    return array('ok' => false, 'error' => $err ?: (isset($j['error_description']) ? $j['error_description'] : 'b24_error'));
 }

@@ -71,23 +71,22 @@ function direct_client_info($token) {
 // Возврат: array('amount'=>float, 'currency'=>str) либо null при любой ошибке/недоступности.
 function direct_account_balance($token, $login, &$dbg = null) {
     if ($login === '') { if (is_array($dbg)) $dbg['skip']='no_login'; return null; }
-    // Logins НЕ передаём для своего аккаунта: с ним требуется подключённый общий счёт (иначе FaultCode 515).
-    // Но для клиентского аккаунта представителя указываем его логин явно — иначе v4 вернёт счета токена, а не клиента.
-    $param = array('Action' => 'Get');
-    $cl = direct_client_login();
-    if ($cl !== '') $param['Logins'] = array($cl);
+    // Logins НЕ передаём: с ним требуется подключённый общий счёт (иначе FaultCode 515), а для
+    // управляющего аккаунта v4 его всё равно игнорирует и отдаёт счёт самого токена.
+    // Для клиентского аккаунта представителя работаем через заголовок Client-Login (как в v5):
+    // тогда v4 возвращает счёт именно управляемого аккаунта. Для своего аккаунта заголовка нет.
     $payload = json_encode(array(
         'method' => 'AccountManagement',
         'token'  => $token,
         'locale' => 'ru',
-        'param'  => $param,
+        'param'  => array('Action' => 'Get'),
     ), JSON_UNESCAPED_UNICODE);
     $ch = curl_init('https://api.direct.yandex.ru/live/v4/json/');
     curl_setopt_array($ch, array(
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => $payload,
-        CURLOPT_HTTPHEADER     => array('Content-Type: application/json; charset=utf-8'),
+        CURLOPT_HTTPHEADER     => array_merge(array('Content-Type: application/json; charset=utf-8'), direct_cl_headers()),
         CURLOPT_TIMEOUT        => 12,
     ));
     $resp = curl_exec($ch);
