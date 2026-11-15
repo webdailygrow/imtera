@@ -22,6 +22,7 @@ $USERS_FILE = $BASE . 'crm_users.php';
 $DATA_FILE  = $BASE . 'crm_agent_data.json';
 $STATE_FILE = $BASE . 'crm_agent_state.json';
 $MAIL_FILE  = $BASE . 'crm_agent_mail.php';
+$MAIL_FILE_IM = $BASE . 'crm_agent_mail_imtera.php';   // ящик проекта Imtera (письма по аудитам)
 $DAY_LIMIT  = 30;   // не больше стольких писем в сутки с ящика
 
 function ag_out($a, $code = 200) {
@@ -69,6 +70,16 @@ $mail = array('host' => 'mail.hostland.ru', 'port' => 465, 'secure' => 'ssl', 'i
     'user' => '', 'pass' => '', 'from' => '', 'from_name' => '', 'bcc_self' => true);
 if (is_file($MAIL_FILE)) { $m = include $MAIL_FILE; if (is_array($m)) $mail = $m + $mail; }
 $mailOk = ($mail['user'] !== '' && $mail['pass'] !== '' && $mail['from'] !== '');
+// второй ящик: проект Imtera. Адресаты с proj = 'im' получают письма с него, остальные с ящика DailyGrow.
+$mailIm = array('host' => 'mail.hostland.ru', 'port' => 465, 'secure' => 'ssl', 'imap_port' => 993,
+    'user' => '', 'pass' => '', 'from' => '', 'from_name' => '', 'bcc_self' => true);
+if (is_file($MAIL_FILE_IM)) { $m = include $MAIL_FILE_IM; if (is_array($m)) $mailIm = $m + $mailIm; }
+$mailImOk = ($mailIm['user'] !== '' && $mailIm['pass'] !== '' && $mailIm['from'] !== '');
+$BOX = array('dg' => array('cfg' => $mail, 'ok' => $mailOk), 'im' => array('cfg' => $mailIm, 'ok' => $mailImOk));
+/** Какой ящик у адресата: 'im' для проекта Imtera, иначе 'dg'. */
+function ag_box($c) { return (is_array($c) && isset($c['proj']) && $c['proj'] === 'im') ? 'im' : 'dg'; }
+/** Ключ дневного счётчика отправок: у каждого ящика свой лимит. */
+function ag_daykey($box) { return date('Y-m-d') . ($box === 'im' ? '|im' : ''); }
 // конфиг приложения (ключ ИИ и вебхук Б24): нужен для разбора ответов и создания лидов
 $app = array();
 foreach (array($BASE . 'config.php', __DIR__ . '/../config.php') as $f) {
@@ -141,13 +152,17 @@ function ag_seed(&$st, $drafts) {
 }
 
 function ag_public($st, $mailOk, $mail, $limit, $login) {
-    global $b24Host, $b24Hook, $aiKey;
+    global $b24Host, $b24Hook, $aiKey, $BOX;
     $today = date('Y-m-d');
+    $boxes = array();
+    foreach ($BOX as $bk => $bx) { $dk = ag_daykey($bk);
+        $boxes[$bk] = array('ok' => $bx['ok'], 'from' => $bx['cfg']['from'], 'from_name' => $bx['cfg']['from_name'],
+            'day_sent' => isset($st['sent_log'][$dk]) ? (int)$st['sent_log'][$dk] : 0); }
     return array('ok' => true, 'threads' => (object)$st['threads'], 'contacts' => (object)$st['contacts'],
         'b24_host' => $b24Host, 'b24_ok' => ($b24Hook !== ''), 'ai_ok' => ($aiKey !== ''),
         'mail_ok' => $mailOk, 'from' => $mail['from'], 'from_name' => $mail['from_name'],
         'day_sent' => isset($st['sent_log'][$today]) ? (int)$st['sent_log'][$today] : 0,
-        'day_limit' => $limit, 'imap' => function_exists('imap_open'), 'login' => $login);
+        'day_limit' => $limit, 'imap' => function_exists('imap_open'), 'login' => $login, 'boxes' => $boxes);
 }
 
 /** Отправка одного письма по SMTP с авторизацией. Возвращает true или текст ошибки сервера (без пароля). */
@@ -263,23 +278,77 @@ function ag_classify($text, $aiKey) {
     return in_array($i, array('interested', 'not_interested', 'unsubscribe', 'other'), true) ? $i : 'other';
 }
 
-/** Лид в Битрикс24 с контактом и всей перепиской в комментарии. Возвращает id лида (int) или текст ошибки. */
-function ag_lead($hook, $assigned, $id, $c, $th) {
+/** Сжимает текст письма для лида: без цитат, подписи и пустых строк, не длиннее $max символов. */
+function ag_compact($body, $in, $max) {
+    $t = $in ? ag_reply_text($body) : (string)$body;
+    $out = array();
+    foreach (preg_split('/\r\n|\r|\n/', $t) as $l) {
+        $l = trim($l);
+        if ($l === '') continue;
+        if ($l === '--' || preg_match('/^(с уважением|c уважением|ирина старун, dailygrow|отправлено с|sent from)/ui', $l)) break;   // дальше подпись
+        if (preg_match('/^если вы не хотите получать подобные письма/ui', $l)) break;
+        $out[] = $l;
+    }
+    $t = implode("\n", $out);
+    if (mb_strlen($t, 'UTF-8') > $max) $t = mb_substr($t, 0, $max, 'UTF-8') . '…';
+    return $t;
+}
+
+/** Краткое резюме ответа клиента для менеджера (одно-два предложения). В ИИ уходит только текст ответа. Сбой или нет ключа: пусто. */
+function ag_summary($text, $aiKey) {
+    if ($aiKey === '' || !function_exists('curl_init') || trim($text) === '') return '';
+    $prompt = 'Клиент ответил на письмо менеджера сервиса DailyGrow (отзывы, виджеты для сайта, аналитика рекламы). '
+        . 'Напиши для менеджера краткое резюме: что хочет клиент и что нужно сделать. Одно-два коротких предложения, без приветствий, без длинных тире.'
+        . "\n\nОтвет клиента:\n" . $text;
+    $payload = json_encode(array('model' => 'deepseek-chat', 'max_tokens' => 120, 'temperature' => 0.2,
+        'messages' => array(array('role' => 'user', 'content' => $prompt))), JSON_UNESCAPED_UNICODE);
+    $ch = curl_init('https://api.deepseek.com/chat/completions');
+    curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'Authorization: Bearer ' . $aiKey),
+        CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8));
+    $r = curl_exec($ch); unset($ch);
+    $j = json_decode((string)$r, true);
+    $t = isset($j['choices'][0]['message']['content']) ? trim((string)$j['choices'][0]['message']['content']) : '';
+    return mb_substr($t, 0, 400, 'UTF-8');
+}
+
+/** Название раздела агента для заголовка лида. Адресат, добавленный вручную, идёт как «Возврат». */
+function ag_scn_title($c) {
+    $m = array('return' => 'Возврат', 'welcome' => 'Welcome', 'elama' => 'Elama', 'reviews' => 'Отзывы', 'imtera' => 'Аудит');
+    if (ag_box($c) === 'im') return 'Аудит';
+    $k = (is_array($c) && isset($c['scn'])) ? (string)$c['scn'] : 'return';
+    return isset($m[$k]) ? $m[$k] : 'Возврат';
+}
+
+/**
+ * Лид в Битрикс24: название «DailyGrow - раздел - имя», в комментарии краткое резюме и сжатая переписка
+ * (без цитат, подписей и пустых строк). Возвращает id лида (int) или текст ошибки.
+ */
+function ag_lead($hook, $assigned, $id, $c, $th, $aiKey = '') {
     if ($hook === '' || !function_exists('curl_init')) return 'вебхук Битрикс24 не настроен';
     if (!is_array($c) || $c['email'] === '') return 'у адресата нет почты';
     $name = trim((string)$c['name']) !== '' ? trim((string)$c['name']) : (string)$c['email'];
-    $cm = 'Ответил на письмо ИИ-агента догрева DailyGrow.'
-        . ($id > 0 ? ' ID клиента в DailyGrow: ' . (int)$id . '.' : ' Контакт добавлен вручную.') . '<br><br><b>Переписка</b><br>';
+    $scn = ag_scn_title($c);
     $ms = (isset($th['msgs']) && is_array($th['msgs'])) ? $th['msgs'] : array();
     usort($ms, function ($x, $y) { return (isset($x['ts']) ? (int)$x['ts'] : 0) - (isset($y['ts']) ? (int)$y['ts'] : 0); });
+    $lastIn = '';
+    foreach ($ms as $m) if ($m['dir'] === 'in') $lastIn = ag_compact((string)$m['body'], true, 1500);
+    $sum = ag_summary($lastIn, $aiKey);
+    $im = (ag_box($c) === 'im'); $brand = $im ? 'Imtera' : 'DailyGrow';
+    $cm = 'ИИ-агент ' . $brand . ', раздел «' . $scn . '».'
+        . ($id >= 900000000 ? ' Лид аудита в Битрикс24: #' . ((int)$id - 900000000) . '.' : ($id > 0 ? ' ID клиента в DailyGrow: ' . (int)$id . '.' : ' Контакт добавлен вручную.'));
+    if ($sum !== '') $cm .= '<br><b>Резюме:</b> ' . htmlspecialchars($sum);
+    $cm .= '<br><br><b>Переписка</b>';
     foreach ($ms as $m) {
-        if ($m['dir'] !== 'in' && $m['state'] !== 'sent') continue;
-        $cm .= '<br><b>' . ($m['dir'] === 'in' ? 'Клиент' : 'Мы') . ', ' . date('d.m.Y H:i', (int)$m['ts']) . '</b><br>'
-            . 'Тема: ' . htmlspecialchars((string)$m['subject']) . '<br>'
-            . nl2br(htmlspecialchars(mb_substr((string)$m['body'], 0, 3000, 'UTF-8'))) . '<br>';
+        $in = ($m['dir'] === 'in');
+        if (!$in && $m['state'] !== 'sent') continue;
+        $txt = ag_compact((string)$m['body'], $in, $in ? 800 : 300);
+        $cm .= '<br><b>' . ($in ? 'Клиент' : 'Мы') . ', ' . date('d.m H:i', (int)$m['ts']) . '</b>'
+            . ($in ? '' : ' (' . htmlspecialchars((string)$m['subject']) . ')') . ': '
+            . str_replace("\n", ' / ', htmlspecialchars($txt));
     }
-    $fields = array('TITLE' => 'DailyGrow - догрев - ' . $name, 'NAME' => $name, 'SOURCE_ID' => 'EMAIL',
-        'SOURCE_DESCRIPTION' => 'ИИ-агент догрева DailyGrow (app.imtera.ru)', 'COMMENTS' => $cm, 'ASSIGNED_BY_ID' => (int)$assigned,
+    $fields = array('TITLE' => $brand . ' - ' . $scn . ' - ' . $name, 'NAME' => $name, 'SOURCE_ID' => 'EMAIL',
+        'SOURCE_DESCRIPTION' => 'ИИ-агент ' . $brand . ' (app.imtera.ru), раздел ' . $scn, 'COMMENTS' => $cm, 'ASSIGNED_BY_ID' => (int)$assigned,
         'EMAIL' => array(array('VALUE' => (string)$c['email'], 'VALUE_TYPE' => 'WORK')));
     $ph = preg_replace('/\D+/', '', (string)$c['phone']);
     if (strlen($ph) === 10) $ph = '7' . $ph;
@@ -317,9 +386,10 @@ if ($a === 'manual') {
     $nm = trim(ag_str(isset($in['name']) ? $in['name'] : '', 120));
     if (!filter_var($em, FILTER_VALIDATE_EMAIL)) ag_out(array('ok' => false, 'error' => 'Некорректный адрес почты'), 400);
     $nid = -1 - (int)(abs(crc32($em)) % 2000000000);
+    $mproj = (isset($in['proj']) && $in['proj'] === 'im') ? 'im' : 'dg';
     $body = ag_str(isset($in['body']) ? $in['body'] : '', 20000);
-    list($st) = ag_state($STATE_FILE, function (&$st) use ($nid, $em, $nm, $login, $body) {
-        $st['contacts'][(string)$nid] = array('email' => $em, 'name' => $nm, 'phone' => '', 'block' => '', 'manual' => true);
+    list($st) = ag_state($STATE_FILE, function (&$st) use ($nid, $em, $nm, $login, $body, $mproj) {
+        $st['contacts'][(string)$nid] = array('email' => $em, 'name' => $nm, 'phone' => '', 'block' => '', 'manual' => true, 'proj' => $mproj);
         $th = &ag_thread($st, $nid);
         $has = false;
         foreach ($th['msgs'] as $m) if ($m['dir'] === 'out' && $m['state'] !== 'sent') $has = true;
@@ -342,7 +412,7 @@ if ($a === 'lead') {
         $res['ok'] = false; $res['error'] = 'Лид уже создан: #' . (int)$th0['lead'];
         ag_out($res, 400);
     }
-    $lr = ag_lead($b24Hook, $b24Assigned, $id, ag_contact($data, $st0, $id), $th0);
+    $lr = ag_lead($b24Hook, $b24Assigned, $id, ag_contact($data, $st0, $id), $th0, $aiKey);
     list($st) = ag_state($STATE_FILE, function (&$st) use ($id, $lr) {
         if (is_int($lr)) {
             $th = &ag_thread($st, $id);
@@ -387,14 +457,15 @@ if ($a === 'new' || $a === 'save' || $a === 'del' || $a === 'status') {
 
 if ($a === 'send') {
     if (!$known($id)) ag_out(array('ok' => false, 'error' => 'Клиент не найден в списке агента (удалён из базы или вышел из сегмента)'), 404);
-    if (!$mailOk) ag_out(array('ok' => false, 'error' => 'Почта не настроена: впишите пароль ящика в crm_agent_mail.php на сервере'), 400);
     $rc = ag_contact($data, $stNow, $id);
+    $bk = ag_box($rc); $mailX = $BOX[$bk]['cfg'];
+    if (!$BOX[$bk]['ok']) ag_out(array('ok' => false, 'error' => 'Почта не настроена: впишите пароль ящика в ' . ($bk === 'im' ? 'crm_agent_mail_imtera.php' : 'crm_agent_mail.php') . ' на сервере'), 400);
     if ($rc['block'] === 'unsub') ag_out(array('ok' => false, 'error' => 'Клиент отписался от рассылок, писать нельзя'), 400);
     if ($rc['block'] === 'dead') ag_out(array('ok' => false, 'error' => 'Адрес клиента не существует (по данным рассылок)'), 400);
     $to = trim((string)$rc['email']);
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) ag_out(array('ok' => false, 'error' => 'У клиента некорректный адрес почты'), 400);
-    list($st, $err) = ag_state($STATE_FILE, function (&$st) use ($id, $mid, $in, $login, $mail, $to, $DAY_LIMIT) {
-        $today = date('Y-m-d');
+    list($st, $err) = ag_state($STATE_FILE, function (&$st) use ($id, $mid, $in, $login, $mailX, $bk, $to, $DAY_LIMIT) {
+        $today = ag_daykey($bk); $mail = $mailX;
         $th = &ag_thread($st, $id);
         if ($th['status'] === 'stop') return 'Клиент помечен «не писать»';
         $i = ag_find($th, $mid);
@@ -425,20 +496,26 @@ if ($a === 'send') {
 // Забрать ответы клиентов из ящика (по кнопке). Письма сопоставляются с адресатом по адресу отправителя.
 if ($a === 'sync') {
     if (!function_exists('imap_open')) ag_out(array('ok' => false, 'error' => 'На сервере нет модуля IMAP: ответы пока смотрите в самом ящике'), 400);
-    if (!$mailOk) ag_out(array('ok' => false, 'error' => 'Почта не настроена'), 400);
-    $mb = @imap_open('{' . $mail['host'] . ':' . (int)$mail['imap_port'] . '/imap/ssl}INBOX', $mail['user'], $mail['pass'], OP_READONLY, 1);
-    if (!$mb) ag_out(array('ok' => false, 'error' => 'Не удалось открыть ящик'), 400);
+    if (!$mailOk && !$mailImOk) ag_out(array('ok' => false, 'error' => 'Почта не настроена'), 400);
     $byMail = array();
     foreach ($data['clients'] as $cid => $c) { $e = strtolower(trim((string)$c['email'])); if ($e !== '') $byMail[$e] = (int)$cid; }
     foreach ($stNow['contacts'] as $cid => $c) { $e = strtolower(trim((string)$c['email'])); if ($e !== '') $byMail[$e] = (int)$cid; }
-    $own = strtolower($mail['from']);
-    $found = array();
+    $found = array(); $seen = 0; $skipped = array(); $opened = 0;
+    $owns = array(strtolower($mail['from']) => 1, strtolower($mailIm['from']) => 1);
+    foreach ($BOX as $bk => $bx) {
+    if (!$bx['ok']) continue;
+    $mc = $bx['cfg'];
+    $mb = @imap_open('{' . $mc['host'] . ':' . (int)$mc['imap_port'] . '/imap/ssl}INBOX', $mc['user'], $mc['pass'], OP_READONLY, 1);
+    if (!$mb) continue;
+    $opened++;
     $nums = imap_search($mb, 'SINCE "' . date('d-M-Y', time() - 45 * 86400) . '"');
     if (is_array($nums)) foreach (array_slice($nums, -300) as $num) {
         $hd = imap_headerinfo($mb, $num);
         if (!$hd || empty($hd->from[0])) continue;
         $from = strtolower($hd->from[0]->mailbox . '@' . $hd->from[0]->host);
-        if ($from === $own || !isset($byMail[$from])) continue;
+        $seen++;
+        if (isset($owns[$from])) continue;
+        if (!isset($byMail[$from])) { $skipped[$from] = 1; continue; }   // письмо не от адресата агента
         $subj = '';
         if (!empty($hd->subject)) foreach (imap_mime_header_decode($hd->subject) as $x) {
             $cs = strtolower($x->charset);
@@ -448,6 +525,8 @@ if ($a === 'sync') {
             'subject' => ag_str($subj, 300), 'body' => ag_imap_text($mb, $num), 'ts' => (int)$hd->udate, 'from' => $from);
     }
     imap_close($mb);
+    }
+    if (!$opened) ag_out(array('ok' => false, 'error' => 'Не удалось открыть ящик'), 400);
     list($st, $new) = ag_state($STATE_FILE, function (&$st) use ($found) {
         $n = array();
         foreach ($found as $f) {
@@ -473,7 +552,7 @@ if ($a === 'sync') {
         $act['intent'] = $intent;
         $th = isset($st['threads'][$k]) ? $st['threads'][$k] : array('msgs' => array());
         if ($intent === 'interested' && empty($th['lead']) && empty($act['lead'])) {
-            $lr = ag_lead($b24Hook, $b24Assigned, $f['id'], ag_contact($data, $st, $f['id']), $th);
+            $lr = ag_lead($b24Hook, $b24Assigned, $f['id'], ag_contact($data, $st, $f['id']), $th, $aiKey);
             if (is_int($lr)) { $act['lead'] = $lr; $leads++; } else { $act['err'] = $lr; }
         }
         $acts[$k] = $act;
@@ -493,6 +572,11 @@ if ($a === 'sync') {
     }
     $res = ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login);
     $res['added'] = count($new); $res['leads'] = $leads;
+    // разбор для сообщения в интерфейсе: сколько писем просмотрено, сколько от адресатов, что решил ИИ, ошибки лида
+    $errs = array(); $ints = array();
+    foreach ($acts as $x) { $ints[] = $x['intent']; if ($x['err'] !== '') $errs[] = $x['err']; }
+    $res['diag'] = array('seen' => $seen, 'matched' => count($found), 'intents' => $ints, 'errors' => $errs,
+        'skipped' => array_slice(array_keys($skipped), 0, 10), 'ai' => $aiKey !== '', 'b24' => $b24Hook !== '');
     ag_out($res);
 }
 

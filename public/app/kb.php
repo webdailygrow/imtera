@@ -20,6 +20,11 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
   .kb-pcard{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:14px 16px;background:rgba(128,128,128,.06)}
   .kb-pcard .pn{font-weight:700;font-size:15px}
   .kb-pcard .pr{opacity:.75;font-size:12px;margin-top:6px;line-height:1.7}
+  .kb-share{opacity:.45}.kb-share.on{opacity:1;background:rgba(59,116,255,.18);border-color:#3b74ff}
+  #shareSec.on{background:rgba(59,116,255,.18);border-color:#3b74ff}
+  .kb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+  .kb-tab{font:inherit;font-weight:600;font-size:13px;color:inherit;cursor:pointer;border:1px solid rgba(128,128,128,.35);border-radius:999px;padding:7px 16px;background:transparent}
+  .kb-tab.on{background:#3b74ff;border-color:#3b74ff;color:#fff}
   .kb-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0}
   .kb-bar select,.kb-form input,.kb-form select,.kb-form textarea{font:inherit;color:inherit;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:8px 10px;background:rgba(128,128,128,.08)}
   .kb-form textarea{width:100%;min-height:100px;resize:vertical}
@@ -37,6 +42,11 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
   .kb-tag.objection{background:rgba(217,119,6,.16);color:#e0a052}
   .kb-tag.faq{background:rgba(147,51,234,.16);color:#b98bff}
   .kb-tag.persona{background:rgba(79,70,229,.16);color:#8b8bff}
+  .kb-tag.feature{background:rgba(59,116,255,.16);color:#6f9bff}
+  .kb-tag.howto{background:rgba(13,148,136,.16);color:#3bbdb0}
+  .kb-tag.insight{background:rgba(234,179,8,.18);color:#c99a10}
+  .kb-tag.anomaly{background:rgba(220,38,38,.16);color:#e06a6a}
+  .kb-tag.rule{background:rgba(147,51,234,.16);color:#b98bff}
   .kb-tag.note{background:rgba(128,128,128,.18);color:inherit}
   .kb-price{font-weight:700;white-space:nowrap}
   .kb-acts{display:flex;gap:6px}
@@ -102,27 +112,32 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
     </div>
   </details>
 
-  <h2 style="font-size:16px;margin:22px 0 2px">Проекты</h2>
+  <h2 style="font-size:16px;margin:22px 0 2px">Разделы</h2>
+  <div class="kb-tabs" id="ptabs"></div>
   <div class="kb-cards" id="pcards"><div class="muted">Загрузка…</div></div>
 
   <h2 style="font-size:16px;margin:20px 0 2px">Записи</h2>
   <div class="kb-bar">
-    <select id="fProject"><option value="">Все проекты</option></select>
+    <input type="hidden" id="fProject" value="">
     <select id="fType">
       <option value="">Все типы</option>
+      <option value="feature">Возможности</option><option value="howto">Инструкции</option><option value="insight">Инсайты</option><option value="anomaly">Аномалии</option><option value="rule">Правила для клиентов</option>
       <option value="tariff">Тарифы</option><option value="case">Кейсы</option>
       <option value="objection">Возражения</option><option value="faq">FAQ</option>
       <option value="persona">Персона</option><option value="note">Заметки</option>
     </select>
     <button class="btn btn-ghost" onclick="loadAll()">Обновить</button>
     <button class="btn" onclick="openForm()">+ Добавить запись</button>
+    <button class="btn btn-ghost" id="shareSec" onclick="shareSection()" title="Клик включает доступ к разделу по ссылке, ещё клик выключает">Доступ по ссылке: выкл</button>
+    <span class="muted" id="shareMsg" style="font-size:12px"></span>
   </div>
 
   <div class="kb-form" id="form">
     <input type="hidden" id="f_id">
-    <div class="kb-frow"><label>Проект</label><input id="f_project" placeholder="ИМТЕРА / DailyGrow / клиент"></div>
+    <div class="kb-frow"><label>Проект</label><input id="f_project" list="f_projects" placeholder="DailyGrow / Imtera / клиент"><datalist id="f_projects"><option>DailyGrow</option><option>Imtera</option></datalist></div>
     <div class="kb-frow"><label>Тип</label>
       <select id="f_type">
+        <option value="feature">Возможность</option><option value="howto">Инструкция</option><option value="insight">Инсайт</option><option value="anomaly">Аномалия</option><option value="rule">Правило для клиентов</option>
         <option value="tariff">Тариф</option><option value="case">Кейс</option>
         <option value="objection">Возражение</option><option value="faq">FAQ</option>
         <option value="persona">Персона</option><option value="note">Заметка</option>
@@ -138,21 +153,34 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
 
 <script>
   var API='/api/kb.php';
-  var TYPES={tariff:'Тариф',case:'Кейс',objection:'Возражение',faq:'FAQ',persona:'Персона',note:'Заметка'};
+  var TYPES={tariff:'Тариф',case:'Кейс',objection:'Возражение',faq:'FAQ',persona:'Персона',note:'Заметка',
+    feature:'Возможность',howto:'Инструкция',insight:'Инсайт',anomaly:'Аномалия',rule:'Правило для клиентов'};
+  var TYPES_N={tariff:'Тарифы',case:'Кейсы',objection:'Возражения',faq:'FAQ',persona:'Персоны',note:'Заметки',
+    feature:'Возможности',howto:'Инструкции',insight:'Инсайты',anomaly:'Аномалии',rule:'Правила'};
+  var SECTIONS=['DailyGrow','Imtera'];   // постоянные разделы, остальные проекты добавляются из данных
+  var KB_KEYS=[], ROWS={};
+  function setProject(p){document.getElementById('fProject').value=p;secBtn();try{localStorage.setItem('kb_section',p);}catch(e){}drawTabs();loadList();}
+  function drawTabs(){var cur=document.getElementById('fProject').value;
+    var all=[''].concat(SECTIONS,KB_KEYS.filter(function(p){return SECTIONS.indexOf(p)<0;}));
+    document.getElementById('ptabs').innerHTML=all.map(function(p){
+      return '<button type="button" class="kb-tab'+(p===cur?' on':'')+'" data-p="'+esc(p)+'">'+esc(p||'Все')+'</button>';}).join('');}
+  document.getElementById('ptabs').addEventListener('click',function(e){var b=e.target.closest('.kb-tab');if(b)setProject(b.getAttribute('data-p'));});
+  document.getElementById('pcards').addEventListener('click',function(e){var c=e.target.closest('.kb-pcard');if(c&&c.hasAttribute('data-p'))setProject(c.getAttribute('data-p'));});
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function api(qs){return fetch(API+qs,{credentials:'same-origin'}).then(function(r){return r.json();});}
 
   function loadSummary(){
     api('?action=summary').then(function(d){
-      var s=(d&&d.summary)||{}, host=document.getElementById('pcards'), sel=document.getElementById('fProject');
-      var keys=Object.keys(s);
+      var s=(d&&d.summary)||{}, host=document.getElementById('pcards');
+      SECTIONS.forEach(function(p){if(!s[p])s[p]={total:0};});
+      var keys=SECTIONS.concat(Object.keys(s).filter(function(p){return SECTIONS.indexOf(p)<0;}));
+      KB_KEYS=keys;drawTabs();
       host.innerHTML = keys.length ? keys.map(function(p){
         var x=s[p];
-        return '<div class="kb-pcard"><div class="pn">'+esc(p)+'</div><div class="pr">'+
-          'Тарифы: <b>'+x.tariff+'</b> · Кейсы: <b>'+x.case+'</b><br>Возражения: <b>'+x.objection+'</b> · FAQ: <b>'+x.faq+'</b> · Всего: <b>'+x.total+'</b></div></div>';
+        var parts=Object.keys(TYPES_N).filter(function(t){return x[t]>0;}).map(function(t){return TYPES_N[t]+': <b>'+x[t]+'</b>';});
+        return '<div class="kb-pcard" style="cursor:pointer" data-p="'+esc(p)+'"><div class="pn">'+esc(p)+'</div><div class="pr">'+
+          (parts.length?parts.join(' · ')+'<br>':'Пока пусто<br>')+'Всего: <b>'+(x.total||0)+'</b></div></div>';
       }).join('') : '<div class="muted">Пока пусто. Добавьте первую запись.</div>';
-      var cur=sel.value;
-      sel.innerHTML='<option value="">Все проекты</option>'+keys.map(function(p){return '<option'+(p===cur?' selected':'')+'>'+esc(p)+'</option>';}).join('');
     });
   }
   function loadList(){
@@ -161,20 +189,45 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
       var rows=(d&&d.entries)||[];
       if(!rows.length){document.getElementById('tbl').innerHTML='<div class="muted">Записей нет.</div>';return;}
       var h='<table class="kb"><thead><tr><th>Проект</th><th>Тип</th><th>Название</th><th>Цена</th><th>Текст</th><th>Обновлено</th><th></th></tr></thead><tbody>';
-      rows.forEach(function(r){
+      ROWS={};
+      rows.forEach(function(r){ROWS[r.id]=r;
         h+='<tr><td>'+esc(r.project)+'</td><td><span class="kb-tag '+r.type+'">'+(TYPES[r.type]||r.type)+'</span></td>'+
           '<td><b>'+esc(r.title)+'</b></td><td class="kb-price">'+esc(r.price||'')+'</td>'+
-          '<td style="max-width:420px;white-space:pre-wrap">'+esc((r.body||'').slice(0,240))+((r.body||'').length>240?'…':'')+'</td>'+
+          '<td style="max-width:420px;white-space:pre-wrap">'+((r.body||'').length>240
+            ?'<span class="kb-short">'+esc(r.body.slice(0,240))+'… <a href="#" class="kb-more">читать целиком</a></span><span class="kb-full" style="display:none">'+esc(r.body)+' <a href="#" class="kb-more">свернуть</a></span>'
+            :esc(r.body||''))+'</td>'+
           '<td class="muted">'+esc((r.updated_at||'').slice(0,16))+'</td>'+
-          '<td class="kb-acts"><button class="btn btn-ghost" onclick=\'edit('+JSON.stringify(r)+')\'>✎</button>'+
+          '<td class="kb-acts"><button class="btn btn-ghost kb-share'+(SH.e[r.id]?' on':'')+'" title="'+(SH.e[r.id]?'Доступ по ссылке включён. Клик: выключить':'Клик: включить доступ к статье по ссылке')+'" onclick="shareEntry('+r.id+')">🔗</button>'+
+          '<button class="btn btn-ghost" onclick="edit(ROWS['+r.id+'])">✎</button>'+
           '<button class="btn btn-ghost" onclick="del('+r.id+')">✕</button></td></tr>';
       });
       document.getElementById('tbl').innerHTML=h+'</tbody></table>';
     });
   }
   function loadAll(){loadSummary();loadList();}
+  // «Поделиться»: получаем подписанную ссылку и кладём в буфер обмена; по ней видно только эту статью или раздел
+  var SH={e:{},s:{}};   // какие ссылки сейчас включены
+  function loadShares(){return api('?action=shares').then(function(d){SH={e:{},s:{}};
+    ((d&&d.entries)||[]).forEach(function(x){SH.e[x]=1;});((d&&d.sections)||[]).forEach(function(x){SH.s[x]=1;});secBtn();});}
+  function secBtn(){var p=document.getElementById('fProject').value,b=document.getElementById('shareSec');
+    b.style.display=p?'':'none';b.textContent='Доступ по ссылке: '+(SH.s[p]?'вкл':'выкл');b.classList.toggle('on',!!SH.s[p]);}
+  function shareDone(d,what){
+    var m=document.getElementById('shareMsg');
+    if(!(d&&d.ok)){m.textContent=(d&&d.error)||'Не удалось переключить доступ';return;}
+    if(!d.on){m.textContent='Доступ по ссылке на '+what+' выключен';return;}
+    var done=function(){m.innerHTML='Доступ включён, ссылка на '+what+' скопирована: <a href="'+esc(d.url)+'" target="_blank" rel="noopener">открыть</a>';};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(d.url).then(done,function(){prompt('Скопируйте ссылку',d.url);done();});
+    else{prompt('Скопируйте ссылку',d.url);done();}
+  }
+  function shareEntry(id){post({action:'share_toggle',id:id}).then(function(d){if(d&&d.ok){if(d.on)SH.e[id]=1;else delete SH.e[id];loadList();}shareDone(d,'статью');});}
+  function shareSection(){var p=document.getElementById('fProject').value;if(!p)return;
+    post({action:'share_toggle',project:p}).then(function(d){if(d&&d.ok){if(d.on)SH.s[p]=1;else delete SH.s[p];secBtn();}shareDone(d,'раздел «'+p+'»');});}
 
-  function openForm(){document.getElementById('form').classList.add('open');}
+  function openForm(){document.getElementById('form').classList.add('open');
+    var f=document.getElementById('f_project');if(!f.value&&!document.getElementById('f_id').value)f.value=document.getElementById('fProject').value;}
+  document.getElementById('tbl').addEventListener('click',function(e){var a=e.target.closest('.kb-more');if(!a)return;e.preventDefault();
+    var td=a.closest('td'),s=td.querySelector('.kb-short'),f=td.querySelector('.kb-full'),open=f.style.display==='none';
+    f.style.display=open?'':'none';s.style.display=open?'none':'';});
   function closeForm(){document.getElementById('form').classList.remove('open');clearForm();}
   function clearForm(){['f_id','f_project','f_title','f_price','f_body'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('f_type').value='tariff';}
   function edit(r){
@@ -186,7 +239,7 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
   function post(payload){return fetch(API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json();});}
   function save(){
     var payload={action:'save',id:document.getElementById('f_id').value||0,
-      project:document.getElementById('f_project').value||'ИМТЕРА',type:document.getElementById('f_type').value,
+      project:document.getElementById('f_project').value||document.getElementById('fProject').value||'DailyGrow',type:document.getElementById('f_type').value,
       title:document.getElementById('f_title').value,price:document.getElementById('f_price').value,
       body:document.getElementById('f_body').value};
     if(!payload.title.trim()){alert('Укажите название');return;}
@@ -196,13 +249,13 @@ if (!$user) { header('Location: /app/?login=need'); exit; }
     if(!confirm('Удалить запись?'))return;
     post({action:'delete',id:id}).then(function(){loadAll();});
   }
-  document.getElementById('fProject').addEventListener('change',loadList);
+  try{var ks=localStorage.getItem('kb_section');if(ks)document.getElementById('fProject').value=ks;}catch(e){}
   document.getElementById('fType').addEventListener('change',loadList);
   // Переключатель темы (как в ЛК)
   (function(){var b=document.getElementById('themeToggle');if(!b)return;b.addEventListener('click',function(){
     var cur=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
     document.documentElement.setAttribute('data-theme',cur);try{localStorage.setItem('sa_theme',cur);}catch(e){}
   });})();
-  loadAll();
+  loadShares().then(loadAll,loadAll);
 </script>
 </body></html>

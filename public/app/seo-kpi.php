@@ -79,7 +79,7 @@ if (!is_admin_user($user)) {
 <header class="top"><div class="wrap row">
   <a class="brand" href="/" aria-label="Imtera"><img class="brand-logo logo-on-dark" src="/assets/logo-on-dark.webp" alt="Imtera" height="22"><img class="brand-logo logo-on-light" src="/assets/logo-on-light.webp" alt="Imtera" height="22"></a>
   <nav class="nav">
-    <a href="/app/stats.php" class="nav-a">Аналитика</a>
+    <a href="/app/crm.php" class="nav-a">Клиенты</a><a href="/app/stats.php" class="nav-a">Аналитика</a>
     <a href="/app/seo-kpi.php" class="nav-a">KPI SEO</a>
     <a href="/app/kb.php" class="nav-a">База знаний</a>
     <span class="muted"><?= htmlspecialchars($user['name'] ?: $user['email'] ?: 'Аккаунт') ?></span>

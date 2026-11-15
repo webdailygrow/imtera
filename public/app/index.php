@@ -46,7 +46,7 @@ $plan = $user ? $user['plan'] : 'free';
   <a class="brand" href="/" aria-label="Imtera"><img class="brand-logo logo-on-dark" src="/assets/logo-on-dark.webp" alt="Imtera" height="22"><img class="brand-logo logo-on-light" src="/assets/logo-on-light.webp" alt="Imtera" height="22"></a>
   <nav class="nav">
     <?php if ($user): ?>
-      <?php if (is_admin_user($user)): ?><a href="/app/stats.php" class="nav-a">Аналитика</a><a href="/app/seo-kpi.php" class="nav-a">KPI SEO</a><?php endif; ?>
+      <?php if (is_admin_user($user)): ?><a href="/app/crm.php" class="nav-a">Клиенты</a><a href="/app/stats.php" class="nav-a">Аналитика</a><a href="/app/seo-kpi.php" class="nav-a">KPI SEO</a><?php endif; ?>
       <a href="/app/kb.php" class="nav-a">База знаний</a>
       <span class="muted"><?= htmlspecialchars($user['name'] ?: $user['email'] ?: 'Аккаунт') ?></span>
       <a href="#" id="logout" class="btn btn-ghost">Выйти</a>

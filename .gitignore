@@ -20,5 +20,6 @@ crm_dash_data.html
 
 # Раздел «ИИ-агент» витрины: настройки ящика (пароль), адреса клиентов и переписка — НЕ в git
 crm_agent_mail.php
+crm_agent_mail_imtera.php
 crm_agent_data.json
 crm_agent_state.json

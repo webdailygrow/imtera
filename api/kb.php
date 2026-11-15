@@ -29,6 +29,16 @@ try {
         if ($action === 'save') {
             echo json_encode(kb_save($body), JSON_UNESCAPED_UNICODE); exit;
         }
+        if ($action === 'share_toggle') {   // включить или выключить доступ по ссылке: статья (id) или раздел (project)
+            $sid = isset($body['id']) ? (int)$body['id'] : 0;
+            $sp  = isset($body['project']) ? trim((string)$body['project']) : '';
+            if ($sid <= 0 && $sp === '') { http_response_code(400); echo json_encode(array('ok'=>false,'error'=>'bad_request')); exit; }
+            $kind = $sid > 0 ? 'e' : 's'; $val = $sid > 0 ? $sid : kb_project($sp);
+            $url = kb_share_url($cfg, $kind, $val);
+            if ($url === '') { echo json_encode(array('ok'=>false,'error'=>'Ссылку создать не удалось'), JSON_UNESCAPED_UNICODE); exit; }
+            $on = kb_share_toggle($kind, $val);
+            echo json_encode(array('ok'=>true, 'on'=>$on, 'url'=>$on ? $url : ''), JSON_UNESCAPED_UNICODE); exit;
+        }
         if ($action === 'delete' && !empty($body['id'])) {
             echo json_encode(kb_delete((int)$body['id']), JSON_UNESCAPED_UNICODE); exit;
         }
@@ -36,6 +46,10 @@ try {
     }
 
     $action = isset($_GET['action']) ? $_GET['action'] : 'list';
+    if ($action === 'shares') {   // какие ссылки сейчас открыты (для подсветки кнопок)
+        $m = kb_share_map();
+        echo json_encode(array('ok'=>true, 'entries'=>array_keys($m['e']), 'sections'=>array_keys($m['s'])), JSON_UNESCAPED_UNICODE); exit;
+    }
     if ($action === 'summary') {
         echo json_encode(array('ok'=>true, 'summary'=>kb_summary()), JSON_UNESCAPED_UNICODE); exit;
     }

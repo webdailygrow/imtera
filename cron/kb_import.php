@@ -56,7 +56,7 @@ $ins = 0; $upd = 0; $skip = 0;
 foreach ($data['entries'] as $e) {
     $title = isset($e['title']) ? trim((string)$e['title']) : '';
     if ($title === '') { $skip++; continue; }
-    $project = isset($e['project']) && $e['project'] !== '' ? (string)$e['project'] : $defaultProject;
+    $project = kb_project(isset($e['project']) && $e['project'] !== '' ? (string)$e['project'] : $defaultProject);
     $type    = isset($e['type']) ? (string)$e['type'] : 'note';
     $price   = isset($e['price']) && $e['price'] !== '' ? (string)$e['price'] : null;
     $body    = isset($e['body']) ? (string)$e['body'] : '';
