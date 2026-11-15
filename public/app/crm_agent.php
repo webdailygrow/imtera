@@ -1,0 +1,499 @@
+<?php
+/**
+ * API раздела «ИИ-агент» витрины клиентов (app.imtera.ru/app/crm.php).
+ * Доступ: та же подписанная кука, что и у витрины (crm_auth). Без неё 401.
+ * Файлы лежат ВЫШЕ docroot (htdocs/), из веба напрямую не достать:
+ *   crm_agent_data.json  — адреса клиентов, отметки «отписался» и предложенные черновики (заливает пайплайн с ПК);
+ *   crm_agent_state.json — переписка: черновики, отправленные, входящие, статусы, ручные адресаты (пишет этот скрипт);
+ *   crm_agent_mail.php   — настройки ящика отправителя (пароль только там).
+ * Адрес клиента берётся ТОЛЬКО из crm_agent_data.json по id. Произвольный адрес можно добавить
+ * отдельным действием «Написать вручную» (id таких адресатов отрицательные).
+ * Письма уходят только по ручной кнопке «Отправить», авторассылки здесь нет.
+ * Ответы клиентов разбираются по кнопке «Проверить ответы»: интерес создаёт лид в Битрикс24.
+ */
+@ini_set('display_errors', '0');
+error_reporting(0);
+header('Content-Type: application/json; charset=utf-8');
+header('X-Robots-Tag: noindex, nofollow');
+header('Cache-Control: no-store');
+
+$BASE       = __DIR__ . '/../../';
+$USERS_FILE = $BASE . 'crm_users.php';
+$DATA_FILE  = $BASE . 'crm_agent_data.json';
+$STATE_FILE = $BASE . 'crm_agent_state.json';
+$MAIL_FILE  = $BASE . 'crm_agent_mail.php';
+$DAY_LIMIT  = 30;   // не больше стольких писем в сутки с ящика
+
+function ag_out($a, $code = 200) {
+    http_response_code($code);
+    echo json_encode($a, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+$a = isset($_GET['a']) ? (string)$_GET['a'] : '';
+
+// Проверка окружения (без данных и без входа): жив ли скрипт и что умеет сервер.
+if ($a === 'ping') {
+    ag_out(array('ok' => true, 'v' => 2, 'imap' => function_exists('imap_open'), 'ssl' => extension_loaded('openssl'),
+        'curl' => function_exists('curl_init'), 'data' => is_file($DATA_FILE), 'writable' => is_writable(dirname($STATE_FILE))));
+}
+
+// ── вход: та же кука, что выдаёт crm.php ──
+$users = is_file($USERS_FILE) ? include $USERS_FILE : array();
+$secret = (is_array($users) && isset($users['secret'])) ? (string)$users['secret'] : '';
+function ag_login($secret) {
+    if ($secret === '' || empty($_COOKIE['crm_auth'])) return null;
+    $p = explode('.', $_COOKIE['crm_auth']);
+    if (count($p) !== 3) return null;
+    $login = rawurldecode($p[0]); $exp = (int)$p[1];
+    if ($exp < time()) return null;
+    if (!hash_equals(hash_hmac('sha256', $login . '.' . $exp, $secret), $p[2])) return null;
+    return $login;
+}
+$login = ag_login($secret);
+if (!$login) ag_out(array('ok' => false, 'error' => 'auth'), 401);
+
+$isPost = ($_SERVER['REQUEST_METHOD'] === 'POST');
+$in = array();
+if ($isPost) {
+    // свой заголовок: чужая страница не сможет отправить такой запрос без CORS-разрешения
+    if (empty($_SERVER['HTTP_X_CRM_AGENT'])) ag_out(array('ok' => false, 'error' => 'bad_request'), 400);
+    $in = json_decode((string)file_get_contents('php://input'), true);
+    if (!is_array($in)) $in = array();
+}
+
+// ── данные пайплайна, настройки почты, конфиг приложения ──
+$data = array('clients' => array(), 'drafts' => array());
+if (is_file($DATA_FILE)) { $d = json_decode((string)file_get_contents($DATA_FILE), true); if (is_array($d)) $data = $d + $data; }
+$mail = array('host' => 'mail.hostland.ru', 'port' => 465, 'secure' => 'ssl', 'imap_port' => 993,
+    'user' => '', 'pass' => '', 'from' => '', 'from_name' => '', 'bcc_self' => true);
+if (is_file($MAIL_FILE)) { $m = include $MAIL_FILE; if (is_array($m)) $mail = $m + $mail; }
+$mailOk = ($mail['user'] !== '' && $mail['pass'] !== '' && $mail['from'] !== '');
+// конфиг приложения (ключ ИИ и вебхук Б24): нужен для разбора ответов и создания лидов
+$app = array();
+foreach (array($BASE . 'config.php', __DIR__ . '/../config.php') as $f) {
+    if (is_file($f)) { $c = include $f; if (is_array($c)) { $app = $c; break; } }
+}
+$b24Hook = isset($app['B24_LEAD_WEBHOOK']) ? (string)$app['B24_LEAD_WEBHOOK'] : '';
+if (strpos($b24Hook, 'your-portal') !== false) $b24Hook = '';
+$b24Host = $b24Hook !== '' ? (string)parse_url($b24Hook, PHP_URL_HOST) : '';
+$b24Assigned = !empty($app['B24_LEAD_ASSIGNED']) ? (int)$app['B24_LEAD_ASSIGNED'] : 621;   // Ирина Старун
+$aiKey = isset($app['DEEPSEEK_API_KEY']) ? (string)$app['DEEPSEEK_API_KEY'] : '';
+if (strpos($aiKey, 'xxxx') !== false) $aiKey = '';
+
+function ag_mid() { return 'm' . bin2hex(random_bytes(6)); }
+function ag_str($v, $max) { $s = is_string($v) ? $v : ''; $s = str_replace("\0", '', $s); return mb_substr($s, 0, $max, 'UTF-8'); }
+
+/** Читает состояние под блокировкой, даёт его изменить и сохраняет. Возвращает array(состояние, результат $fn). */
+function ag_state($file, $fn) {
+    $fp = fopen($file, 'c+');
+    if (!$fp) ag_out(array('ok' => false, 'error' => 'state_unwritable'), 500);
+    flock($fp, LOCK_EX);
+    $raw = stream_get_contents($fp);
+    $st = json_decode($raw, true);
+    if (!is_array($st)) $st = array();
+    if (!isset($st['threads']) || !is_array($st['threads'])) $st['threads'] = array();
+    if (!isset($st['sent_log']) || !is_array($st['sent_log'])) $st['sent_log'] = array();
+    if (!isset($st['contacts']) || !is_array($st['contacts'])) $st['contacts'] = array();   // адресаты, добавленные вручную
+    $res = $fn($st);
+    $json = json_encode($st, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json !== false && $json !== $raw) { ftruncate($fp, 0); rewind($fp); fwrite($fp, $json); fflush($fp); }
+    flock($fp, LOCK_UN); fclose($fp);
+    return array($st, $res);
+}
+
+function &ag_thread(&$st, $id) {
+    $k = (string)$id;
+    if (!isset($st['threads'][$k])) $st['threads'][$k] = array('status' => 'new', 'msgs' => array());
+    return $st['threads'][$k];
+}
+function ag_find(&$th, $mid) {
+    foreach ($th['msgs'] as $i => $m) if ($m['mid'] === $mid) return $i;
+    return -1;
+}
+
+/** Адресат по id: клиент из выгрузки или контакт, добавленный вручную (id отрицательный). */
+function ag_contact($data, $st, $id) {
+    $k = (string)$id;
+    $def = array('email' => '', 'name' => '', 'phone' => '', 'block' => '');
+    if (isset($data['clients'][$k]) && is_array($data['clients'][$k])) return $data['clients'][$k] + $def;
+    if (isset($st['contacts'][$k]) && is_array($st['contacts'][$k])) return $st['contacts'][$k] + $def;
+    return null;
+}
+
+/** Подкладывает предложенные черновики: новым клиентам создаёт, нетронутые обновляет. */
+function ag_seed(&$st, $drafts) {
+    foreach ($drafts as $d) {
+        if (!isset($d['id'])) continue;
+        $k = (string)$d['id'];
+        if (!isset($st['threads'][$k])) {
+            $st['threads'][$k] = array('status' => 'new', 'msgs' => array(array(
+                'mid' => ag_mid(), 'dir' => 'out', 'state' => 'draft', 'src' => 'ai', 'edited' => false,
+                'manual' => !empty($d['manual']), 'subject' => (string)$d['subject'], 'body' => (string)$d['body'], 'ts' => time())));
+            continue;
+        }
+        $ms = &$st['threads'][$k]['msgs'];
+        if (count($ms) === 1 && $ms[0]['state'] === 'draft' && isset($ms[0]['src']) && $ms[0]['src'] === 'ai' && empty($ms[0]['edited'])) {
+            $ms[0]['subject'] = (string)$d['subject']; $ms[0]['body'] = (string)$d['body']; $ms[0]['manual'] = !empty($d['manual']);
+        }
+        unset($ms);
+    }
+}
+
+function ag_public($st, $mailOk, $mail, $limit, $login) {
+    global $b24Host, $b24Hook, $aiKey;
+    $today = date('Y-m-d');
+    return array('ok' => true, 'threads' => (object)$st['threads'], 'contacts' => (object)$st['contacts'],
+        'b24_host' => $b24Host, 'b24_ok' => ($b24Hook !== ''), 'ai_ok' => ($aiKey !== ''),
+        'mail_ok' => $mailOk, 'from' => $mail['from'], 'from_name' => $mail['from_name'],
+        'day_sent' => isset($st['sent_log'][$today]) ? (int)$st['sent_log'][$today] : 0,
+        'day_limit' => $limit, 'imap' => function_exists('imap_open'), 'login' => $login);
+}
+
+/** Отправка одного письма по SMTP с авторизацией. Возвращает true или текст ошибки сервера (без пароля). */
+function ag_smtp($cfg, $to, $subject, $body, $msgId) {
+    if (!extension_loaded('openssl')) return 'на сервере нет openssl';
+    $secure = $cfg['secure'];
+    $ctx = stream_context_create(array('ssl' => array('verify_peer' => true, 'verify_peer_name' => true)));
+    $fp = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . $cfg['host'] . ':' . (int)$cfg['port'], $en, $es, 20, STREAM_CLIENT_CONNECT, $ctx);
+    if (!$fp) return 'нет соединения с почтовым сервером: ' . $es;
+    stream_set_timeout($fp, 25);
+    $read = function () use ($fp) {
+        $d = '';
+        while (($l = fgets($fp, 2048)) !== false) { $d .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; }
+        return $d;
+    };
+    $step = function ($cmd, $codes) use ($fp, $read) {
+        if ($cmd !== null) fwrite($fp, $cmd . "\r\n");
+        $r = $read();
+        return in_array(substr($r, 0, 3), $codes, true) ? true : ('ответ сервера: ' . trim(mb_substr($r, 0, 200, 'UTF-8')));
+    };
+    $host = 'app.imtera.ru';
+    $seq = array(array(null, array('220')), array('EHLO ' . $host, array('250')));
+    foreach ($seq as $s) { $r = $step($s[0], $s[1]); if ($r !== true) { fclose($fp); return $r; } }
+    if ($secure === 'tls') {
+        $r = $step('STARTTLS', array('220')); if ($r !== true) { fclose($fp); return $r; }
+        if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) { fclose($fp); return 'не удалось включить шифрование'; }
+        $r = $step('EHLO ' . $host, array('250')); if ($r !== true) { fclose($fp); return $r; }
+    }
+    $r = $step('AUTH LOGIN', array('334')); if ($r !== true) { fclose($fp); return $r; }
+    $r = $step(base64_encode($cfg['user']), array('334')); if ($r !== true) { fclose($fp); return $r; }
+    $r = $step(base64_encode($cfg['pass']), array('235')); if ($r !== true) { fclose($fp); return 'почтовый сервер не принял логин или пароль'; }
+    $r = $step('MAIL FROM:<' . $cfg['from'] . '>', array('250')); if ($r !== true) { fclose($fp); return $r; }
+    $rcpt = array($to);
+    if (!empty($cfg['bcc_self']) && strtolower($to) !== strtolower($cfg['from'])) $rcpt[] = $cfg['from'];   // копия себе: письмо видно и в самом ящике
+    foreach ($rcpt as $x) { $r = $step('RCPT TO:<' . $x . '>', array('250', '251')); if ($r !== true) { fclose($fp); return $r; } }
+    $r = $step('DATA', array('354')); if ($r !== true) { fclose($fp); return $r; }
+    $enc = function ($s) { return '=?UTF-8?B?' . base64_encode($s) . '?='; };
+    $h = array(
+        'Date: ' . date('r'),
+        'From: ' . $enc($cfg['from_name']) . ' <' . $cfg['from'] . '>',
+        'To: <' . $to . '>',
+        'Subject: ' . $enc($subject),
+        'Message-ID: <' . $msgId . '>',
+        'Reply-To: <' . $cfg['from'] . '>',
+        'List-Unsubscribe: <mailto:' . $cfg['from'] . '?subject=stop>',
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: base64',
+    );
+    $body = str_replace(array("\r\n", "\r"), "\n", $body);
+    $raw = implode("\r\n", $h) . "\r\n\r\n" . rtrim(chunk_split(base64_encode(str_replace("\n", "\r\n", $body)), 76, "\r\n"));
+    fwrite($fp, $raw . "\r\n");
+    $r = $step('.', array('250')); if ($r !== true) { fclose($fp); return $r; }
+    $step('QUIT', array('221')); fclose($fp);
+    return true;
+}
+
+/** Достаёт текст письма из IMAP (первая текстовая часть), приводит к UTF-8. */
+function ag_imap_text($mb, $num) {
+    $s = imap_fetchstructure($mb, $num);
+    $part = '1'; $p = $s;
+    if (!empty($s->parts)) {
+        $p = $s->parts[0];
+        if (!empty($p->parts)) { $p = $p->parts[0]; $part = '1.1'; }   // multipart/alternative внутри mixed
+    }
+    $t = imap_fetchbody($mb, $num, $part, FT_PEEK);
+    $enc = isset($p->encoding) ? (int)$p->encoding : 0;
+    if ($enc === 3) $t = base64_decode($t); elseif ($enc === 4) $t = quoted_printable_decode($t);
+    $cs = 'UTF-8';
+    if (!empty($p->parameters)) foreach ($p->parameters as $x) if (strtolower($x->attribute) === 'charset') $cs = $x->value;
+    if (strtoupper($cs) !== 'UTF-8') { $c = @mb_convert_encoding($t, 'UTF-8', $cs); if ($c !== false) $t = $c; }
+    if (isset($p->subtype) && strtoupper($p->subtype) === 'HTML') $t = html_entity_decode(strip_tags(preg_replace('~<br\s*/?>|</p>~i', "\n", $t)), ENT_QUOTES, 'UTF-8');
+    return trim(mb_substr((string)$t, 0, 6000, 'UTF-8'));
+}
+
+/** Текст ответа без цитаты исходного письма. */
+function ag_reply_text($body) {
+    $out = array();
+    foreach (preg_split('/\r\n|\r|\n/', (string)$body) as $l) {
+        if (preg_match('/^\s*>/', $l)) continue;
+        if (preg_match('/(пишет|написал|написала|wrote)\s*:\s*$/ui', $l)) break;
+        if (preg_match('/^-{3,}\s*(Исходное|Пересылаемое|Original)/ui', $l)) break;
+        $out[] = $l;
+    }
+    return trim(mb_substr(implode("\n", $out), 0, 1500, 'UTF-8'));
+}
+
+/**
+ * Оценка ответа клиента: interested / not_interested / unsubscribe / other.
+ * В ИИ уходит только текст ответа, без имени и адреса. Нет ключа или сбой: 'other' (решает человек).
+ */
+function ag_classify($text, $aiKey) {
+    $t = ag_reply_text($text);
+    if ($t === '') return 'other';
+    if (preg_match('/^\W*(стоп|stop|отпис|не пишите|unsubscribe)/ui', $t)) return 'unsubscribe';
+    if ($aiKey === '' || !function_exists('curl_init')) return 'other';
+    $prompt = 'Ты разбираешь ответ клиента на письмо менеджера сервиса DailyGrow (отзывы, виджеты для сайта). '
+        . 'Определи намерение и верни JSON вида {"intent":"..."} с одним из значений: '
+        . 'interested (хочет продлить или попробовать, задаёт вопросы по сервису или условиям, просит связаться, отвечает согласием), '
+        . 'not_interested (отказ, не актуально, ушёл к другим), unsubscribe (просит больше не писать), '
+        . 'other (автоответ, непонятно, не по теме).' . "\n\nОтвет клиента:\n" . $t;
+    $payload = json_encode(array('model' => 'deepseek-chat', 'max_tokens' => 50, 'temperature' => 0,
+        'response_format' => array('type' => 'json_object'),
+        'messages' => array(array('role' => 'user', 'content' => $prompt))), JSON_UNESCAPED_UNICODE);
+    $ch = curl_init('https://api.deepseek.com/chat/completions');
+    curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'Authorization: Bearer ' . $aiKey),
+        CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8));
+    $r = curl_exec($ch); unset($ch);
+    $j = json_decode((string)$r, true);
+    $c = isset($j['choices'][0]['message']['content']) ? json_decode((string)$j['choices'][0]['message']['content'], true) : null;
+    $i = (is_array($c) && isset($c['intent'])) ? (string)$c['intent'] : '';
+    return in_array($i, array('interested', 'not_interested', 'unsubscribe', 'other'), true) ? $i : 'other';
+}
+
+/** Лид в Битрикс24 с контактом и всей перепиской в комментарии. Возвращает id лида (int) или текст ошибки. */
+function ag_lead($hook, $assigned, $id, $c, $th) {
+    if ($hook === '' || !function_exists('curl_init')) return 'вебхук Битрикс24 не настроен';
+    if (!is_array($c) || $c['email'] === '') return 'у адресата нет почты';
+    $name = trim((string)$c['name']) !== '' ? trim((string)$c['name']) : (string)$c['email'];
+    $cm = 'Ответил на письмо ИИ-агента догрева DailyGrow.'
+        . ($id > 0 ? ' ID клиента в DailyGrow: ' . (int)$id . '.' : ' Контакт добавлен вручную.') . '<br><br><b>Переписка</b><br>';
+    $ms = (isset($th['msgs']) && is_array($th['msgs'])) ? $th['msgs'] : array();
+    usort($ms, function ($x, $y) { return (isset($x['ts']) ? (int)$x['ts'] : 0) - (isset($y['ts']) ? (int)$y['ts'] : 0); });
+    foreach ($ms as $m) {
+        if ($m['dir'] !== 'in' && $m['state'] !== 'sent') continue;
+        $cm .= '<br><b>' . ($m['dir'] === 'in' ? 'Клиент' : 'Мы') . ', ' . date('d.m.Y H:i', (int)$m['ts']) . '</b><br>'
+            . 'Тема: ' . htmlspecialchars((string)$m['subject']) . '<br>'
+            . nl2br(htmlspecialchars(mb_substr((string)$m['body'], 0, 3000, 'UTF-8'))) . '<br>';
+    }
+    $fields = array('TITLE' => 'DailyGrow - догрев - ' . $name, 'NAME' => $name, 'SOURCE_ID' => 'EMAIL',
+        'SOURCE_DESCRIPTION' => 'ИИ-агент догрева DailyGrow (app.imtera.ru)', 'COMMENTS' => $cm, 'ASSIGNED_BY_ID' => (int)$assigned,
+        'EMAIL' => array(array('VALUE' => (string)$c['email'], 'VALUE_TYPE' => 'WORK')));
+    $ph = preg_replace('/\D+/', '', (string)$c['phone']);
+    if (strlen($ph) === 10) $ph = '7' . $ph;
+    if (strlen($ph) === 11) $fields['PHONE'] = array(array('VALUE' => '+' . $ph, 'VALUE_TYPE' => 'WORK'));
+    $ch = curl_init();
+    curl_setopt_array($ch, array(CURLOPT_URL => rtrim($hook, '/'), CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => http_build_query(array('fields' => $fields, 'params' => array('REGISTER_SONET_EVENT' => 'Y'))),
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 10));
+    $r = curl_exec($ch); $err = curl_error($ch); unset($ch);
+    $j = json_decode((string)$r, true);
+    if (is_array($j) && isset($j['result']) && (int)$j['result'] > 0) return (int)$j['result'];
+    return 'Битрикс24: ' . ($err ? $err : ((is_array($j) && isset($j['error_description'])) ? $j['error_description'] : 'лид не создан'));
+}
+
+// ───────────────────────── действия ─────────────────────────
+$id  = isset($in['id']) ? (int)$in['id'] : 0;
+$mid = isset($in['mid']) ? (string)$in['mid'] : '';
+// ручные адресаты нужны до блокировки состояния (проверка «известен ли id», сопоставление ответов)
+$stNow = array('contacts' => array());
+if (is_file($STATE_FILE)) {
+    $x = json_decode((string)file_get_contents($STATE_FILE), true);
+    if (is_array($x) && isset($x['contacts']) && is_array($x['contacts'])) $stNow['contacts'] = $x['contacts'];
+}
+$known = function ($id) use ($data, $stNow) { return $id !== 0 && ag_contact($data, $stNow, $id) !== null; };
+
+if ($a === 'state' && !$isPost) {
+    list($st) = ag_state($STATE_FILE, function (&$st) use ($data) { ag_seed($st, $data['drafts']); return null; });
+    ag_out(ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login));
+}
+if (!$isPost) ag_out(array('ok' => false, 'error' => 'bad_request'), 400);
+
+// Написать вручную: добавить произвольного адресата (для теста или разового письма) и открыть ему черновик.
+if ($a === 'manual') {
+    $em = strtolower(trim(ag_str(isset($in['email']) ? $in['email'] : '', 190)));
+    $nm = trim(ag_str(isset($in['name']) ? $in['name'] : '', 120));
+    if (!filter_var($em, FILTER_VALIDATE_EMAIL)) ag_out(array('ok' => false, 'error' => 'Некорректный адрес почты'), 400);
+    $nid = -1 - (int)(abs(crc32($em)) % 2000000000);
+    $body = ag_str(isset($in['body']) ? $in['body'] : '', 20000);
+    list($st) = ag_state($STATE_FILE, function (&$st) use ($nid, $em, $nm, $login, $body) {
+        $st['contacts'][(string)$nid] = array('email' => $em, 'name' => $nm, 'phone' => '', 'block' => '', 'manual' => true);
+        $th = &ag_thread($st, $nid);
+        $has = false;
+        foreach ($th['msgs'] as $m) if ($m['dir'] === 'out' && $m['state'] !== 'sent') $has = true;
+        if (!$has) $th['msgs'][] = array('mid' => ag_mid(), 'dir' => 'out', 'state' => 'draft', 'src' => 'manual', 'edited' => true,
+            'manual' => false, 'subject' => '', 'body' => $body, 'ts' => time(), 'by' => $login);
+        return null;
+    });
+    $res = ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login);
+    $res['sel'] = $nid;
+    ag_out($res);
+}
+
+// Создать лид вручную (кнопка в карточке переписки).
+if ($a === 'lead') {
+    if (!$known($id)) ag_out(array('ok' => false, 'error' => 'Клиент не найден в списке агента'), 404);
+    list($st0) = ag_state($STATE_FILE, function (&$st) { return null; });
+    $th0 = isset($st0['threads'][(string)$id]) ? $st0['threads'][(string)$id] : array('msgs' => array());
+    if (!empty($th0['lead'])) {
+        $res = ag_public($st0, $mailOk, $mail, $DAY_LIMIT, $login);
+        $res['ok'] = false; $res['error'] = 'Лид уже создан: #' . (int)$th0['lead'];
+        ag_out($res, 400);
+    }
+    $lr = ag_lead($b24Hook, $b24Assigned, $id, ag_contact($data, $st0, $id), $th0);
+    list($st) = ag_state($STATE_FILE, function (&$st) use ($id, $lr) {
+        if (is_int($lr)) {
+            $th = &ag_thread($st, $id);
+            $th['lead'] = $lr; unset($th['lead_err']);
+            if ($th['status'] === 'new' || $th['status'] === 'work') $th['status'] = 'replied';
+        }
+        return null;
+    });
+    $res = ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login);
+    if (!is_int($lr)) { $res['ok'] = false; $res['error'] = $lr; }
+    ag_out($res, is_int($lr) ? 200 : 400);
+}
+
+if ($a === 'new' || $a === 'save' || $a === 'del' || $a === 'status') {
+    if (!$known($id)) ag_out(array('ok' => false, 'error' => 'Клиент не найден в списке агента'), 404);
+    list($st, $err) = ag_state($STATE_FILE, function (&$st) use ($a, $id, $mid, $in, $login) {
+        $th = &ag_thread($st, $id);
+        if ($a === 'new') {
+            $th['msgs'][] = array('mid' => ag_mid(), 'dir' => 'out', 'state' => 'draft', 'src' => 'manual', 'edited' => true,
+                'manual' => false, 'subject' => ag_str(isset($in['subject']) ? $in['subject'] : '', 300),
+                'body' => ag_str(isset($in['body']) ? $in['body'] : '', 20000), 'ts' => time(), 'by' => $login);
+            return null;
+        }
+        if ($a === 'status') {
+            $s = isset($in['status']) ? (string)$in['status'] : '';
+            if (!in_array($s, array('new', 'work', 'replied', 'refused', 'stop'), true)) return 'Неизвестный статус';
+            $th['status'] = $s; return null;
+        }
+        $i = ag_find($th, $mid);
+        if ($i < 0) return 'Письмо не найдено';
+        if ($th['msgs'][$i]['state'] === 'sent' || $th['msgs'][$i]['dir'] !== 'out') return 'Отправленное письмо изменить нельзя';
+        if ($a === 'del') { array_splice($th['msgs'], $i, 1); return null; }
+        $th['msgs'][$i]['subject'] = ag_str(isset($in['subject']) ? $in['subject'] : '', 300);
+        $th['msgs'][$i]['body']    = ag_str(isset($in['body']) ? $in['body'] : '', 20000);
+        $th['msgs'][$i]['edited']  = true; $th['msgs'][$i]['ts'] = time(); $th['msgs'][$i]['state'] = 'draft';
+        unset($th['msgs'][$i]['err']);
+        return null;
+    });
+    if ($err) ag_out(array('ok' => false, 'error' => $err), 400);
+    ag_out(ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login));
+}
+
+if ($a === 'send') {
+    if (!$known($id)) ag_out(array('ok' => false, 'error' => 'Клиент не найден в списке агента (удалён из базы или вышел из сегмента)'), 404);
+    if (!$mailOk) ag_out(array('ok' => false, 'error' => 'Почта не настроена: впишите пароль ящика в crm_agent_mail.php на сервере'), 400);
+    $rc = ag_contact($data, $stNow, $id);
+    if ($rc['block'] === 'unsub') ag_out(array('ok' => false, 'error' => 'Клиент отписался от рассылок, писать нельзя'), 400);
+    if ($rc['block'] === 'dead') ag_out(array('ok' => false, 'error' => 'Адрес клиента не существует (по данным рассылок)'), 400);
+    $to = trim((string)$rc['email']);
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) ag_out(array('ok' => false, 'error' => 'У клиента некорректный адрес почты'), 400);
+    list($st, $err) = ag_state($STATE_FILE, function (&$st) use ($id, $mid, $in, $login, $mail, $to, $DAY_LIMIT) {
+        $today = date('Y-m-d');
+        $th = &ag_thread($st, $id);
+        if ($th['status'] === 'stop') return 'Клиент помечен «не писать»';
+        $i = ag_find($th, $mid);
+        if ($i < 0) return 'Письмо не найдено';
+        if ($th['msgs'][$i]['state'] === 'sent') return 'Это письмо уже отправлено';
+        $n = isset($st['sent_log'][$today]) ? (int)$st['sent_log'][$today] : 0;
+        if ($n >= $DAY_LIMIT) return 'Дневной лимит писем исчерпан (' . $DAY_LIMIT . ')';
+        // отправляем то, что сейчас на экране
+        if (isset($in['subject'])) $th['msgs'][$i]['subject'] = ag_str($in['subject'], 300);
+        if (isset($in['body']))    $th['msgs'][$i]['body']    = ag_str($in['body'], 20000);
+        $subj = trim($th['msgs'][$i]['subject']); $body = trim($th['msgs'][$i]['body']);
+        if ($subj === '' || $body === '') return 'У письма пустая тема или текст';
+        $dom = substr((string)strrchr($mail['from'], '@'), 1);
+        $msgId = bin2hex(random_bytes(10)) . '@' . ($dom ? $dom : 'localhost');
+        $r = ag_smtp($mail, $to, $subj, $body, $msgId);
+        if ($r !== true) { $th['msgs'][$i]['state'] = 'failed'; $th['msgs'][$i]['err'] = $r; return 'Не отправлено: ' . $r; }
+        $th['msgs'][$i]['state'] = 'sent'; $th['msgs'][$i]['ts'] = time(); $th['msgs'][$i]['by'] = $login;
+        $th['msgs'][$i]['to'] = $to; $th['msgs'][$i]['xid'] = $msgId; unset($th['msgs'][$i]['err']);
+        if ($th['status'] === 'new') $th['status'] = 'work';
+        $st['sent_log'][$today] = $n + 1;
+        return null;
+    });
+    $res = ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login);
+    if ($err) { $res['ok'] = false; $res['error'] = $err; }
+    ag_out($res, $err ? 400 : 200);
+}
+
+// Забрать ответы клиентов из ящика (по кнопке). Письма сопоставляются с адресатом по адресу отправителя.
+if ($a === 'sync') {
+    if (!function_exists('imap_open')) ag_out(array('ok' => false, 'error' => 'На сервере нет модуля IMAP: ответы пока смотрите в самом ящике'), 400);
+    if (!$mailOk) ag_out(array('ok' => false, 'error' => 'Почта не настроена'), 400);
+    $mb = @imap_open('{' . $mail['host'] . ':' . (int)$mail['imap_port'] . '/imap/ssl}INBOX', $mail['user'], $mail['pass'], OP_READONLY, 1);
+    if (!$mb) ag_out(array('ok' => false, 'error' => 'Не удалось открыть ящик'), 400);
+    $byMail = array();
+    foreach ($data['clients'] as $cid => $c) { $e = strtolower(trim((string)$c['email'])); if ($e !== '') $byMail[$e] = (int)$cid; }
+    foreach ($stNow['contacts'] as $cid => $c) { $e = strtolower(trim((string)$c['email'])); if ($e !== '') $byMail[$e] = (int)$cid; }
+    $own = strtolower($mail['from']);
+    $found = array();
+    $nums = imap_search($mb, 'SINCE "' . date('d-M-Y', time() - 45 * 86400) . '"');
+    if (is_array($nums)) foreach (array_slice($nums, -300) as $num) {
+        $hd = imap_headerinfo($mb, $num);
+        if (!$hd || empty($hd->from[0])) continue;
+        $from = strtolower($hd->from[0]->mailbox . '@' . $hd->from[0]->host);
+        if ($from === $own || !isset($byMail[$from])) continue;
+        $subj = '';
+        if (!empty($hd->subject)) foreach (imap_mime_header_decode($hd->subject) as $x) {
+            $cs = strtolower($x->charset);
+            $subj .= ($cs === 'default' || $cs === 'utf-8') ? $x->text : (string)@mb_convert_encoding($x->text, 'UTF-8', $x->charset);
+        }
+        $found[] = array('id' => $byMail[$from], 'xid' => !empty($hd->message_id) ? trim($hd->message_id, '<> ') : ('n' . $num . '-' . $hd->udate),
+            'subject' => ag_str($subj, 300), 'body' => ag_imap_text($mb, $num), 'ts' => (int)$hd->udate, 'from' => $from);
+    }
+    imap_close($mb);
+    list($st, $new) = ag_state($STATE_FILE, function (&$st) use ($found) {
+        $n = array();
+        foreach ($found as $f) {
+            $th = &ag_thread($st, $f['id']);
+            $dup = false;
+            foreach ($th['msgs'] as $m) if (isset($m['xid']) && $m['xid'] === $f['xid']) { $dup = true; break; }
+            if (!$dup) {
+                $th['msgs'][] = array('mid' => ag_mid(), 'dir' => 'in', 'state' => 'received', 'subject' => $f['subject'],
+                    'body' => $f['body'], 'ts' => $f['ts'], 'xid' => $f['xid'], 'from' => $f['from']);
+                if ($th['status'] === 'new' || $th['status'] === 'work') $th['status'] = 'replied';
+                $n[] = $f;
+            }
+            unset($th);
+        }
+        return $n;
+    });
+    // Разбор новых ответов (вне блокировки: тут сетевые запросы). Отказ и «не писать» меняют статус, интерес создаёт лид.
+    $acts = array(); $leads = 0;
+    foreach ($new as $f) {
+        $k = (string)$f['id'];
+        $intent = ag_classify($f['body'], $aiKey);
+        $act = isset($acts[$k]) ? $acts[$k] : array('intent' => $intent, 'lead' => 0, 'err' => '');
+        $act['intent'] = $intent;
+        $th = isset($st['threads'][$k]) ? $st['threads'][$k] : array('msgs' => array());
+        if ($intent === 'interested' && empty($th['lead']) && empty($act['lead'])) {
+            $lr = ag_lead($b24Hook, $b24Assigned, $f['id'], ag_contact($data, $st, $f['id']), $th);
+            if (is_int($lr)) { $act['lead'] = $lr; $leads++; } else { $act['err'] = $lr; }
+        }
+        $acts[$k] = $act;
+    }
+    if ($acts) {
+        list($st) = ag_state($STATE_FILE, function (&$st) use ($acts) {
+            foreach ($acts as $k => $x) {
+                if (!isset($st['threads'][$k])) continue;
+                $st['threads'][$k]['intent'] = $x['intent'];
+                if ($x['lead']) $st['threads'][$k]['lead'] = $x['lead'];
+                if ($x['err'] !== '') $st['threads'][$k]['lead_err'] = $x['err'];
+                if ($x['intent'] === 'unsubscribe') $st['threads'][$k]['status'] = 'stop';
+                elseif ($x['intent'] === 'not_interested') $st['threads'][$k]['status'] = 'refused';
+            }
+            return null;
+        });
+    }
+    $res = ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login);
+    $res['added'] = count($new); $res['leads'] = $leads;
+    ag_out($res);
+}
+
+ag_out(array('ok' => false, 'error' => 'bad_request'), 400);
