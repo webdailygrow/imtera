@@ -11,14 +11,18 @@ $cfg = app_config();
 header('Content-Type: application/json; charset=utf-8');
 function ac_out($a, $code = 200) { http_response_code($code); echo json_encode($a, JSON_UNESCAPED_UNICODE); exit; }
 
+// Токен: из заголовка X-Admin-Token (служебные вызовы) или из ?token= (панельный cron по HTTP/curl).
 $secret = isset($cfg['ADMIN_TOKEN']) ? (string) $cfg['ADMIN_TOKEN'] : '';
-$token = isset($_SERVER['HTTP_X_ADMIN_TOKEN']) ? (string) $_SERVER['HTTP_X_ADMIN_TOKEN'] : '';
+$token = isset($_SERVER['HTTP_X_ADMIN_TOKEN']) ? (string) $_SERVER['HTTP_X_ADMIN_TOKEN']
+       : (isset($_GET['token']) ? (string) $_GET['token'] : '');
 if ($secret === '' || !hash_equals($secret, $token)) ac_out(array('ok' => false, 'error' => 'forbidden'), 403);
 
 $body = json_decode(file_get_contents('php://input'), true);
 if (!is_array($body)) $body = array();
-$action = isset($body['action']) ? (string) $body['action'] : 'stats';
-$domain = isset($body['domain']) ? preg_replace('/^www\./i', '', mb_strtolower(trim((string) $body['domain']))) : '';
+// Действие: из тела (POST) или из ?action= (GET-вызов кроном: ?action=run&token=...).
+$action = isset($body['action']) ? (string) $body['action'] : (isset($_GET['action']) ? (string) $_GET['action'] : 'stats');
+$domain = isset($body['domain']) ? preg_replace('/^www\./i', '', mb_strtolower(trim((string) $body['domain'])))
+        : (isset($_GET['domain']) ? preg_replace('/^www\./i', '', mb_strtolower(trim((string) $_GET['domain']))) : '');
 
 try {
     chain_schema();
