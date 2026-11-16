@@ -42,6 +42,32 @@ if ($a === 'ping') {
 // ── вход: та же кука, что выдаёт crm.php ──
 $users = is_file($USERS_FILE) ? include $USERS_FILE : array();
 $secret = (is_array($users) && isset($users['secret'])) ? (string)$users['secret'] : '';
+// Подпись ссылки отслеживания открытия письма.
+function ag_open_key($secret, $id, $mid) { return substr(hash_hmac('sha256', 'open|' . $id . '|' . $mid, $secret), 0, 20); }
+// Открытие письма: почтовая программа клиента загружает картинку 1x1. Входа не требует, по подписи находит письмо
+// и отмечает открытие. Первые 40 секунд после отправки не считаем: в это время письмо проверяют почтовые фильтры.
+if ($a === 'o') {
+    $oid = isset($_GET['i']) ? (int)$_GET['i'] : 0; $omid = isset($_GET['m']) ? (string)$_GET['m'] : '';
+    $ok = $secret !== '' && $oid !== 0 && preg_match('/^m[0-9a-f]{12}$/', $omid)
+        && hash_equals(ag_open_key($secret, $oid, $omid), isset($_GET['k']) ? (string)$_GET['k'] : '');
+    if ($ok && is_file($STATE_FILE)) {
+        ag_state($STATE_FILE, function (&$st) use ($oid, $omid) {
+            $k = (string)$oid;
+            if (!isset($st['threads'][$k])) return null;
+            foreach ($st['threads'][$k]['msgs'] as &$m) {
+                if ($m['mid'] !== $omid || $m['state'] !== 'sent' || time() - (int)$m['ts'] < 40) continue;
+                if (empty($m['opened_at'])) $m['opened_at'] = time();
+                $m['opens'] = (isset($m['opens']) ? (int)$m['opens'] : 0) + 1; $m['open_last'] = time();
+            }
+            unset($m);
+            return null;
+        });
+    }
+    header('Content-Type: image/gif'); header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    echo base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+    exit;
+}
+
 function ag_login($secret) {
     if ($secret === '' || empty($_COOKIE['crm_auth'])) return null;
     $p = explode('.', $_COOKIE['crm_auth']);
@@ -162,11 +188,12 @@ function ag_public($st, $mailOk, $mail, $limit, $login) {
         'b24_host' => $b24Host, 'b24_ok' => ($b24Hook !== ''), 'ai_ok' => ($aiKey !== ''),
         'mail_ok' => $mailOk, 'from' => $mail['from'], 'from_name' => $mail['from_name'],
         'day_sent' => isset($st['sent_log'][$today]) ? (int)$st['sent_log'][$today] : 0,
-        'day_limit' => $limit, 'imap' => function_exists('imap_open'), 'login' => $login, 'boxes' => $boxes);
+        'day_limit' => $limit, 'imap' => function_exists('imap_open'), 'login' => $login, 'boxes' => $boxes,
+        'learn' => isset($st['learn']) && is_array($st['learn']) ? array_values($st['learn']) : array());
 }
 
 /** Отправка одного письма по SMTP с авторизацией. Возвращает true или текст ошибки сервера (без пароля). */
-function ag_smtp($cfg, $to, $subject, $body, $msgId) {
+function ag_smtp($cfg, $to, $subject, $body, $msgId, $pixel = '') {
     if (!extension_loaded('openssl')) return 'на сервере нет openssl';
     $secure = $cfg['secure'];
     $ctx = stream_context_create(array('ssl' => array('verify_peer' => true, 'verify_peer_name' => true)));
@@ -209,11 +236,25 @@ function ag_smtp($cfg, $to, $subject, $body, $msgId) {
         'Reply-To: <' . $cfg['from'] . '>',
         'List-Unsubscribe: <mailto:' . $cfg['from'] . '?subject=stop>',
         'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: base64',
     );
     $body = str_replace(array("\r\n", "\r"), "\n", $body);
-    $raw = implode("\r\n", $h) . "\r\n\r\n" . rtrim(chunk_split(base64_encode(str_replace("\n", "\r\n", $body)), 76, "\r\n"));
+    $b64 = function ($t) { return rtrim(chunk_split(base64_encode($t), 76, "\r\n")); };
+    if ($pixel === '') {
+        $h[] = 'Content-Type: text/plain; charset=UTF-8'; $h[] = 'Content-Transfer-Encoding: base64';
+        $raw = implode("\r\n", $h) . "\r\n\r\n" . $b64(str_replace("\n", "\r\n", $body));
+    } else {
+        // тот же текст в HTML: ссылки кликабельны, в конце невидимая картинка для отметки об открытии
+        $html = htmlspecialchars($body, ENT_QUOTES, 'UTF-8');
+        $html = preg_replace('~(https?://[^\s<]+[^\s<.,;:!?)])~u', '<a href="$1">$1</a>', $html);
+        $html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222">' . nl2br($html) . '</div>'
+            . '<img src="' . htmlspecialchars($pixel, ENT_QUOTES, 'UTF-8') . '" width="1" height="1" alt="" style="display:none">';
+        $bnd = 'b' . bin2hex(random_bytes(12));
+        $h[] = 'Content-Type: multipart/alternative; boundary="' . $bnd . '"';
+        $raw = implode("\r\n", $h) . "\r\n\r\n"
+            . '--' . $bnd . "\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . $b64(str_replace("\n", "\r\n", $body)) . "\r\n"
+            . '--' . $bnd . "\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . $b64($html) . "\r\n"
+            . '--' . $bnd . '--';
+    }
     fwrite($fp, $raw . "\r\n");
     $r = $step('.', array('250')); if ($r !== true) { fclose($fp); return $r; }
     $step('QUIT', array('221')); fclose($fp);
@@ -310,6 +351,33 @@ function ag_summary($text, $aiKey) {
     $j = json_decode((string)$r, true);
     $t = isset($j['choices'][0]['message']['content']) ? trim((string)$j['choices'][0]['message']['content']) : '';
     return mb_substr($t, 0, 400, 'UTF-8');
+}
+
+/** Запрос к DeepSeek: возвращает текст ответа или пустую строку. */
+function ag_ai($prompt, $aiKey, $maxTokens, $json = false) {
+    if ($aiKey === '' || !function_exists('curl_init')) return '';
+    $req = array('model' => 'deepseek-chat', 'max_tokens' => $maxTokens, 'temperature' => 0.3,
+        'messages' => array(array('role' => 'user', 'content' => $prompt)));
+    if ($json) $req['response_format'] = array('type' => 'json_object');
+    $ch = curl_init('https://api.deepseek.com/chat/completions');
+    curl_setopt_array($ch, array(CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($req, JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'Authorization: Bearer ' . $aiKey),
+        CURLOPT_TIMEOUT => 40, CURLOPT_CONNECTTIMEOUT => 8));
+    $r = curl_exec($ch); unset($ch);
+    $j = json_decode((string)$r, true);
+    return isset($j['choices'][0]['message']['content']) ? trim((string)$j['choices'][0]['message']['content']) : '';
+}
+
+/** Урок из одного обмена письмами: короткий вывод, как писать дальше. Копится в state['learn'] и подмешивается в «Улучшить с ИИ». */
+function ag_lesson($out, $replyText, $intent, $aiKey) {
+    $names = array('interested' => 'клиент заинтересовался', 'not_interested' => 'клиент отказался', 'unsubscribe' => 'клиент попросил больше не писать');
+    if (!isset($names[$intent]) || $replyText === '') return '';
+    $prompt = "Мы отправили клиенту письмо, он ответил. Итог: " . $names[$intent] . ".\n\n"
+        . "Тема письма: " . (string)$out['subject'] . "\nТекст письма:\n" . ag_compact((string)$out['body'], false, 1200) . "\n\nОтвет клиента:\n" . $replyText . "\n\n"
+        . "Сформулируй один практический вывод для следующих писем: что в письме сработало или помешало и что изменить. "
+        . "Одно предложение до 200 знаков, по-русски, без длинных тире, без общих слов.";
+    return mb_substr(ag_ai($prompt, $aiKey, 120), 0, 300, 'UTF-8');
 }
 
 /** Название раздела агента для заголовка лида. Адресат, добавленный вручную, идёт как «Возврат». */
@@ -433,7 +501,8 @@ if ($a === 'new' || $a === 'save' || $a === 'del' || $a === 'status') {
         if ($a === 'new') {
             $th['msgs'][] = array('mid' => ag_mid(), 'dir' => 'out', 'state' => 'draft', 'src' => 'manual', 'edited' => true,
                 'manual' => false, 'subject' => ag_str(isset($in['subject']) ? $in['subject'] : '', 300),
-                'body' => ag_str(isset($in['body']) ? $in['body'] : '', 20000), 'ts' => time(), 'by' => $login);
+                'body' => ag_str(isset($in['body']) ? $in['body'] : '', 20000), 'ts' => time(), 'by' => $login,
+                'tpl' => preg_replace('/[^a-z0-9_]/', '', ag_str(isset($in['tpl']) ? $in['tpl'] : '', 20)));
             return null;
         }
         if ($a === 'status') {
@@ -464,7 +533,7 @@ if ($a === 'send') {
     if ($rc['block'] === 'dead') ag_out(array('ok' => false, 'error' => 'Адрес клиента не существует (по данным рассылок)'), 400);
     $to = trim((string)$rc['email']);
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) ag_out(array('ok' => false, 'error' => 'У клиента некорректный адрес почты'), 400);
-    list($st, $err) = ag_state($STATE_FILE, function (&$st) use ($id, $mid, $in, $login, $mailX, $bk, $to, $DAY_LIMIT) {
+    list($st, $err) = ag_state($STATE_FILE, function (&$st) use ($id, $mid, $in, $login, $mailX, $bk, $to, $DAY_LIMIT, $secret) {
         $today = ag_daykey($bk); $mail = $mailX;
         $th = &ag_thread($st, $id);
         if ($th['status'] === 'stop') return 'Клиент помечен «не писать»';
@@ -480,7 +549,12 @@ if ($a === 'send') {
         if ($subj === '' || $body === '') return 'У письма пустая тема или текст';
         $dom = substr((string)strrchr($mail['from'], '@'), 1);
         $msgId = bin2hex(random_bytes(10)) . '@' . ($dom ? $dom : 'localhost');
-        $r = ag_smtp($mail, $to, $subj, $body, $msgId);
+        $selfCopy = !empty($mail['bcc_self']) && strtolower($to) !== strtolower($mail['from']);
+        $one = $mail; $one['bcc_self'] = false;
+        $pixel = 'https://app.imtera.ru/app/crm_agent.php?a=o&i=' . (int)$id . '&m=' . $th['msgs'][$i]['mid'] . '&k=' . ag_open_key($secret, (int)$id, $th['msgs'][$i]['mid']);
+        $r = ag_smtp($one, $to, $subj, $body, $msgId, $pixel);
+        // копия в свой ящик: без счётчика, чтобы просмотр копии не засчитался как открытие клиентом
+        if ($r === true && $selfCopy) ag_smtp($one, $mail['from'], $subj, "Копия письма для " . $to . "\n\n" . $body, 'c' . $msgId);
         if ($r !== true) { $th['msgs'][$i]['state'] = 'failed'; $th['msgs'][$i]['err'] = $r; return 'Не отправлено: ' . $r; }
         $th['msgs'][$i]['state'] = 'sent'; $th['msgs'][$i]['ts'] = time(); $th['msgs'][$i]['by'] = $login;
         $th['msgs'][$i]['to'] = $to; $th['msgs'][$i]['xid'] = $msgId; unset($th['msgs'][$i]['err']);
@@ -493,6 +567,56 @@ if ($a === 'send') {
     ag_out($res, $err ? 400 : 200);
 }
 
+// «Улучшить с ИИ»: переписывает середину черновика с учётом накопленных уроков. Обращение и подпись остаются как есть
+// и в ИИ не уходят (там имя клиента и наши контакты).
+if ($a === 'improve') {
+    if (!$known($id)) ag_out(array('ok' => false, 'error' => 'Клиент не найден в списке агента'), 404);
+    if ($aiKey === '') ag_out(array('ok' => false, 'error' => 'Ключ ИИ не настроен'), 400);
+    $rc = ag_contact($data, $stNow, $id); $bk = ag_box($rc);
+    list($st0) = ag_state($STATE_FILE, function (&$st) { return null; });
+    $th0 = isset($st0['threads'][(string)$id]) ? $st0['threads'][(string)$id] : array('msgs' => array());
+    $i0 = ag_find($th0, $mid);
+    if ($i0 < 0 || $th0['msgs'][$i0]['state'] === 'sent') ag_out(array('ok' => false, 'error' => 'Черновик не найден'), 404);
+    $subj = ag_str(isset($in['subject']) ? $in['subject'] : $th0['msgs'][$i0]['subject'], 300);
+    $body = str_replace(array("\r\n", "\r"), "\n", ag_str(isset($in['body']) ? $in['body'] : $th0['msgs'][$i0]['body'], 20000));
+    // обращение: первая строка; подпись: всё начиная со строки «Ирина Старун»
+    $head = ''; $tail = ''; $mid2 = $body;
+    if (preg_match('/^([^\n]{0,80}здравствуйте\.?)\n+/ui', $mid2, $mm)) { $head = $mm[1]; $mid2 = substr($mid2, strlen($mm[0])); }
+    $pos = mb_strpos($mid2, "\nИрина Старун", 0, 'UTF-8');
+    if ($pos !== false) { $tail = ltrim(mb_substr($mid2, $pos, null, 'UTF-8'), "\n"); $mid2 = rtrim(mb_substr($mid2, 0, $pos, 'UTF-8')); }
+    if (trim($mid2) === '') ag_out(array('ok' => false, 'error' => 'В черновике нет текста для улучшения'), 400);
+    $notes = array();
+    foreach (array_reverse(isset($st0['learn']) && is_array($st0['learn']) ? $st0['learn'] : array()) as $nt) {
+        if ((isset($nt['proj']) ? $nt['proj'] : 'dg') === $bk) $notes[] = '- ' . $nt['note'];
+        if (count($notes) >= 15) break;
+    }
+    $prompt = "Ты редактор писем менеджера " . ($bk === 'im' ? 'агентства интернет-маркетинга (сайты, SEO, реклама, карточки на картах)' : 'сервиса для бизнеса (отзывы на картах, виджеты для сайта, аналитика рекламы)') . ".\n"
+        . "Перепиши письмо так, чтобы на него чаще отвечали. Правила:\n"
+        . "- пиши просто и по-человечески, как живой менеджер, коротко: до 110 слов;\n"
+        . "- не добавляй фактов, цифр, цен, скидок, кейсов и обещаний, которых нет в исходном письме;\n"
+        . "- название компании и адрес сайта упоминай не больше одного раза, ссылки не добавляй и не убирай;\n"
+        . "- без длинных тире, без восклицательных знаков, без слов «уникальный», «лучший», «спешите»;\n"
+        . "- один понятный вопрос или просьба в конце;\n"
+        . "- обращения в начале и подписи в конце не пиши, они добавятся отдельно.\n"
+        . ($notes ? "\nВыводы из прошлых писем, учти их:\n" . implode("\n", $notes) . "\n" : '')
+        . "\nТема: " . $subj . "\nТекст:\n" . $mid2 . "\n\nВерни JSON: {\"subject\":\"...\",\"body\":\"...\"}";
+    $out = json_decode(ag_ai($prompt, $aiKey, 700, true), true);
+    if (!is_array($out) || empty($out['body'])) ag_out(array('ok' => false, 'error' => 'ИИ не ответил, попробуйте ещё раз'), 502);
+    $nb = ($head !== '' ? $head . "\n\n" : '') . trim(str_replace(array('—', '–'), '-', (string)$out['body'])) . ($tail !== '' ? "\n\n" . $tail : '');
+    $ns = !empty($out['subject']) ? ag_str(str_replace(array('—', '–'), '-', (string)$out['subject']), 300) : $subj;
+    list($st, $err) = ag_state($STATE_FILE, function (&$st) use ($id, $mid, $ns, $nb, $subj, $body, $notes) {
+        $th = &ag_thread($st, $id);
+        $i = ag_find($th, $mid);
+        if ($i < 0 || $th['msgs'][$i]['state'] === 'sent') return 'Черновик не найден';
+        if (!isset($th['msgs'][$i]['orig'])) $th['msgs'][$i]['orig'] = array('subject' => $subj, 'body' => $body);   // исходный вариант, чтобы можно было вернуть
+        $th['msgs'][$i]['subject'] = $ns; $th['msgs'][$i]['body'] = $nb; $th['msgs'][$i]['ai'] = count($notes); $th['msgs'][$i]['ts'] = time();
+        return null;
+    });
+    $res = ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login);
+    if ($err) { $res['ok'] = false; $res['error'] = $err; }
+    ag_out($res);
+}
+
 // Забрать ответы клиентов из ящика (по кнопке). Письма сопоставляются с адресатом по адресу отправителя.
 if ($a === 'sync') {
     if (!function_exists('imap_open')) ag_out(array('ok' => false, 'error' => 'На сервере нет модуля IMAP: ответы пока смотрите в самом ящике'), 400);
@@ -500,7 +624,7 @@ if ($a === 'sync') {
     $byMail = array();
     foreach ($data['clients'] as $cid => $c) { $e = strtolower(trim((string)$c['email'])); if ($e !== '') $byMail[$e] = (int)$cid; }
     foreach ($stNow['contacts'] as $cid => $c) { $e = strtolower(trim((string)$c['email'])); if ($e !== '') $byMail[$e] = (int)$cid; }
-    $found = array(); $seen = 0; $skipped = array(); $opened = 0;
+    $found = array(); $seen = 0; $skipped = array(); $opened = 0; $bounced = array();
     $owns = array(strtolower($mail['from']) => 1, strtolower($mailIm['from']) => 1);
     foreach ($BOX as $bk => $bx) {
     if (!$bx['ok']) continue;
@@ -515,6 +639,14 @@ if ($a === 'sync') {
         $from = strtolower($hd->from[0]->mailbox . '@' . $hd->from[0]->host);
         $seen++;
         if (isset($owns[$from])) continue;
+        // служебное письмо почтового сервера о недоставке: ищем в нём адрес нашего получателя
+        if (preg_match('/^(mailer-daemon|postmaster)@/', $from)) {
+            $bt = strtolower(ag_imap_text($mb, $num));
+            if (preg_match_all('/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/', $bt, $bm)) foreach (array_unique($bm[0]) as $be) {
+                if (isset($byMail[$be])) $bounced[$byMail[$be]] = (int)$hd->udate;
+            }
+            continue;
+        }
         if (!isset($byMail[$from])) { $skipped[$from] = 1; continue; }   // письмо не от адресата агента
         $subj = '';
         if (!empty($hd->subject)) foreach (imap_mime_header_decode($hd->subject) as $x) {
@@ -527,8 +659,13 @@ if ($a === 'sync') {
     imap_close($mb);
     }
     if (!$opened) ag_out(array('ok' => false, 'error' => 'Не удалось открыть ящик'), 400);
-    list($st, $new) = ag_state($STATE_FILE, function (&$st) use ($found) {
+    list($st, $new) = ag_state($STATE_FILE, function (&$st) use ($found, $bounced) {
         $n = array();
+        foreach ($bounced as $bid => $bts) {   // письмо не доставлено: помечаем и больше не пишем
+            $th = &ag_thread($st, $bid);
+            if (empty($th['bounce'])) { $th['bounce'] = $bts; $th['status'] = 'stop'; }
+            unset($th);
+        }
         foreach ($found as $f) {
             $th = &ag_thread($st, $f['id']);
             $dup = false;
@@ -555,6 +692,14 @@ if ($a === 'sync') {
             $lr = ag_lead($b24Hook, $b24Assigned, $f['id'], ag_contact($data, $st, $f['id']), $th, $aiKey);
             if (is_int($lr)) { $act['lead'] = $lr; $leads++; } else { $act['err'] = $lr; }
         }
+        // урок для следующих писем: что сработало или нет в этом обмене (в ИИ уходят только тексты писем, без адреса и имени)
+        $lastOut = null;
+        foreach ((isset($th['msgs']) ? $th['msgs'] : array()) as $m) if ($m['dir'] === 'out' && $m['state'] === 'sent') $lastOut = $m;
+        if ($lastOut && $intent !== 'other') {
+            $note = ag_lesson($lastOut, ag_compact($f['body'], true, 800), $intent, $aiKey);
+            if ($note !== '') $act['notes'][] = array('ts' => time(), 'proj' => ag_box(ag_contact($data, $st, $f['id'])),
+                'tpl' => isset($lastOut['tpl']) ? (string)$lastOut['tpl'] : '', 'intent' => $intent, 'note' => $note);
+        }
         $acts[$k] = $act;
     }
     if ($acts) {
@@ -564,9 +709,11 @@ if ($a === 'sync') {
                 $st['threads'][$k]['intent'] = $x['intent'];
                 if ($x['lead']) $st['threads'][$k]['lead'] = $x['lead'];
                 if ($x['err'] !== '') $st['threads'][$k]['lead_err'] = $x['err'];
+                if (!empty($x['notes'])) foreach ($x['notes'] as $nt) $st['learn'][] = $nt;
                 if ($x['intent'] === 'unsubscribe') $st['threads'][$k]['status'] = 'stop';
                 elseif ($x['intent'] === 'not_interested') $st['threads'][$k]['status'] = 'refused';
             }
+            if (isset($st['learn']) && count($st['learn']) > 60) $st['learn'] = array_slice($st['learn'], -60);
             return null;
         });
     }

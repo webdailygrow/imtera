@@ -299,6 +299,14 @@ function lead_create_from_url($url, $cfg, $meta) {
         return array('ok' => false, 'error' => 'site_not_live');
     }
 
+    // Нет почты на сайте: лид в Б24 не создаём (написать некому). Строка в leads_log остаётся
+    // с найденными телефонами: это лог и анти-дубль, в Б24 и в витрину клиентов такой аудит не попадает.
+    if (empty($contacts['emails'])) {
+        $st = db()->prepare("UPDATE leads_log SET phones = ? WHERE id = ?");
+        $st->execute(array($contacts['phones'] ? implode(',', $contacts['phones']) : null, $rowId));
+        return array('ok' => false, 'error' => 'no_email', 'phones' => count($contacts['phones']), 'emails' => 0);
+    }
+
     $res = lead_push_b24($cfg, $domain, $contacts, $meta);
 
     // Дописываем бронь результатом (один ряд на попытку, без второй вставки).
@@ -311,7 +319,8 @@ function lead_create_from_url($url, $cfg, $meta) {
     ));
 
     return array('ok' => !empty($res['ok']), 'id' => isset($res['id']) ? $res['id'] : null,
-                 'phones' => count($contacts['phones']), 'emails' => count($contacts['emails']));
+                 'phones' => count($contacts['phones']), 'emails' => count($contacts['emails']),
+                 'domain' => $domain, 'email' => reset($contacts['emails']));
 }
 
 // ── GEO-лид: по результату аудита карточки создаём лид на этапе «Аудит» ──

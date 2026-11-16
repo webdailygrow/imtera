@@ -58,10 +58,22 @@ if (function_exists('fastcgi_finish_request')) { @fastcgi_finish_request(); }
 
 if ($leadAllowed) {
     try {
-        lead_create_from_url($url, $cfg, $meta);
+        $lr = lead_create_from_url($url, $cfg, $meta);
     } catch (Exception $e) {
         // молча — это фоновая задача лид-магнита
         error_log('lead.php: ' . $e->getMessage());
+        $lr = null;
+    }
+    // Цепочка писем после аудита: новый лид с почтой ставим в очередь (первое письмо уйдёт сразу),
+    // заодно отправляем письма других цепочек, которым подошёл срок. Ошибки здесь аудиту не мешают.
+    try {
+        require_once __DIR__ . '/../lib/audit_chain.php';
+        if (is_array($lr) && !empty($lr['ok']) && !empty($lr['id']) && !empty($lr['email'])) {
+            chain_enqueue($lr['domain'], $lr['email'], $lr['id']);
+        }
+        chain_run(3);
+    } catch (Throwable $e) {
+        error_log('lead.php chain: ' . $e->getMessage());
     }
 }
 // Если лид не с imtera.ru — ничего не создаём (seo-audit-ai.ru отключён).
