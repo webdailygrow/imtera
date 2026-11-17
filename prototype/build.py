@@ -8,9 +8,9 @@
 # Запуск: cd Prototype && python build.py
 import os, json
 
-OUT = "prototype_cabinet.html"
+OUT = "cabinet.html"
 SITE = "prototype_client_pc.html"
-COMBINED = "prototype.html"
+COMBINED = "index.html"
 HEAD = "src/00-head.html"
 # порядок как в общей сборке, но только нужные модули
 MODULES = [
@@ -27,7 +27,7 @@ MODULES = [
 # boot: вынесен в отдельные модули src/99-sv-*.js (правим их, а не этот сборщик).
 #   99-sv-boot.js — вход в кабинет, скрытие навигации, Настройки, restructure(), левое подменю, виджет;
 #   99-sv-mail.js — раздел «Рассылки»: список, предпросмотр, редактор, подтверждение отправки.
-BOOT_SRC = ["99-sv-boot.js", "99-sv-mail.js", "99-sv-bill.js"]
+BOOT_SRC = ["99-sv-boot.js", "99-sv-mail.js", "99-sv-bill.js", "zz-sunvolley.js"]
 
 with open(HEAD, "rb") as f:
     head = f.read()
@@ -164,7 +164,8 @@ def build_reviews():
         print(f"собрано: {sec_file(sid)}  ({len(html)} символов, страниц: {len(pages)})")
     return default_file
 
-reviews_default_file = build_reviews()
+# Sunvolley: раздел «Отзывы» не входит в пакет «Записи» — сборку пропускаем.
+# reviews_default_file = build_reviews()
 
 # ---- объединённый прототип: сайт-виджет + кабинет в одном файле ----
 with open(SITE, encoding="utf-8") as f:
@@ -180,7 +181,7 @@ def srcdoc(s):
 wrapper = (
     '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
     '<meta name="viewport" content="width=device-width,initial-scale=1">'
-    '<title>DailyGrow — прототип</title><style>'
+    '<title>Sunvolley — запись · прототип</title><style>'
     '*{box-sizing:border-box}html,body{margin:0;height:100%}'
     "body{font:600 13px/1 Inter,system-ui,sans-serif;background:#141b2e}"
     '.svbar{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;background:#141b2e;color:#fff}'
@@ -197,7 +198,7 @@ wrapper = (
     '.svview.mobile{display:flex;justify-content:center;align-items:flex-start;overflow:auto;background:#1b2238;padding:16px}'
     '.svview.mobile iframe:not(.hidden){width:390px;height:calc(100vh - 44px - 32px);min-height:560px;max-height:880px;border:10px solid #0b0f1a;border-radius:32px;box-shadow:0 16px 50px rgba(0,0,0,.5);background:#fff}'
     '</style></head><body>'
-    '<div class="svbar"><span class="t">DailyGrow · прототип</span>'
+    '<div class="svbar"><span class="t">Sunvolley · запись</span>'
     '<button id="b-site" onclick="svSwitch(\'site\')">Сайт</button>'
     '<button id="b-lk" class="on" onclick="svSwitch(\'lk\')">Личный кабинет</button>'
     '<button id="b-mob" class="mbtn sp" onclick="svMobile()" title="Переключить вид (десктоп/мобильный)">'
