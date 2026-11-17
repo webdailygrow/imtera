@@ -137,4 +137,41 @@ DG.page('mapdata/products', function(root){
   if(catSel) catSel.addEventListener('change', render);
   if(popChk) popChk.addEventListener('change', render);
   render();
+
+  /* ---- Обзор по сети: таблица филиалов с количеством товаров/услуг на площадках ---- */
+  var branches = (window.DGDATA && window.DGDATA.branches) || [];
+  var ovWrap = root.querySelector('#prod-overview');
+  var detail = root.querySelector('#prod-detail');
+  var ovRows = root.querySelector('#prod-ov-rows');
+  var ovSearch = root.querySelector('#prod-ov-search');
+  var backBtn = root.querySelector('#prod-back');
+  var curEl = root.querySelector('#prod-cur');
+  function seedN(s){ var h=5; for(var i=0;i<s.length;i++) h=(h*33+s.charCodeAt(i))%100000; return h; }
+  function inits(name){ return name.replace(/[^A-Za-zА-Яа-я0-9 ]/g,'').trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase(); }
+  // единый каталог отдаётся на площадки, у филиалов небольшой разброс позиций
+  function catCounts(b){ var base=PRODUCTS.length, h=seedN(b.name); return { ya:base-(h%4), gis:Math.max(0,base-5-((h>>3)%4)) }; }
+  function renderOverview(q){
+    if(!ovRows) return;
+    q = (q||'').toLowerCase().trim();
+    var list = branches.filter(function(b){ return !q || (b.name+' '+(b.addr||'')).toLowerCase().indexOf(q)>=0; });
+    ovRows.innerHTML = list.length ? list.map(function(b){
+      var i=branches.indexOf(b), c=catCounts(b);
+      return '<tr data-i="'+i+'">'
+        + '<td><div class="fbt-br"><span class="fbt-ava">'+DG.esc(inits(b.name))+'</span>'
+        +   '<span class="fbt-nm"><b>'+DG.esc(b.name)+'</b><span>'+DG.esc(b.addr?('Екатеринбург, '+b.addr):'')+'</span></span></div></td>'
+        + '<td class="c"><span class="fbt-num">'+c.ya+'</span></td>'
+        + '<td class="c"><span class="fbt-num">'+c.gis+'</span></td>'
+        + '<td class="c"><span class="fbt-dash">—</span></td></tr>';
+    }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--ink4);padding:22px">Ничего не найдено</td></tr>';
+  }
+  function openDetail(b){
+    if(curEl && b) curEl.textContent = b.name + (b.addr?(' · Екатеринбург, '+b.addr):'');
+    if(ovWrap) ovWrap.hidden=true; if(detail) detail.hidden=false;
+    window.scrollTo({top:0});
+  }
+  function showOverview(){ if(detail) detail.hidden=true; if(ovWrap) ovWrap.hidden=false; window.scrollTo({top:0}); }
+  if(ovRows) ovRows.addEventListener('click', function(e){ var tr=e.target.closest('tr[data-i]'); if(!tr) return; openDetail(branches[+tr.getAttribute('data-i')]); });
+  if(ovSearch) ovSearch.addEventListener('input', function(){ renderOverview(ovSearch.value); });
+  if(backBtn) backBtn.addEventListener('click', showOverview);
+  renderOverview('');
 });

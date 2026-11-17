@@ -419,7 +419,7 @@
       }
       /* подменю: группы Отзывы / Данные */
       var GROUPS=[
-        {t:'',items:[['mapdata/analytics','Аналитика'],['reviews/list','Отзывы'],['mapdata/card','Данные'],['mapdata/photos','Фото и видео',1],['mapdata/products','Товары и услуги',1],['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
+        {t:'',items:[['mapdata/analytics','Аналитика'],['reviews/list','Отзывы'],['','Данные'],['mapdata/card','Филиалы',1],['mapdata/photos','Фото и видео',1],['mapdata/products','Товары и услуги',1],['mapdata/bulk','Массовая загрузка',1],['reviews/notifications','Уведомления'],['reviews/form','Настройки']]}
       ];
       var chev=document.createElement('span');chev.className='chev';chev.textContent='▾';revNav.appendChild(chev);
       var sub=document.createElement('div');sub.className='subnav';var links=[];
@@ -437,13 +437,22 @@
         if(g.t){var h=document.createElement('div');h.className='subgrp';h.textContent=g.t;sub.appendChild(h);}
         g.items.forEach(function(it){
           var a=document.createElement('a');a.textContent=it[1];a.__child=!!it[2];a.__pid=it[0];
-          if(it[2]){a.style.paddingLeft='44px';a.style.fontSize='13px';}
+          if(it[2]){a.style.paddingLeft='60px';a.style.fontSize='13px';}
           if(it[0]===want)a.classList.add('on');
           a.addEventListener('click',function(e){e.preventDefault();
             if(window.go)go('reviews-ext',revNav);
             sub.classList.add('open');revNav.classList.add('exp');
-            revGo(it[0]);
-            links.forEach(function(x){x.classList.remove('on');});a.classList.add('on');
+            if(a.__kids && !a.__pid){
+              /* «Данные» — это группа без своей страницы: раскрываем и выбираем первый подпункт (Филиалы) */
+              a.__expanded=true;applyKids(a);
+              var first=a.__kids[0];
+              links.forEach(function(x){x.classList.remove('on');});first.classList.add('on');
+              revGo(first.__pid);
+            } else {
+              revGo(it[0]);
+              links.forEach(function(x){x.classList.remove('on');});a.classList.add('on');
+              if(a.__kids){a.__expanded=true;applyKids(a);}
+            }
             updateTree();
           });
           links.push(a);sub.appendChild(a);
@@ -476,7 +485,9 @@
       wNav.className='snav';wNav.__revDone=0;
       wNav.setAttribute('onclick',"go('widgets-ext',this)");
       wNav.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>Виджеты';
-      refNav.insertAdjacentElement('afterend',wNav);
+      /* вставляем после подменю Отзывов, чтобы кнопка не разрывала пару «пункт + его подменю» */
+      var revSub=refNav.nextElementSibling;
+      (revSub&&revSub.classList.contains('subnav')?revSub:refNav).insertAdjacentElement('afterend',wNav);
 
       var st=document.createElement('style');
       st.textContent='.main:has(#p-widgets-ext.on){padding:0;max-width:none}'
@@ -524,7 +535,9 @@
       dNav.className='snav';dNav.__revDone=0;
       dNav.setAttribute('onclick',"go('dialogs-ext',this)");
       dNav.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-4-1L3 20l1-5a8.4 8.4 0 0 1-1-4 8.5 8.5 0 0 1 17 0z"/></svg>AI Диалоги';
-      refNav.insertAdjacentElement('afterend',dNav);
+      /* вставляем после подменю Виджетов, чтобы кнопка не разрывала пару «пункт + его подменю» */
+      var wSub=refNav.nextElementSibling;
+      (wSub&&wSub.classList.contains('subnav')?wSub:refNav).insertAdjacentElement('afterend',dNav);
 
       var st=document.createElement('style');
       st.textContent='.main:has(#p-dialogs-ext.on){padding:0;max-width:none}'

@@ -2,6 +2,32 @@
   <div><div class="page-title">Фото и видео</div></div>
 </div>
 
+<!-- Обзор по сети: список филиалов и количество фото/видео на площадках -->
+<div id="ph-overview">
+  <div class="row" style="gap:10px;margin-bottom:14px;align-items:center">
+    <input type="text" id="ph-ov-search" placeholder="Поиск по адресу или названию" style="max-width:440px;width:100%;height:42px;border:1px solid #d1d5db;border-radius:var(--r-sm);padding:0 14px;font:inherit;font-size:13.5px;color:var(--ink);background:#fff">
+    <span class="spacer"></span>
+    <span class="page-sub" style="margin:0">Прирост фото — за последние 30 дней</span>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="fbt-wrap">
+      <table class="fbt">
+        <thead><tr>
+          <th>Филиал</th>
+          <th class="c"><span class="fbt-ph"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс</span></th>
+          <th class="c"><span class="fbt-ph"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС</span></th>
+          <th class="c"><span class="fbt-ph"><svg viewBox="0 0 24 24" fill="none" stroke="#9aa3b2" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Google</span></th>
+        </tr></thead>
+        <tbody id="ph-ov-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Детальная карточка филиала: редактор фото/видео/историй -->
+<div id="ph-detail" hidden>
+<button class="fbt-back" id="ph-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>Все филиалы</button>
+
 <!-- Единая строка: филиал · площадки · вкладки · действия -->
 <div class="ph-topbar" id="ph-topbar">
   <div class="ph-combo" id="ph-combo">
@@ -56,3 +82,4 @@
     <div id="log-list"></div>
   </div>
 </div>
+</div><!-- /ph-detail -->

@@ -208,6 +208,44 @@ DG.page('mapdata/photos', function(root){
     }).join('');
   }
 
+  /* ---- Обзор по сети: таблица филиалов с количеством фото/видео на площадках ---- */
+  var ovWrap = root.querySelector('#ph-overview');
+  var detail = root.querySelector('#ph-detail');
+  var ovRows = root.querySelector('#ph-ov-rows');
+  var ovSearch = root.querySelector('#ph-ov-search');
+  var backBtn = root.querySelector('#ph-back');
+  function seedN(s){ var h=5; for(var i=0;i<s.length;i++) h=(h*33+s.charCodeAt(i))%100000; return h; }
+  function inits(name){ return name.replace(/[^A-Za-zА-Яа-я0-9 ]/g,'').trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase(); }
+  function mediaCounts(b){ var h=seedN(b.name); return { ya:7+h%60, gis:4+((h>>3)%55) }; }
+  function renderOverview(q){
+    if(!ovRows) return;
+    q = (q||'').toLowerCase().trim();
+    var list = branches.filter(function(b){ return !q || (b.name+' '+(b.addr||'')).toLowerCase().indexOf(q)>=0; });
+    ovRows.innerHTML = list.length ? list.map(function(b){
+      var i=branches.indexOf(b), c=mediaCounts(b);
+      return '<tr data-i="'+i+'">'
+        + '<td><div class="fbt-br"><span class="fbt-ava">'+DG.esc(inits(b.name))+'</span>'
+        +   '<span class="fbt-nm"><b>'+DG.esc(b.name)+'</b><span>'+DG.esc(b.addr?('Екатеринбург, '+b.addr):'')+'</span></span></div></td>'
+        + '<td class="c"><span class="fbt-num">'+c.ya+'</span></td>'
+        + '<td class="c"><span class="fbt-num">'+c.gis+'</span></td>'
+        + '<td class="c"><span class="fbt-dash">—</span></td></tr>';
+    }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--ink4);padding:22px">Ничего не найдено</td></tr>';
+  }
+  function openDetail(b){
+    if(b) pickBranch(b);
+    if(ovWrap) ovWrap.hidden=true; if(detail) detail.hidden=false;
+    setTab('photos');
+    var yb=root.querySelector('.ph-platb[data-plat="ya"]');
+    if(yb){ root.querySelectorAll('.ph-platb').forEach(function(x){x.classList.remove('on');}); yb.classList.add('on'); }
+    renderGrid('ya');
+    window.scrollTo({top:0});
+  }
+  function showOverview(){ if(detail) detail.hidden=true; if(ovWrap) ovWrap.hidden=false; window.scrollTo({top:0}); }
+  if(ovRows) ovRows.addEventListener('click', function(e){ var tr=e.target.closest('tr[data-i]'); if(!tr) return; openDetail(branches[+tr.getAttribute('data-i')]); });
+  if(ovSearch) ovSearch.addEventListener('input', function(){ renderOverview(ovSearch.value); });
+  if(backBtn) backBtn.addEventListener('click', showOverview);
+  renderOverview('');
+
   setTab('photos');
   updSync();
 });

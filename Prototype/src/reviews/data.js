@@ -118,7 +118,7 @@ window.DGDIALOGS = {
   },
   // направления (универсально: команды/сегменты вместо отрасли клиента)
   directions: [
-    { id:'d1', name:'Входящие заявки', color:'#1d5bd4', dialogs:82, score:64, scoreDelta:4, conversion:27, deals:14, managers:3 },
+    { id:'d1', name:'Входящие заявки', color:'#2f80ed', dialogs:82, score:64, scoreDelta:4, conversion:27, deals:14, managers:3 },
     { id:'d2', name:'Партнёрский канал', color:'#7c3aed', dialogs:84, score:58, scoreDelta:-2, conversion:21, deals:12, managers:3 },
     { id:'d3', name:'Повторные продажи', color:'#0e9f6e', dialogs:33, score:66, scoreDelta:5, conversion:33, deals:9, managers:1 },
     { id:'d4', name:'Онлайн-чат', color:'#e8833a', dialogs:24, score:55, scoreDelta:1, conversion:17, deals:3, managers:1 }

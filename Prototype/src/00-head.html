@@ -6,7 +6,7 @@
    Дизайн-система DailyGrow: голубой #2f80ed, логотип-треугольники, Nunito для лого, Inter — текст. Светлая тема. */
 :root{
   --brand:#2f80ed; --brand-600:#1f6fe0; --brand-050:#eaf2fe; --brand-logo:#1a6cc0;
-  --ink:#141b2e; --ink-2:#48546b; --ink-3:#8390a4;
+  --ink:#363740; --ink-2:#48546b; --ink-3:#8390a4;
   --line:#e4e8ef; --bg:#eef1f6; --card:#fff; --card-2:#f6f8fb;
   --good:#1f9d63; --good-bg:#e7f6ee; --warn:#c47d12; --warn-bg:#fdf3e2; --bad:#e0524c; --bad-bg:#fdecec;
   --violet:#6b40e6; --violet-bg:#efeaff;
@@ -73,7 +73,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:1
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:100;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:stretch;height:52px}
 .tb-left{flex:0 0 224px;width:224px;display:flex;align-items:center;padding:0 16px;border-right:1px solid var(--line)}
 .tb-main{flex:1;display:flex;align-items:center;gap:14px;padding:0 20px;min-width:0}
-.topbar .reglogo{margin:0;gap:7px}.topbar .reglogo svg{width:22px;height:22px}.topbar .reglogo .wm{font-size:19px}
+.topbar .reglogo{margin:0;gap:7px}.topbar .reglogo svg{width:22px;height:22px}.topbar .reglogo .wm{font-size:19px}.topbar .reglogo img{height:24px;width:auto;display:block}
 .tb-div{width:1px;height:24px;background:var(--line)}
 .company{display:flex;align-items:center;gap:6px;padding:0 10px;height:34px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);background:var(--card);cursor:pointer}
 .tb-right{margin-left:auto;display:flex;align-items:center;gap:14px}
@@ -85,18 +85,18 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:1
 .snav{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:11px;color:#4b5565;cursor:pointer;font-weight:600;font-size:14px;border:0;background:transparent;font-family:inherit;width:100%;text-align:left;white-space:nowrap;transition:background .13s,color .13s}
 .snav svg{flex:0 0 auto}
 .snav:hover{background:#f4f6fa;color:#1a1a2e}
-.snav.on{background:#eff4ff;color:#1d5bd4}
+.snav.on{background:var(--brand-050);color:var(--brand)}
 .snav svg{width:18px;height:18px;opacity:.9}
 .snav.on svg{opacity:1}
 .snav .cnt{margin-left:auto;background:#eef0f5;color:#8089a3;font-size:11px;font-weight:700;padding:1px 8px;border-radius:20px}
-.snav.on .cnt{background:#fff;color:#1d5bd4}
+.snav.on .cnt{background:#fff;color:var(--brand)}
 .side-sp{flex:1}
 .side-help{background:#f8f9fc;border:1px solid var(--line);border-radius:13px;padding:13px;font-size:11.5px;color:var(--ink-2);line-height:1.55}
 .side-help b{color:var(--ink)}
 
 .main{padding:24px 28px 60px;max-width:1300px}
 .page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.h1{font-size:23px;font-weight:800;letter-spacing:-.01em}
+.h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
 .sub{font-size:13px;color:var(--ink-3);margin-top:3px;max-width:70ch}
 .btn2{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid transparent;font-family:inherit}
 .btn2 svg{width:15px;height:15px}

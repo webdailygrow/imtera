@@ -1,0 +1,150 @@
+<style>
+/* ===== Массовая загрузка — массовое обновление обложек/сторис по всей сети ===== */
+.bk-card{padding:0;overflow:hidden;border-color:var(--brand-bd)}
+.bk-hero{display:flex;align-items:center;gap:12px;padding:16px 20px;background:linear-gradient(90deg,var(--brand-weak),#fff);border-bottom:1px solid var(--line2)}
+.bk-hero-ic{font-size:22px;line-height:1}
+.bk-hero-t{font-size:15px;font-weight:700;color:var(--ink)}
+.bk-hero-s{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.bk-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:18px 20px 4px}
+.bk-field{display:flex;flex-direction:column;gap:6px;position:relative;min-width:0}
+.bk-lbl{font-size:12px;color:var(--ink3);font-weight:600}
+.bk-sel{height:42px;border:1px solid #d1d5db;border-radius:var(--r-sm);padding:0 12px;font:inherit;font-size:13.5px;color:var(--ink);background:#fff;cursor:pointer;width:100%;text-align:left;display:flex;align-items:center}
+.bk-sel:focus{outline:none;border-color:var(--brand)}
+.bk-sel[hidden]{display:none}
+/* нативные селекты: убираем системную стрелку и рисуем свою, чтобы все поля выглядели одинаково */
+select.bk-sel{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+.bk-date{color:var(--ink2)}
+/* текущий выбор площадки в кнопке + иконки в списке */
+.bk-plat-cur{display:flex;align-items:center;gap:8px;min-width:0}
+.bk-plat-cur img,.bk-ms-row .bk-plat-ic{width:18px;height:18px;border-radius:4px;object-fit:contain;flex:0 0 auto}
+/* мультиселект филиалов */
+.bk-ms-btn{justify-content:space-between;gap:8px}
+.bk-ms-btn svg{flex:0 0 auto;color:var(--ink4);transition:transform .15s}
+.bk-ms.open .bk-ms-btn svg{transform:rotate(180deg)}
+.bk-ms-pop{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--sh-pop);z-index:40;max-height:296px;overflow:auto;padding:4px}
+.bk-ms-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r-xs);cursor:pointer;font-size:13.5px}
+.bk-ms-row:hover{background:var(--panel2)}
+.bk-ms-row.all{font-weight:700;border-bottom:1px solid var(--line2);border-radius:0;margin-bottom:2px}
+.bk-ms-ck{width:18px;height:18px;border:1.5px solid #c4cad6;border-radius:5px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff}
+.bk-ms-row.on .bk-ms-ck{background:var(--brand);border-color:var(--brand)}
+.bk-ms-ck svg{width:12px;height:12px;opacity:0}
+.bk-ms-row.on .bk-ms-ck svg{opacity:1}
+.bk-ms-addr{color:var(--ink4);font-size:12px;margin-left:auto}
+/* тело: дропзона + что произойдёт */
+.bk-grid{display:grid;grid-template-columns:260px 1fr;gap:16px;padding:14px 20px 20px}
+.bk-drop{border:2px dashed #cfd6e4;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:22px 14px;cursor:pointer;color:var(--ink3);transition:border-color .15s,background .15s;min-height:168px}
+.bk-drop:hover,.bk-drop.drag{border-color:var(--brand);background:var(--brand-weak)}
+.bk-drop svg{color:var(--brand)}
+.bk-drop-t{font-size:13.5px;color:var(--ink2)}
+.bk-drop-t b{color:var(--brand)}
+.bk-drop-s{font-size:11.5px;color:var(--ink4);line-height:1.4}
+.bk-drop.has{border-style:solid;border-color:var(--ok);background:#f3fbf6}
+.bk-drop.has svg{color:var(--ok)}
+.bk-info{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--r);padding:16px 18px}
+.bk-info-h{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);margin-bottom:10px}
+.bk-info-l{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.bk-info-l li{position:relative;padding-left:16px;font-size:13px;color:var(--ink2);line-height:1.45}
+.bk-info-l li::before{content:"";position:absolute;left:3px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--brand)}
+.bk-apply{font-size:14px;padding:11px 20px}
+/* предпросмотр по филиалам */
+.bk-prev-card{margin-top:16px}
+.bk-prev-list{display:flex;flex-direction:column;gap:2px}
+.bk-prow{display:grid;grid-template-columns:1fr 92px 26px 92px;align-items:center;gap:14px;padding:11px 8px;border-bottom:1px solid var(--line2)}
+.bk-prow:last-child{border-bottom:0}
+.bk-pbranch{min-width:0}
+.bk-pbranch b{font-size:13.5px;font-weight:600;display:block;color:var(--ink)}
+.bk-pbranch span{font-size:12px;color:var(--ink4)}
+.bk-pcell{text-align:center}
+.bk-pcap{font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink4);margin-bottom:5px}
+.bk-pcap.new{color:var(--brand)}
+.bk-thumb{width:92px;height:62px;border-radius:7px;overflow:hidden;background:#e9edf4;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;margin:0 auto}
+.bk-thumb img,.bk-thumb video{width:100%;height:100%;object-fit:cover}
+.bk-thumb.story{width:40px;height:62px}
+.bk-prow .bk-parrow{color:var(--brand);display:flex;justify-content:center}
+.bk-pvid{font-size:10px;font-weight:700;color:#fff;text-align:center;line-height:1.2;padding:4px}
+@media(max-width:1180px){.bk-fields{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){
+  .bk-fields{grid-template-columns:1fr}
+  .bk-grid{grid-template-columns:1fr}
+  .bk-prow{grid-template-columns:1fr 70px 20px 70px;gap:8px}
+  .bk-thumb{width:70px;height:48px}.bk-thumb.story{width:31px;height:48px}
+}
+</style>
+
+<div class="page-head">
+  <div>
+    <div class="page-title">Массовая загрузка</div>
+    <div class="page-sub">Одна загрузка обновляет контент сразу во всех филиалах на всех площадках.</div>
+  </div>
+</div>
+
+<div class="card bk-card">
+  <div class="bk-fields">
+    <label class="bk-field">
+      <span class="bk-lbl">Что обновляем</span>
+      <select class="bk-sel" id="bk-what">
+        <option value="main">Главное фото</option>
+        <option value="stories">Сторис</option>
+      </select>
+    </label>
+
+    <div class="bk-field">
+      <span class="bk-lbl">Площадка</span>
+      <div class="bk-ms" id="bk-plat">
+        <button type="button" class="bk-sel bk-ms-btn" id="bk-plat-btn">
+          <span class="bk-plat-cur" id="bk-plat-cur"></span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="bk-ms-pop" id="bk-plat-pop" hidden></div>
+      </div>
+    </div>
+
+    <div class="bk-field">
+      <span class="bk-lbl">Куда применить</span>
+      <div class="bk-ms" id="bk-ms">
+        <button type="button" class="bk-sel bk-ms-btn" id="bk-ms-btn">
+          <span id="bk-ms-sum">Вся сеть</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="bk-ms-pop" id="bk-ms-pop" hidden></div>
+      </div>
+    </div>
+
+    <label class="bk-field">
+      <span class="bk-lbl">Когда</span>
+      <select class="bk-sel" id="bk-when">
+        <option value="now">Опубликовать сразу</option>
+        <option value="date">Выбрать дату</option>
+      </select>
+      <input type="datetime-local" class="bk-sel bk-date" id="bk-date" hidden>
+    </label>
+  </div>
+
+  <div class="bk-grid">
+    <label class="bk-drop" id="bk-drop">
+      <input type="file" id="bk-file" accept="image/*,video/mp4" hidden>
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V5"/><path d="M8 9l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <div class="bk-drop-t" id="bk-drop-t">Перетащите фото/видео<br>или <b>выберите файл</b></div>
+      <div class="bk-drop-s">JPG, PNG, MP4 · авто-кроп под каждую площадку</div>
+    </label>
+
+    <div class="bk-info">
+      <div class="bk-info-h">Что произойдёт</div>
+      <ul class="bk-info-l">
+        <li>Файл автоматически обрежется под требования Яндекс, 2ГИС и Google</li>
+        <li>Разошлётся в <b id="bk-info-n">0</b> филиалов через API площадок</li>
+        <li>AI проверит качество и уместность перед публикацией</li>
+        <li>Отчёт о статусе публикации по каждому филиалу</li>
+      </ul>
+      <button class="btn btn-pri bk-apply" id="bk-apply">✦ Применить к <span id="bk-apply-n">0</span> филиалам</button>
+    </div>
+  </div>
+</div>
+
+<div class="card bk-prev-card" id="bk-prev" hidden>
+  <div class="card-title-row">
+    <div class="card-title">Предпросмотр по филиалам</div>
+    <div class="page-sub" id="bk-prev-sub"></div>
+  </div>
+  <div class="bk-prev-list" id="bk-prev-list"></div>
+</div>
