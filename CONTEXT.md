@@ -47,6 +47,21 @@ python -m http.server 8793 --bind 127.0.0.1   # http://localhost:8793/index.html
 - **Бэкенд:** писать с нуля (в основном проекте исполнитель — Андрей). Дедуп клиента — по номеру телефона (для связки с CRM/рассылками). Контракты API для виджета и обмена — раздел 6 ТЗ (пока скелет).
 - **Интеграции:** уведомления Макс/Telegram; оплаты ЮKassa/СБП; передача клиентов/событий в общую базу платформы.
 
+## 6a. Live Фаза 0 — crm.imtera.ru (бэкенд + ЛК + виджет) — 2026-11-18
+Рабочий MVP «Записи» задеплоен на виртуальный хостинг Hostland (аккаунт host1665030, тариф «Шторм»), поддомен **crm.imtera.ru**. Стек: чистый PHP 8.4 + MySQL (PDO), без фреймворка — писалось портируемо под будущий модуль DailyGrow (`project_id`-ready, дедуп клиента по телефону E.164, API-first).
+
+- **Код:** `crm/` в репо. `crm/www/` — webroot (`_lib.php`, `api/public.php`, `api/admin.php`, `admin/index.php`, `index.php`). `crm/config.php` — реальный конфиг (в `.gitignore`), на сервере лежит в `htdocs/config.php` вне webroot. `crm/config.sample.php` — шаблон. `crm/widget/` — исходники виджета записи (booking.html/js/css) для Flexbe-острова.
+- **БД:** `host1665030_crm` (пользователь `host1665030_crm`). Таблицы: courts, slots, clients, bookings, users. Демо: 9 кортов (Панорамик), слоты на 14 дней 16–23ч, менеджер `manager`/`sunvolley2026`.
+- **ЛК менеджера:** https://crm.imtera.ru/admin/ — вкладки «Расписание» (цены/открыть-закрыть слот) и «Брони» (подтвердить/отменить).
+- **Публичный API:** `api/public.php?r=meta|slots|book` (CORS: sunvolley.ru + *.myflexbe.ru; дедуп клиента; согласие ПДн обязательно). `api/admin.php?r=login|logout|me|slots|bookings` (session-auth).
+- **Виджет на сайте:** Flexbe siteId 831127, тестовая копия страницы pageId **3639159** (`/raspisanie-trenirovok-test/`), кнопка «Аренда площадки» → модалка `modal_html` id **826307939**. Модалка подключена к live API (meta→slots→book), протестирована end-to-end: бронь долетает до ЛК. Шаг 3 — Telegram-вход (`crmsunvolleybot`) **или** fallback имя+телефон. Пока виджет только на тестовой копии; на боевую `/raspisanie-trenirovok/` не публиковался.
+- **Доступы/инфра:** SSH порт 1024, `serv81.hostland.ru`, ключ `~/.ssh/hostland_ed25519` (MACs=hmac-sha2-256). FTP `ftp81.hostland.ru`, `ftp.local.ps1` вне git. Панель `panel.hostland.ru`.
+
+**Хвосты Live-Фазы 0:**
+- Реальный Telegram-вход: `/setdomain` в BotFather для crm.imtera.ru (на myflexbe.ru выдаёт «Bot domain invalid»), заполнить `tg_bot_token` в серверном `config.php` (сейчас пусто → подпись не проверяется, принимается tg.id как есть).
+- Опубликовать виджет на боевую страницу sunvolley.ru после приёмки.
+- Cron для уведомлений (Макс/Telegram); смена пароля демо-менеджера.
+
 ## 7. Открытые задачи / на подумать
 - **Отдельный встраиваемый виджет записи** одним файлом (`widget.html`) для вставки на любой сайт клуба через `<script>`/iframe — сейчас запись живёт внутри клиентского сайта (`prototype_client_pc.html`), его можно встроить iframe’ом; чистый standalone-виджет — следующий шаг.
 - **Единый бренд** (по желанию): выровнять акцент кабинета и сайта (бирюза ↔ жёлтый) + реальный логотип/домен Sunvolley.
