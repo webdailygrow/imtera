@@ -73,28 +73,79 @@ if ($r === 'slots') {
 if ($r === 'bookings') {
     if ($method === 'GET') {
         $status = $_GET['status'] ?? '';
-        $sql = "SELECT b.id, b.court_id, c.name AS court, b.d, b.hour, b.status, b.created_at,
-                       cl.name AS client_name, cl.phone AS client_phone
+        $from   = $_GET['from'] ?? '';
+        $to     = $_GET['to'] ?? '';
+        $sql = "SELECT b.id, b.court_id, c.name AS court, b.d, b.hour, b.status, b.created_at, b.comment,
+                       cl.id AS client_id, cl.name AS client_name, cl.phone AS client_phone,
+                       (SELECT s.price FROM slots s WHERE s.court_id=b.court_id AND s.d=b.d AND s.hour=b.hour) AS price
                 FROM bookings b
                 JOIN courts c ON c.id=b.court_id
                 JOIN clients cl ON cl.id=b.client_id";
         $args = [];
-        if (in_array($status, ['new', 'confirmed', 'cancelled'], true)) { $sql .= " WHERE b.status=?"; $args[] = $status; }
-        $sql .= " ORDER BY b.created_at DESC LIMIT 300";
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+            $sql .= " WHERE b.d BETWEEN ? AND ? AND b.status IN('new','confirmed')";
+            $args[] = $from; $args[] = $to;
+            $sql .= " ORDER BY b.d, b.hour";
+        } else {
+            if (in_array($status, ['new', 'confirmed', 'cancelled'], true)) { $sql .= " WHERE b.status=?"; $args[] = $status; }
+            $sql .= " ORDER BY b.created_at DESC LIMIT 300";
+        }
         $st = $pdo->prepare($sql); $st->execute($args);
-        json_out(['items' => $st->fetchAll()]);
+        $rows = $st->fetchAll();
+        foreach ($rows as &$row) { $row['price'] = $row['price'] !== null ? (int)$row['price'] : 0; }
+        unset($row);
+        json_out(['items' => $rows]);
     }
     if ($method === 'POST') {
         $in = body_json();
-        $id = (int)($in['id'] ?? 0);
         $action = $in['action'] ?? '';
+
+        // Менеджер создаёт бронь вручную (запись с ресепшена/телефона)
+        if ($action === 'create') {
+            $date = $in['date'] ?? '';
+            $courtId = (int)($in['court_id'] ?? 0);
+            $hour = (int)($in['hour'] ?? -1);
+            $name = trim((string)($in['name'] ?? ''));
+            $phone = norm_phone((string)($in['phone'] ?? ''));
+            $status = in_array(($in['status'] ?? ''), ['new','confirmed'], true) ? $in['status'] : 'confirmed';
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !$courtId || $hour < 0) fail('bad', 'Неверные данные брони');
+            if ($name === '' || $phone === '') fail('no_identity', 'Нужны имя и телефон клиента');
+            $bk = $pdo->prepare("SELECT COUNT(*) FROM bookings WHERE court_id=? AND d=? AND hour=? AND status IN('new','confirmed')");
+            $bk->execute([$courtId, $date, $hour]);
+            if ((int)$bk->fetchColumn() > 0) fail('slot_taken', 'Этот слот уже занят', 409);
+            // клиент: дедуп по телефону
+            $st = $pdo->prepare("SELECT id FROM clients WHERE phone=?"); $st->execute([$phone]); $cid = $st->fetchColumn();
+            if (!$cid) {
+                $pdo->prepare("INSERT INTO clients (name, phone) VALUES (?,?)")->execute([$name, $phone]);
+                $cid = (int)$pdo->lastInsertId();
+            } else {
+                $cid = (int)$cid;
+                $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name) WHERE id=?")->execute([$name, $cid]);
+            }
+            // слот должен существовать и быть открыт — создадим/откроем при ручной записи
+            $pr = $pdo->prepare("SELECT price FROM slots WHERE court_id=? AND d=? AND hour=?");
+            $pr->execute([$courtId, $date, $hour]); $price = $pr->fetchColumn();
+            if ($price === false) {
+                $def = ($hour >= 18 && $hour <= 21) ? 5000 : ($hour >= 22 ? 4000 : 3300);
+                $pdo->prepare("INSERT INTO slots (court_id, d, hour, price, status) VALUES (?,?,?,?, 'free')")
+                    ->execute([$courtId, $date, $hour, $def]);
+            }
+            $confAt = $status === 'confirmed' ? date('Y-m-d H:i:s') : null;
+            $pdo->prepare("INSERT INTO bookings (court_id, d, hour, client_id, status, confirmed_at) VALUES (?,?,?,?,?,?)")
+                ->execute([$courtId, $date, $hour, $cid, $status, $confAt]);
+            json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+        }
+
+        $id = (int)($in['id'] ?? 0);
         if (!$id) fail('bad', 'Нет id');
         if ($action === 'confirm') {
             $pdo->prepare("UPDATE bookings SET status='confirmed', confirmed_at=NOW() WHERE id=?")->execute([$id]);
         } elseif ($action === 'cancel') {
             $pdo->prepare("UPDATE bookings SET status='cancelled' WHERE id=?")->execute([$id]);
+        } elseif ($action === 'delete') {
+            $pdo->prepare("DELETE FROM bookings WHERE id=?")->execute([$id]);
         } else {
-            fail('bad_action', 'confirm|cancel');
+            fail('bad_action', 'create|confirm|cancel|delete');
         }
         json_out(['ok' => true]);
     }

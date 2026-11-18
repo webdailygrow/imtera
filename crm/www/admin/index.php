@@ -14,8 +14,10 @@ a{color:var(--brand)}
 .muted{color:var(--mut)}
 input,select,button{font:inherit}
 input,select{border:1px solid var(--line);border-radius:9px;padding:9px 10px;color:var(--ink);background:#fff}
+input:disabled{background:#f3f3f5;color:var(--mut)}
 label{font-size:13px;color:var(--mut)}
-.btn{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn.dark{background:var(--ink)}
 .btn.ghost{background:#f1f1f3;color:var(--ink)}
 .btn.ok{background:#2e7d32;color:#fff}.btn.no{background:#c0392b;color:#fff}
 .btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
@@ -24,10 +26,10 @@ label{font-size:13px;color:var(--mut)}
 .h1{font-size:21px;font-weight:700;margin:0}
 .sub{color:var(--mut);font-size:13.5px;margin-top:3px}
 .page-head{margin-bottom:16px}
+.err{color:#c0392b;font-size:13px;margin-top:8px;min-height:16px}
 /* login */
 .login{max-width:360px;margin:60px auto}
 .login .card>*{width:100%;margin-top:10px}
-.err{color:#c0392b;font-size:13px;margin-top:8px;min-height:16px}
 /* shell */
 .shell{display:flex;min-height:100vh}
 .side{width:230px;flex:0 0 230px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px}
@@ -41,8 +43,50 @@ label{font-size:13px;color:var(--mut)}
 .nav .cnt{margin-left:auto;background:var(--brand);color:#fff;font-size:11px;font-weight:700;border-radius:20px;padding:1px 7px}
 .side-foot{margin-top:auto;border-top:1px solid var(--line);padding:12px 8px 2px;font-size:13px;color:var(--mut)}
 .side-foot .who{display:block;color:var(--ink2);font-weight:600;margin-bottom:8px}
-.main{flex:1;min-width:0;padding:22px 26px;max-width:1120px}
-/* schedule */
+.main{flex:1;min-width:0;padding:22px 26px;max-width:1180px}
+/* calendar top bar */
+.cal-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.cal-nav{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cal-nav button{border:0;background:none;padding:9px 11px;cursor:pointer;font:inherit;color:var(--ink);font-weight:600}
+.cal-nav .cal-label{min-width:150px;text-align:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:9px 14px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
+.seg button.on{background:var(--brand);color:#fff}
+.seg.mode button.on{background:var(--ink)}
+/* week */
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.wk-col{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:170px;display:flex;flex-direction:column;gap:6px}
+.wk-h{font-size:12px;font-weight:700;color:var(--ink2);text-align:center;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.wk-h .wd{color:var(--mut);font-weight:600}
+.wk-h.today{color:var(--brand)}.wk-h.today .wd{color:var(--brand)}
+.wk-add{margin-top:auto;border:1px dashed var(--line);background:none;border-radius:8px;padding:7px;color:var(--mut);font-size:12px;cursor:pointer}
+.wk-add:hover{color:var(--brand);border-color:var(--brand)}
+.ev{border-radius:8px;padding:7px 9px;font-size:12px;cursor:pointer;border-left:3px solid #ccc;background:#f6f7f9}
+.ev b{font-weight:700}.ev .ev-c{color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.ev-green{background:#eef7f0;border-left-color:#2e7d32}
+.ev.ev-amber{background:#fff7e6;border-left-color:#e9a23b}
+.ev.ev-grey{background:#f3f3f5;border-left-color:#c9c9cf;opacity:.65}
+/* month */
+.mo-head{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:6px;font-size:11px;color:var(--mut);text-transform:uppercase}
+.mo-head>div{text-align:center}
+.mo-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.mo-cell{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:94px;padding:8px;cursor:pointer}
+.mo-cell:hover{border-color:var(--brand)}
+.mo-cell.out{background:repeating-linear-gradient(45deg,#fafafb,#fafafb 6px,#f3f3f5 6px,#f3f3f5 12px);color:var(--mut)}
+.mo-n{font-size:13px;font-weight:600}
+.mo-cell.today .mo-n{background:var(--brand);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center}
+.mo-c{font-size:12px;color:var(--brand);margin-top:8px;font-weight:600}
+/* day resource grid */
+.day-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table.day{border-collapse:collapse;width:100%;min-width:680px}
+table.day th{font-size:13px;color:var(--ink2);font-weight:700;padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+table.day td{border-bottom:1px solid #f0f0f2;border-left:1px solid #f0f0f2;height:56px;vertical-align:top;padding:4px}
+.day-t{font-size:12px;color:var(--mut);text-align:right;padding-right:8px!important;border-left:0!important;width:64px;white-space:nowrap}
+.day-cell{cursor:pointer}
+.day-add{color:#c9c9cf;font-size:16px;display:none}
+.day-cell:hover .day-add{display:inline}
+.cal-note{color:var(--mut);font-size:12px;padding:16px;text-align:center}
+/* slots mode */
 .sched{overflow-x:auto}
 table.grid{border-collapse:separate;border-spacing:4px}
 .grid th{font-size:12px;color:var(--mut);font-weight:600;padding:4px;white-space:nowrap}
@@ -52,16 +96,10 @@ table.grid{border-collapse:separate;border-spacing:4px}
 .cell.booked{background:#fff7e6;border-color:#f0c35a}
 .cell .p{width:72px;text-align:center;padding:5px;margin-bottom:5px}
 .cell .st{font-size:12px;border:0;border-radius:7px;padding:5px 8px;cursor:pointer;width:100%}
-.cell .st.free{background:#e6f4ea;color:#2e7d32}
-.cell .st.closed{background:#ececee;color:#6b6b73}
+.cell .st.free{background:#e6f4ea;color:#2e7d32}.cell .st.closed{background:#ececee;color:#6b6b73}
 .cell .bk{font-size:11px;color:#b9871a}
 .htime{color:var(--mut);font-size:13px;padding-right:8px;text-align:right}
-/* bookings */
-.bk-item{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f0f0f2;flex-wrap:wrap}
-.bk-item .m{color:var(--mut);font-size:13px}
-.badge{font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600}
-.b-new{background:#eaf1fd;color:#2f80ed}.b-confirmed{background:#e6f4ea;color:#2e7d32}.b-cancelled{background:#f3f3f5;color:#9a9aa2}
-/* tables */
+/* tables (clients) */
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line)}
 .tbl td{padding:11px 10px;border-bottom:1px solid #f0f0f2}
@@ -71,23 +109,32 @@ table.grid{border-collapse:separate;border-spacing:4px}
 .chip.tg{background:#e5f3fd;color:#2b9fe0}
 /* services */
 .svcrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.svcrow:last-child{border-bottom:0}
-.svcrow b{color:var(--ink)}
+.svcrow:last-child{border-bottom:0}.svcrow b{color:var(--ink)}
 .svc-p{font-weight:700;font-variant-numeric:tabular-nums}
 .sub-head{display:flex;align-items:center;gap:10px;margin:0 0 6px}
-.card-t{font-weight:700}
-.card-s{color:var(--mut);font-size:13px;margin:2px 0 10px}
+.card-t{font-weight:700}.card-s{color:var(--mut);font-size:13px;margin:2px 0 10px}
 .togg{font-size:12px;padding:4px 10px;border-radius:20px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--mut)}
 .togg.on{background:#e6f4ea;color:#2e7d32;border-color:#bfe3c8}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;background:#fff;padding:8px 14px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
-.seg button.on{background:var(--ink);color:#fff}
-@media(max-width:720px){
+/* badges */
+.badge{font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600}
+.b-new{background:#fff7e6;color:#b45309}.b-confirmed{background:#e6f4ea;color:#2e7d32}.b-cancelled{background:#f3f3f5;color:#9a9aa2}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(20,20,24,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:#fff;border-radius:16px;padding:22px 24px;width:560px;max-width:100%;max-height:92vh;overflow:auto;position:relative}
+.modal-x{position:absolute;top:14px;right:16px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut)}
+.modal h3{margin:0 0 4px}.modal .ms{color:var(--mut);font-size:13px;margin-bottom:16px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgrid>div{min-width:0}
+.fgrid input,.fgrid select,#ev-status{width:100%}
+.ev-foot{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;align-items:center}
+.ev-info-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f2;font-size:14px}
+.ev-info-row:last-child{border-bottom:0}.ev-info-row span:first-child{color:var(--mut)}
+@media(max-width:760px){
   .shell{flex-direction:column}
   .side{width:auto;flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:10px}
-  .brand{padding:4px 8px}.side-sec{display:none}
-  .nav{margin:0}.side-foot{margin:0 0 0 auto;border-top:0;padding:0}
+  .brand{padding:4px 8px}.side-sec{display:none}.nav{margin:0}.side-foot{margin:0 0 0 auto;border-top:0;padding:0}
   .main{padding:16px}
+  .wk{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -98,7 +145,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
     <div class="muted" style="font-size:13px">Вход для менеджера</div>
     <input id="l_login" placeholder="Логин" autocomplete="username">
     <input id="l_pass" type="password" placeholder="Пароль" autocomplete="current-password">
-    <button class="btn" id="l_btn" style="margin-top:12px">Войти</button>
+    <button class="btn dark" id="l_btn" style="margin-top:12px">Войти</button>
     <div class="err" id="l_err"></div>
   </div>
 </div>
@@ -119,28 +166,17 @@ table.grid{border-collapse:separate;border-spacing:4px}
     <main class="main">
       <!-- РАСПИСАНИЕ -->
       <section id="v-sched">
-        <div class="page-head"><h1 class="h1">Расписание · аренда площадки</h1><div class="sub">Сетка кортов по часам: цена ₽/час, открытие и закрытие слотов, заявки на бронь.</div></div>
-        <div class="row" style="margin-bottom:14px">
-          <div class="seg"><button class="on" data-sview="grid">Сетка</button><button data-sview="req">Заявки <span id="req-cnt"></span></button></div>
+        <div class="page-head"><h1 class="h1">Расписание</h1><div class="sub">Аренда площадки по дням и кортам. Онлайн-заявки с сайта попадают сюда автоматически.</div></div>
+        <div class="cal-top">
+          <div class="cal-nav"><button id="cal-prev">‹</button><button class="cal-label" id="cal-label"></button><button id="cal-next">›</button></div>
+          <button class="btn ghost sm" id="cal-today">Сегодня</button>
+          <div class="seg" id="cal-views"><button data-view="day">День</button><button data-view="week" class="on">Неделя</button><button data-view="month">Месяц</button></div>
+          <div class="seg mode" id="cal-mode"><button data-mode="cal" class="on" title="Календарь">▦</button><button data-mode="slots" title="Слоты и цены">≣</button></div>
+          <select id="cal-court"><option value="">Все корты</option></select>
           <span style="flex:1"></span>
-          <label>Дата</label><input type="date" id="s_date">
+          <button class="btn" id="cal-add">＋ Добавить запись</button>
         </div>
-        <div id="sv-grid" class="card">
-          <div class="card-s">Клик по статусу — открыть/закрыть слот. Поле — цена ₽/час. Занятые брони подсвечены.</div>
-          <div class="sched"><table class="grid" id="s_grid"></table></div>
-        </div>
-        <div id="sv-req" class="card hidden">
-          <div class="row" style="margin-bottom:12px">
-            <label>Статус</label>
-            <select id="b_filter">
-              <option value="new">Новые</option>
-              <option value="confirmed">Подтверждённые</option>
-              <option value="cancelled">Отменённые</option>
-              <option value="">Все</option>
-            </select>
-          </div>
-          <div id="b_list"></div>
-        </div>
+        <div id="cal-body"></div>
       </section>
 
       <!-- КЛИЕНТЫ -->
@@ -169,6 +205,29 @@ table.grid{border-collapse:separate;border-spacing:4px}
   </div>
 </div>
 
+<!-- модалка события / добавления записи -->
+<div id="ev-modal" class="modal-bg hidden">
+  <div class="modal">
+    <button class="modal-x" id="ev-x">×</button>
+    <h3 id="ev-ttl">Новая запись</h3>
+    <div class="ms">Аренда корта. Выберите корт, дату и время, укажите клиента.</div>
+    <div id="ev-form">
+      <div class="fgrid">
+        <div><label>Услуга</label><input value="Аренда корта" disabled></div>
+        <div><label>Площадка (корт)</label><select id="ev-court"></select></div>
+        <div><label>Дата</label><input type="date" id="ev-date"></div>
+        <div><label>Время</label><select id="ev-hour"></select></div>
+        <div><label>Имя клиента</label><input id="ev-name" autocomplete="off"></div>
+        <div><label>Телефон</label><input id="ev-phone" placeholder="+7…" autocomplete="off"></div>
+      </div>
+      <div style="margin-top:12px"><label>Статус</label><select id="ev-status"><option value="confirmed">Подтверждена</option><option value="new">Новая (заявка)</option></select></div>
+      <div class="err" id="ev-err"></div>
+    </div>
+    <div id="ev-info" class="hidden"></div>
+    <div class="ev-foot" id="ev-actions"></div>
+  </div>
+</div>
+
 <script>
 const API = '../api/admin.php?r=';
 async function api(r, opts={}){
@@ -180,7 +239,14 @@ async function api(r, opts={}){
 const $ = s => document.querySelector(s);
 const el = (t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
 const MO=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
-function fmtD(ds){const p=ds.split('-');return (+p[2])+' '+MO[(+p[1])-1];}
+const MONF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const WDF=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function startOfWeek(d){const x=new Date(d);const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);x.setHours(0,0,0,0);return x;}
+function fmtDM(d){return d.getDate()+' '+MO[d.getMonth()];}
+function fmtDMs(ds){const p=ds.split('-');return (+p[2])+' '+MO[(+p[1])-1];}
+const HRS=[16,17,18,19,20,21,22,23];
 
 // ---- auth ----
 async function boot(){
@@ -189,10 +255,8 @@ async function boot(){
 }
 $('#l_btn').onclick = async ()=>{
   $('#l_err').textContent='';
-  try{
-    const d = await api('login',{method:'POST',body:JSON.stringify({login:$('#l_login').value,password:$('#l_pass').value})});
-    showApp(d.user);
-  }catch(e){ $('#l_err').textContent = e.message||'Ошибка входа'; }
+  try{ const d = await api('login',{method:'POST',body:JSON.stringify({login:$('#l_login').value,password:$('#l_pass').value})}); showApp(d.user); }
+  catch(e){ $('#l_err').textContent = e.message||'Ошибка входа'; }
 };
 $('#l_pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#l_btn').click();});
 $('#logout').onclick = async ()=>{ await api('logout',{method:'POST'}); location.reload(); };
@@ -200,8 +264,7 @@ $('#logout').onclick = async ()=>{ await api('logout',{method:'POST'}); location
 function showApp(user){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = user.name+' · '+user.role;
-  const t = new Date(); $('#s_date').value = t.toISOString().slice(0,10);
-  loadSched(); loadBookings();
+  renderCal(); refreshBadge();
 }
 
 // ---- left nav ----
@@ -209,85 +272,168 @@ document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{
   document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on')); n.classList.add('on');
   const v=n.dataset.nav;
   $('#v-sched').hidden=v!=='sched'; $('#v-cli').hidden=v!=='cli'; $('#v-serv').hidden=v!=='serv';
+  if(v==='sched')renderCal();
   if(v==='cli')loadClients();
   if(v==='serv')loadCourts();
 });
-// schedule sub-view (grid / requests)
-document.querySelectorAll('[data-sview]').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('[data-sview]').forEach(x=>x.classList.remove('on')); b.classList.add('on');
-  const v=b.dataset.sview;
-  $('#sv-grid').classList.toggle('hidden', v!=='grid');
-  $('#sv-req').classList.toggle('hidden', v!=='req');
-  if(v==='req')loadBookings();
-});
 
-// ---- schedule ----
-$('#s_date').onchange = loadSched;
-async function loadSched(){
-  const date = $('#s_date').value;
+// =================== РАСПИСАНИЕ (календарь) ===================
+let cur=new Date(), calView='week', calMode='cal', courtFilter='';
+let COURTS_CACHE=[]; const EV={};
+
+async function ensureCourts(){ if(!COURTS_CACHE.length){ try{const d=await api('courts');COURTS_CACHE=d.items||[];}catch(e){} }
+  const sel=$('#cal-court'); if(sel.children.length<=1){ COURTS_CACHE.forEach(c=>{const o=el('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o);}); } }
+async function fetchRange(from,to){ const d=await api('bookings&from='+from+'&to='+to); let items=d.items||[]; items.forEach(b=>EV[b.id]=b); if(courtFilter)items=items.filter(b=>String(b.court_id)===String(courtFilter)); return items; }
+function evColor(s){return s==='confirmed'?'ev-green':(s==='new'?'ev-amber':'ev-grey');}
+function evCard(b){ return '<div class="ev '+evColor(b.status)+'" data-ev="'+b.id+'"><b>'+String(b.hour).padStart(2,'0')+':00</b> '+b.court+'<div class="ev-c">'+(b.client_name||'—')+'</div></div>'; }
+
+async function renderCal(){
+  await ensureCourts();
+  if(calMode==='slots'){ renderSlots(); return; }
+  if(calView==='week') return renderWeek();
+  if(calView==='month') return renderMonth();
+  return renderDay();
+}
+async function renderWeek(){
+  const mon=startOfWeek(cur); const days=[...Array(7)].map((_,i)=>addDays(mon,i));
+  $('#cal-label').textContent=fmtDM(days[0])+' – '+fmtDM(days[6]);
+  const items=await fetchRange(iso(days[0]),iso(days[6]));
+  const byDay={}; items.forEach(b=>{(byDay[b.d]=byDay[b.d]||[]).push(b);});
+  const today=iso(new Date());
+  let h='<div class="wk">';
+  days.forEach((d,i)=>{ const ds=iso(d); const list=(byDay[ds]||[]).sort((a,b)=>a.hour-b.hour);
+    h+='<div class="wk-col"><div class="wk-h'+(ds===today?' today':'')+'"><span class="wd">'+WDF[i]+'</span> '+d.getDate()+' '+MO[d.getMonth()]+'</div>';
+    list.forEach(b=>h+=evCard(b));
+    h+='<button class="wk-add" data-add="'+ds+'">＋ событие</button></div>'; });
+  h+='</div>'; $('#cal-body').innerHTML=h; bindCal();
+}
+async function renderMonth(){
+  const y=cur.getFullYear(),m=cur.getMonth();
+  const start=startOfWeek(new Date(y,m,1)); const end=addDays(start,41);
+  $('#cal-label').textContent=MONF[m]+' '+y;
+  const items=await fetchRange(iso(start),iso(end));
+  const cnt={}; items.forEach(b=>{cnt[b.d]=(cnt[b.d]||0)+1;});
+  const today=iso(new Date());
+  let h='<div class="mo-head">'+WDF.map(w=>'<div>'+w+'</div>').join('')+'</div><div class="mo-grid">';
+  for(let i=0;i<42;i++){ const d=addDays(start,i); const ds=iso(d); const out=d.getMonth()!==m;
+    h+='<div class="mo-cell'+(out?' out':'')+(ds===today?' today':'')+'" data-day="'+ds+'"><span class="mo-n">'+d.getDate()+'</span>'+(cnt[ds]?'<div class="mo-c">'+cnt[ds]+' событ.</div>':'')+'</div>'; }
+  h+='</div>'; $('#cal-body').innerHTML=h; bindCal();
+}
+async function renderDay(){
+  const ds=iso(cur); const todayS=iso(new Date());
+  $('#cal-label').textContent=(ds===todayS?'Сегодня, ':'')+fmtDM(cur);
+  const items=await fetchRange(ds,ds);
+  let courts=COURTS_CACHE.filter(c=>c.active); if(courtFilter)courts=courts.filter(c=>String(c.id)===String(courtFilter));
+  const map={}; items.forEach(b=>{map[b.court_id+'_'+b.hour]=b;});
+  if(!courts.length){ $('#cal-body').innerHTML='<div class="card cal-note">Нет активных кортов. Добавьте в разделе «Услуги».</div>'; return; }
+  let h='<div class="day-wrap"><table class="day"><thead><tr><th>Время</th>'+courts.map(c=>'<th>'+c.name+'</th>').join('')+'</tr></thead><tbody>';
+  HRS.forEach(hr=>{ h+='<tr><td class="day-t">'+hr+':00</td>';
+    courts.forEach(c=>{ const b=map[c.id+'_'+hr];
+      h+='<td class="day-cell" data-court="'+c.id+'" data-hour="'+hr+'" data-date="'+ds+'">'+(b?evCard(b):'<span class="day-add">＋</span>')+'</td>'; });
+    h+='</tr>'; });
+  h+='</tbody></table></div>'; $('#cal-body').innerHTML=h; bindCal();
+}
+function bindCal(){
+  $('#cal-body').querySelectorAll('[data-ev]').forEach(e=>e.onclick=(ev)=>{ev.stopPropagation();openEvent(EV[e.dataset.ev]);});
+  $('#cal-body').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>openAdd({date:b.dataset.add}));
+  $('#cal-body').querySelectorAll('[data-day]').forEach(c=>c.onclick=()=>{cur=new Date(c.dataset.day+'T00:00:00');setView('day');});
+  $('#cal-body').querySelectorAll('.day-cell').forEach(c=>c.onclick=(ev)=>{ if(ev.target.closest('[data-ev]'))return; openAdd({date:c.dataset.date,court_id:c.dataset.court,hour:c.dataset.hour}); });
+}
+function setView(v){ calView=v; document.querySelectorAll('#cal-views button').forEach(b=>b.classList.toggle('on',b.dataset.view===v)); renderCal(); }
+$('#cal-views').onclick=e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);};
+$('#cal-mode').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;calMode=b.dataset.mode;document.querySelectorAll('#cal-mode button').forEach(x=>x.classList.toggle('on',x.dataset.mode===calMode));renderCal();};
+$('#cal-court').onchange=e=>{courtFilter=e.target.value;renderCal();};
+$('#cal-today').onclick=()=>{cur=new Date();renderCal();};
+$('#cal-prev').onclick=()=>{nav(-1);}; $('#cal-next').onclick=()=>{nav(1);};
+function nav(dir){ if(calView==='week')cur=addDays(cur,7*dir); else if(calView==='month')cur=new Date(cur.getFullYear(),cur.getMonth()+dir,1); else cur=addDays(cur,dir); renderCal(); }
+$('#cal-add').onclick=()=>openAdd({date:iso(cur)});
+
+// ---- слоты и цены (режим ≣) ----
+function renderSlots(){
+  const ds=iso(cur);
+  $('#cal-label').textContent=fmtDM(cur);
+  $('#cal-body').innerHTML='<div class="card"><div class="card-s">Цена ₽/час и открытие/закрытие слотов на '+fmtDM(cur)+'. Занятые брони подсвечены.</div><div class="sched"><table class="grid" id="s_grid"></table></div></div>';
+  loadSlots(ds);
+}
+async function loadSlots(date){
   const d = await api('slots&date='+date);
   const booked = new Set(d.booked||[]);
   let h = '<thead><tr><th></th>'+d.courts.map(c=>'<th>'+c.name+'</th>').join('')+'</tr></thead><tbody>';
-  d.hours.forEach(hr=>{
-    h += '<tr><td class="htime">'+hr+':00</td>';
-    d.courts.forEach(c=>{
-      const key=c.id+'_'+hr; const s=d.slots[key]||{price:0,status:'free'}; const isBooked=booked.has(key);
-      h += '<td><div class="cell '+(s.status==='closed'?'closed':'')+(isBooked?' booked':'')+'" data-k="'+key+'" data-court="'+c.id+'" data-hour="'+hr+'">'
-         + '<input class="p" type="number" value="'+(s.price||0)+'" '+(isBooked?'disabled':'')+'>'
-         + (isBooked ? '<div class="bk">Бронь</div>' : '<button class="st '+(s.status==='closed'?'closed':'free')+'">'+(s.status==='closed'?'Закрыт':'Открыт')+'</button>')
-         + '</div></td>';
-    });
-    h += '</tr>';
-  });
+  d.hours.forEach(hr=>{ h += '<tr><td class="htime">'+hr+':00</td>';
+    d.courts.forEach(c=>{ const key=c.id+'_'+hr; const s=d.slots[key]||{price:0,status:'free'}; const isBooked=booked.has(key);
+      h += '<td><div class="cell '+(s.status==='closed'?'closed':'')+(isBooked?' booked':'')+'" data-court="'+c.id+'" data-hour="'+hr+'">'
+        + '<input class="p" type="number" value="'+(s.price||0)+'" '+(isBooked?'disabled':'')+'>'
+        + (isBooked ? '<div class="bk">Бронь</div>' : '<button class="st '+(s.status==='closed'?'closed':'free')+'">'+(s.status==='closed'?'Закрыт':'Открыт')+'</button>')
+        + '</div></td>'; });
+    h += '</tr>'; });
   h += '</tbody>'; $('#s_grid').innerHTML = h;
-  $('#s_grid').querySelectorAll('.cell').forEach(cell=>{
-    const court=+cell.dataset.court, hour=+cell.dataset.hour;
+  $('#s_grid').querySelectorAll('.cell').forEach(cell=>{ const court=+cell.dataset.court, hour=+cell.dataset.hour;
     const price=cell.querySelector('.p'), st=cell.querySelector('.st');
     if(price) price.onchange=()=>saveSlot(date,court,hour,+price.value, cell.classList.contains('closed')?'closed':'free',cell);
-    if(st) st.onclick=()=>{
-      const next = cell.classList.contains('closed')?'free':'closed';
-      saveSlot(date,court,hour,+price.value,next,cell);
-    };
+    if(st) st.onclick=()=>{ const next = cell.classList.contains('closed')?'free':'closed'; saveSlot(date,court,hour,+price.value,next,cell); };
   });
 }
 async function saveSlot(date,court,hour,price,status,cell){
-  try{
-    await api('slots',{method:'POST',body:JSON.stringify({date,court_id:court,hour,price,status})});
+  try{ await api('slots',{method:'POST',body:JSON.stringify({date,court_id:court,hour,price,status})});
     cell.classList.toggle('closed', status==='closed');
     const st=cell.querySelector('.st'); if(st){st.className='st '+(status==='closed'?'closed':'free');st.textContent=status==='closed'?'Закрыт':'Открыт';}
   }catch(e){ alert(e.message||'Ошибка сохранения'); }
 }
 
-// ---- bookings / requests ----
-$('#b_filter').onchange = loadBookings;
-async function loadBookings(){
-  const d = await api('bookings'+($('#b_filter').value?('&status='+$('#b_filter').value):''));
-  const items = d.items||[];
-  const newCount = (await api('bookings&status=new')).items.length;
-  const nn=$('#nav-new'); if(newCount){nn.textContent=newCount;nn.classList.remove('hidden');}else nn.classList.add('hidden');
-  $('#req-cnt').textContent = newCount?('· '+newCount):'';
-  if(!items.length){ $('#b_list').innerHTML='<div class="muted">Нет заявок</div>'; return; }
-  $('#b_list').innerHTML='';
-  items.forEach(b=>{
-    const wrap=el('div','bk-item');
-    wrap.appendChild(el('div',null,
-      '<b>'+b.court+'</b> · '+fmtD(b.d)+' '+String(b.hour).padStart(2,'0')+':00'
-      +'<div class="m">'+(b.client_name||'—')+' · '+(b.client_phone||'')+' · заявка '+b.created_at.slice(0,16).replace('T',' ')+'</div>'));
-    const right=el('div','row');
-    right.appendChild(el('span','badge b-'+b.status, {new:'Новая',confirmed:'Подтверждена',cancelled:'Отменена'}[b.status]));
-    if(b.status==='new'){
-      const ok=el('button','btn ok sm','Подтвердить'); ok.onclick=()=>act(b.id,'confirm');
-      const no=el('button','btn no sm','Отменить'); no.onclick=()=>act(b.id,'cancel');
-      right.appendChild(ok); right.appendChild(no);
-    } else if(b.status==='confirmed'){
-      const no=el('button','btn no sm','Отменить'); no.onclick=()=>act(b.id,'cancel'); right.appendChild(no);
-    }
-    wrap.appendChild(right); $('#b_list').appendChild(wrap);
-  });
+// ---- модалка события / добавления ----
+function fillCourtSel(sel,val){ sel.innerHTML=COURTS_CACHE.filter(c=>c.active).map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join(''); if(val)sel.value=val; }
+function fillHourSel(sel,val){ sel.innerHTML=HRS.map(h=>'<option value="'+h+'">'+h+':00</option>').join(''); sel.value=val!=null?val:16; }
+function openAdd(pre){
+  pre=pre||{};
+  $('#ev-ttl').textContent='Новая запись'; $('#ev-err').textContent='';
+  $('#ev-form').classList.remove('hidden'); $('#ev-info').classList.add('hidden');
+  fillCourtSel($('#ev-court'), pre.court_id);
+  $('#ev-date').value = pre.date || iso(cur);
+  fillHourSel($('#ev-hour'), pre.hour!=null?+pre.hour:16);
+  $('#ev-name').value=''; $('#ev-phone').value=''; $('#ev-status').value='confirmed';
+  $('#ev-actions').innerHTML='';
+  const save=el('button','btn','Сохранить'); save.onclick=saveNew;
+  const cancel=el('button','btn ghost','Отмена'); cancel.onclick=closeEv;
+  $('#ev-actions').appendChild(save); $('#ev-actions').appendChild(cancel);
+  $('#ev-modal').classList.remove('hidden');
 }
-async function act(id,action){ try{ await api('bookings',{method:'POST',body:JSON.stringify({id,action})}); loadBookings(); loadSched(); }catch(e){ alert(e.message||'Ошибка'); } }
+async function saveNew(){
+  $('#ev-err').textContent='';
+  const body={ action:'create', court_id:+$('#ev-court').value, date:$('#ev-date').value, hour:+$('#ev-hour').value,
+    name:$('#ev-name').value.trim(), phone:$('#ev-phone').value.trim(), status:$('#ev-status').value };
+  if(!body.name || body.phone.replace(/\D/g,'').length<10){ $('#ev-err').textContent='Укажите имя и телефон клиента'; return; }
+  try{ await api('bookings',{method:'POST',body:JSON.stringify(body)}); closeEv(); renderCal(); refreshBadge(); }
+  catch(e){ $('#ev-err').textContent=e.message||'Ошибка'; }
+}
+function openEvent(b){
+  if(!b)return;
+  $('#ev-ttl').textContent='Аренда корта';
+  $('#ev-form').classList.add('hidden'); $('#ev-info').classList.remove('hidden');
+  const stName={new:'Новая заявка',confirmed:'Подтверждена',cancelled:'Отменена'}[b.status];
+  const stCls={new:'b-new',confirmed:'b-confirmed',cancelled:'b-cancelled'}[b.status];
+  $('#ev-info').innerHTML=
+     '<div class="ev-info-row"><span>Корт</span><b>'+b.court+'</b></div>'
+    +'<div class="ev-info-row"><span>Дата и время</span><b>'+fmtDMs(b.d)+' · '+String(b.hour).padStart(2,'0')+':00</b></div>'
+    +'<div class="ev-info-row"><span>Клиент</span><b>'+(b.client_name||'—')+'</b></div>'
+    +'<div class="ev-info-row"><span>Телефон</span><b>'+(b.client_phone||'—')+'</b></div>'
+    +'<div class="ev-info-row"><span>Стоимость</span><b>'+(b.price?b.price+' ₽':'—')+'</b></div>'
+    +'<div class="ev-info-row"><span>Статус</span><span class="badge '+stCls+'">'+stName+'</span></div>';
+  const A=$('#ev-actions'); A.innerHTML='';
+  if(b.status==='new'){ const ok=el('button','btn ok','Подтвердить'); ok.onclick=()=>evAct(b.id,'confirm'); A.appendChild(ok); }
+  if(b.status!=='cancelled'){ const no=el('button','btn no','Отменить'); no.onclick=()=>evAct(b.id,'cancel'); A.appendChild(no); }
+  const del=el('button','btn ghost','Удалить'); del.onclick=()=>{ if(confirm('Удалить запись без следа?'))evAct(b.id,'delete'); }; A.appendChild(del);
+  const sp=el('span'); sp.style.flex='1'; A.appendChild(sp);
+  const close=el('button','btn ghost','Закрыть'); close.onclick=closeEv; A.appendChild(close);
+  $('#ev-modal').classList.remove('hidden');
+}
+async function evAct(id,action){ try{ await api('bookings',{method:'POST',body:JSON.stringify({id,action})}); closeEv(); renderCal(); refreshBadge(); }catch(e){ alert(e.message||'Ошибка'); } }
+function closeEv(){ $('#ev-modal').classList.add('hidden'); }
+$('#ev-x').onclick=closeEv;
+$('#ev-modal').onclick=e=>{ if(e.target.id==='ev-modal')closeEv(); };
 
-// ---- clients ----
+async function refreshBadge(){ try{ const d=await api('bookings&status=new'); const n=(d.items||[]).length; const b=$('#nav-new'); if(n){b.textContent=n;b.classList.remove('hidden');}else b.classList.add('hidden'); }catch(e){} }
+
+// =================== КЛИЕНТЫ ===================
 $('#cli_search').onclick = loadClients;
 $('#cli_q').addEventListener('keydown',e=>{if(e.key==='Enter')loadClients();});
 async function loadClients(){
@@ -296,55 +442,38 @@ async function loadClients(){
   const items=d.items||[];
   if(!items.length){ $('#cli_list').innerHTML='<div class="muted" style="padding:10px">Клиентов пока нет</div>'; return; }
   let h='<table class="tbl"><thead><tr><th>Клиент</th><th>Телефон</th><th>Броней</th><th>Ближайшая</th><th>Источник</th></tr></thead><tbody>';
-  items.forEach(c=>{
-    const nx=c.next?('<b>'+c.next.court+'</b> · '+fmtD(c.next.d)+' '+String(c.next.hour).padStart(2,'0')+':00'):'<span class="muted">—</span>';
+  items.forEach(c=>{ const nx=c.next?('<b>'+c.next.court+'</b> · '+fmtDMs(c.next.d)+' '+String(c.next.hour).padStart(2,'0')+':00'):'<span class="muted">—</span>';
     h+='<tr><td><span class="av">'+((c.name||'?')[0]||'?')+'</span><b>'+(c.name||'—')+'</b></td>'
-      +'<td class="muted">'+(c.phone||'—')+'</td>'
-      +'<td>'+c.active+(c.total>c.active?(' <span class="muted">/ '+c.total+'</span>'):'')+'</td>'
-      +'<td>'+nx+'</td>'
-      +'<td>'+(c.tg_id?'<span class="chip tg">Telegram</span>':'<span class="chip">Сайт</span>')+'</td></tr>';
-  });
-  h+='</tbody></table>';
-  $('#cli_list').innerHTML=h;
+      +'<td class="muted">'+(c.phone||'—')+'</td><td>'+c.active+(c.total>c.active?(' <span class="muted">/ '+c.total+'</span>'):'')+'</td>'
+      +'<td>'+nx+'</td><td>'+(c.tg_id?'<span class="chip tg">Telegram</span>':'<span class="chip">Сайт</span>')+'</td></tr>'; });
+  h+='</tbody></table>'; $('#cli_list').innerHTML=h;
 }
 
-// ---- services / courts ----
+// =================== УСЛУГИ / КОРТЫ ===================
 async function loadCourts(){
-  const d = await api('courts');
-  const items=d.items||[];
+  const d = await api('courts'); const items=d.items||[]; COURTS_CACHE=items;
   const prices=items.filter(c=>c.price>0).map(c=>c.price);
   $('#price-range').textContent = prices.length?(Math.min(...prices)+'–'+Math.max(...prices)+' ₽/час'):'—';
   if(!items.length){ $('#courts_list').innerHTML='<div class="muted">Кортов нет</div>'; return; }
   $('#courts_list').innerHTML='';
   items.forEach(c=>{
     const row=el('div','svcrow');
-    const left=el('span','',' ');
-    left.style.minWidth='0';
-    left.innerHTML='<b data-rename style="cursor:pointer">'+c.name+'</b>'
-      +'<div style="font-size:12px;color:var(--mut);margin-top:2px">Корт · будущих броней: '+c.bookings+'</div>';
+    const left=el('span'); left.style.minWidth='0';
+    left.innerHTML='<b data-rename style="cursor:pointer">'+c.name+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">Корт · будущих броней: '+c.bookings+'</div>';
     const right=el('span','row');
-    const price=el('button','btn ghost sm', (c.price?c.price+' ₽/час':'цена ↑'));
-    price.title='Задать цену на все будущие слоты';
-    price.onclick=async ()=>{
-      const v=prompt('Цена за час для «'+c.name+'» (₽), применится ко всем будущим слотам:', c.price||'');
-      if(v===null) return; const n=parseInt(v,10); if(isNaN(n)||n<0){alert('Неверная цена');return;}
-      try{ const res=await api('courts',{method:'POST',body:JSON.stringify({action:'setprice',id:c.id,price:n})}); alert('Обновлено слотов: '+res.updated); loadCourts(); }catch(e){alert(e.message||'Ошибка');}
-    };
-    const tog=el('button','togg'+(c.active?' on':''), c.active?'Активен':'Скрыт');
-    tog.title='Показывать корт в виджете на сайте';
+    const price=el('button','btn ghost sm', (c.price?c.price+' ₽/час':'цена ↑')); price.title='Задать цену на все будущие слоты';
+    price.onclick=async ()=>{ const v=prompt('Цена за час для «'+c.name+'» (₽), применится ко всем будущим слотам:', c.price||''); if(v===null)return; const n=parseInt(v,10); if(isNaN(n)||n<0){alert('Неверная цена');return;}
+      try{ const res=await api('courts',{method:'POST',body:JSON.stringify({action:'setprice',id:c.id,price:n})}); alert('Обновлено слотов: '+res.updated); loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
+    const tog=el('button','togg'+(c.active?' on':''), c.active?'Активен':'Скрыт'); tog.title='Показывать корт в виджете на сайте';
     tog.onclick=async ()=>{ try{ await api('courts',{method:'POST',body:JSON.stringify({action:'toggle',id:c.id})}); loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
     right.appendChild(price); right.appendChild(tog);
-    left.querySelector('[data-rename]').onclick=async ()=>{
-      const v=prompt('Название корта:', c.name); if(v===null)return; const nm=v.trim(); if(!nm)return;
-      try{ await api('courts',{method:'POST',body:JSON.stringify({action:'rename',id:c.id,name:nm})}); loadCourts(); }catch(e){alert(e.message||'Ошибка');}
-    };
+    left.querySelector('[data-rename]').onclick=async ()=>{ const v=prompt('Название корта:', c.name); if(v===null)return; const nm=v.trim(); if(!nm)return;
+      try{ await api('courts',{method:'POST',body:JSON.stringify({action:'rename',id:c.id,name:nm})}); loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
     row.appendChild(left); row.appendChild(right); $('#courts_list').appendChild(row);
   });
 }
-$('#court_add').onclick=async ()=>{
-  const v=prompt('Название нового корта:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
-  try{ await api('courts',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); loadCourts(); }catch(e){alert(e.message||'Ошибка');}
-};
+$('#court_add').onclick=async ()=>{ const v=prompt('Название нового корта:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
+  try{ await api('courts',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); COURTS_CACHE=[]; $('#cal-court').innerHTML='<option value="">Все корты</option>'; loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
 
 boot();
 </script>
