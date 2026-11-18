@@ -101,4 +101,86 @@ if ($r === 'bookings') {
     fail('method', 'GET/POST', 405);
 }
 
+if ($r === 'clients') {
+    // Клиенты аренды площадки: имя, телефон, число броней, ближайшая бронь, статус
+    $q = trim((string)($_GET['q'] ?? ''));
+    $args = [];
+    $where = '';
+    if ($q !== '') { $where = "WHERE cl.name LIKE ? OR cl.phone LIKE ?"; $args[] = "%$q%"; $args[] = "%$q%"; }
+    $sql = "SELECT cl.id, cl.name, cl.phone, cl.tg_id, cl.created_at,
+                   (SELECT COUNT(*) FROM bookings b WHERE b.client_id=cl.id) AS total,
+                   (SELECT COUNT(*) FROM bookings b WHERE b.client_id=cl.id AND b.status IN('new','confirmed')) AS active
+            FROM clients cl $where
+            ORDER BY cl.created_at DESC LIMIT 500";
+    $st = $pdo->prepare($sql); $st->execute($args);
+    $rows = $st->fetchAll();
+    $nextSt = $pdo->prepare("SELECT c.name AS court, b.d, b.hour, b.status
+                             FROM bookings b JOIN courts c ON c.id=b.court_id
+                             WHERE b.client_id=? AND b.status IN('new','confirmed') AND b.d>=CURDATE()
+                             ORDER BY b.d, b.hour LIMIT 1");
+    foreach ($rows as &$row) {
+        $nextSt->execute([$row['id']]);
+        $n = $nextSt->fetch();
+        $row['id']    = (int)$row['id'];
+        $row['total'] = (int)$row['total'];
+        $row['active']= (int)$row['active'];
+        $row['next']  = $n ? ['court' => $n['court'], 'd' => $n['d'], 'hour' => (int)$n['hour']] : null;
+    }
+    unset($row);
+    json_out(['items' => $rows]);
+}
+
+if ($r === 'courts') {
+    // Услуги/ресурсы аренды площадки: корты, их цена и активность
+    if ($method === 'GET') {
+        $courts = $pdo->query("SELECT id, name, sort, active FROM courts ORDER BY sort, id")->fetchAll();
+        $prSt = $pdo->prepare("SELECT price FROM slots WHERE court_id=? AND d>=CURDATE() AND status='free' ORDER BY d, hour LIMIT 1");
+        $bkSt = $pdo->prepare("SELECT COUNT(*) FROM bookings WHERE court_id=? AND status IN('new','confirmed') AND d>=CURDATE()");
+        $out = [];
+        foreach ($courts as $c) {
+            $prSt->execute([$c['id']]); $price = $prSt->fetchColumn();
+            $bkSt->execute([$c['id']]);
+            $out[] = [
+                'id'       => (int)$c['id'],
+                'name'     => $c['name'],
+                'active'   => (int)$c['active'],
+                'price'    => $price !== false ? (int)$price : 0,
+                'bookings' => (int)$bkSt->fetchColumn(),
+            ];
+        }
+        json_out(['items' => $out]);
+    }
+    if ($method === 'POST') {
+        $in = body_json();
+        $action = $in['action'] ?? '';
+        if ($action === 'add') {
+            $name = trim((string)($in['name'] ?? ''));
+            if ($name === '') fail('bad', 'Нужно название');
+            $mx = (int)$pdo->query("SELECT COALESCE(MAX(sort),0) FROM courts")->fetchColumn();
+            $pdo->prepare("INSERT INTO courts (name, sort, active) VALUES (?,?,1)")->execute([$name, $mx + 1]);
+            json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()]);
+        }
+        $id = (int)($in['id'] ?? 0);
+        if (!$id) fail('bad', 'Нет id');
+        if ($action === 'rename') {
+            $name = trim((string)($in['name'] ?? ''));
+            if ($name === '') fail('bad', 'Нужно название');
+            $pdo->prepare("UPDATE courts SET name=? WHERE id=?")->execute([$name, $id]);
+            json_out(['ok' => true]);
+        }
+        if ($action === 'toggle') {
+            $pdo->prepare("UPDATE courts SET active=1-active WHERE id=?")->execute([$id]);
+            json_out(['ok' => true]);
+        }
+        if ($action === 'setprice') {
+            $price = max(0, (int)($in['price'] ?? 0));
+            $upd = $pdo->prepare("UPDATE slots SET price=? WHERE court_id=? AND d>=CURDATE()");
+            $upd->execute([$price, $id]);
+            json_out(['ok' => true, 'updated' => $upd->rowCount()]);
+        }
+        fail('bad_action', 'add|rename|toggle|setprice');
+    }
+    fail('method', 'GET/POST', 405);
+}
+
 fail('not_found', 'Неизвестный метод', 404);
