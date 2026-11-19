@@ -116,4 +116,110 @@ if ($r === 'book') {
     json_out(['ok' => true, 'bookings' => $created, 'message' => 'Заявка принята, менеджер подтвердит бронь.'], 201);
 }
 
+// ---- Игры (сборные сессии) ----
+function game_filled(PDO $pdo, int $gid, int $extra): int {
+    $st = $pdo->prepare("SELECT COALESCE(SUM(1 + (partner_name<>'')),0) FROM game_registrations WHERE game_id=? AND status='active'");
+    $st->execute([$gid]);
+    return $extra + (int)$st->fetchColumn();
+}
+function game_row(PDO $pdo, array $g): array {
+    $filled = game_filled($pdo, (int)$g['id'], (int)$g['filled_extra']);
+    $cap = (int)$g['capacity'];
+    return [
+        'id'       => (int)$g['id'],
+        'd'        => $g['d'],
+        'time'     => $g['time_start'] . '–' . $g['time_end'],
+        'time_start' => $g['time_start'],
+        'time_end' => $g['time_end'],
+        'title'    => $g['title'],
+        'level'    => $g['level'],
+        'courts'   => $g['courts_label'],
+        'price'    => (int)$g['price'],
+        'capacity' => $cap,
+        'filled'   => $filled,
+        'free'     => max(0, $cap - $filled),
+        'status'   => $g['status'],
+        'deadline' => $g['reg_deadline'],
+    ];
+}
+
+if ($r === 'games') {
+    $from = $_GET['from'] ?? (new DateTime())->format('Y-m-d');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) $from = (new DateTime())->format('Y-m-d');
+    $to = $_GET['to'] ?? (new DateTime($from))->modify('+21 day')->format('Y-m-d');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) $to = (new DateTime($from))->modify('+21 day')->format('Y-m-d');
+    $st = $pdo->prepare("SELECT * FROM games WHERE status<>'cancelled' AND d BETWEEN ? AND ? ORDER BY d, time_start");
+    $st->execute([$from, $to]);
+    json_out(['games' => array_map(fn($g) => game_row($pdo, $g), $st->fetchAll())]);
+}
+
+if ($r === 'game') {
+    $id = (int)($_GET['id'] ?? 0);
+    $st = $pdo->prepare("SELECT * FROM games WHERE id=?"); $st->execute([$id]); $g = $st->fetch();
+    if (!$g) fail('not_found', 'Игра не найдена', 404);
+    $ps = $pdo->prepare("SELECT cl.name, cl.tg_id, r.partner_name FROM game_registrations r
+                         JOIN clients cl ON cl.id=r.client_id
+                         WHERE r.game_id=? AND r.status='active' ORDER BY r.created_at");
+    $ps->execute([$id]);
+    $parts = array_map(fn($p) => [
+        'name'    => $p['name'],
+        'partner' => $p['partner_name'] !== '' ? $p['partner_name'] : null,
+    ], $ps->fetchAll());
+    json_out(['game' => game_row($pdo, $g), 'participants' => $parts]);
+}
+
+if ($r === 'join') {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('method', 'POST only', 405);
+    $in = body_json();
+    $gid = (int)($in['game_id'] ?? 0);
+    $partner = trim((string)($in['partner_name'] ?? ''));
+    $tg = $in['tg'] ?? null;
+    if (empty($in['consent'])) fail('consent', 'Нужно согласие на обработку ПДн', 422);
+
+    $st = $pdo->prepare("SELECT * FROM games WHERE id=?"); $st->execute([$gid]); $g = $st->fetch();
+    if (!$g) fail('not_found', 'Игра не найдена', 404);
+    if ($g['status'] !== 'open') fail('closed', 'Запись на игру закрыта', 409);
+    if ($g['reg_deadline'] && strtotime($g['reg_deadline']) < time()) fail('deadline', 'Время записи истекло', 409);
+
+    // идентификация клиента: Telegram или имя+телефон
+    $token = cfg()['tg_bot_token'];
+    $name = ''; $phone = ''; $tgId = null;
+    if (is_array($tg) && !empty($tg['id'])) {
+        if ($token !== '' && !tg_check($tg, $token)) fail('tg_invalid', 'Подпись Telegram не прошла проверку', 403);
+        $tgId = (int)$tg['id'];
+        $name = trim(($tg['first_name'] ?? '') . ' ' . ($tg['last_name'] ?? '')) ?: ('tg' . $tgId);
+    } else {
+        $name  = trim((string)($in['name'] ?? ''));
+        $phone = norm_phone((string)($in['phone'] ?? ''));
+        if ($name === '' || $phone === '') fail('no_identity', 'Нужен вход через Telegram или имя и телефон');
+    }
+
+    // клиент: по tg_id, иначе по телефону (дедуп)
+    $client = null;
+    if ($tgId) { $s = $pdo->prepare("SELECT * FROM clients WHERE tg_id=?"); $s->execute([$tgId]); $client = $s->fetch(); }
+    if (!$client && $phone) { $s = $pdo->prepare("SELECT * FROM clients WHERE phone=?"); $s->execute([$phone]); $client = $s->fetch(); }
+    if (!$client) {
+        $pdo->prepare("INSERT INTO clients (name, phone, tg_id) VALUES (?,?,?)")->execute([$name, $phone, $tgId]);
+        $cid = (int)$pdo->lastInsertId();
+    } else {
+        $cid = (int)$client['id'];
+        $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name), tg_id=COALESCE(?,tg_id) WHERE id=?")->execute([$name, $tgId, $cid]);
+    }
+
+    // уже записан?
+    $ex = $pdo->prepare("SELECT id FROM game_registrations WHERE game_id=? AND client_id=? AND status='active'");
+    $ex->execute([$gid, $cid]);
+    if ($ex->fetch()) fail('already', 'Вы уже записаны на эту игру', 409);
+
+    // места
+    $need = 1 + ($partner !== '' ? 1 : 0);
+    $filled = game_filled($pdo, $gid, (int)$g['filled_extra']);
+    if ($filled + $need > (int)$g['capacity']) fail('full', 'Недостаточно мест на игре', 409);
+
+    $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, partner_name, status) VALUES (?,?,?, 'active')")
+        ->execute([$gid, $cid, $partner]);
+
+    json_out(['ok' => true, 'message' => 'Вы записаны на игру. Менеджер подтвердит участие.'], 201);
+}
+
 fail('not_found', 'Неизвестный метод', 404);
