@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS games (
     time_end VARCHAR(5) NOT NULL DEFAULT '',
     title VARCHAR(160) NOT NULL DEFAULT '',
     level VARCHAR(60) NOT NULL DEFAULT 'любой',
+    kind ENUM('game','training') NOT NULL DEFAULT 'game',
     courts_label VARCHAR(60) NOT NULL DEFAULT '',
     price INT NOT NULL DEFAULT 0,
     capacity INT NOT NULL DEFAULT 6,
@@ -50,6 +51,16 @@ WHERE NOT EXISTS (SELECT 1 FROM games WHERE d='2026-11-20' AND title='Вечер
 INSERT INTO games (d,time_start,time_end,title,level,courts_label,price,capacity,filled_extra,status,reg_deadline)
 SELECT '2026-11-21','19:00','21:00','Субботняя игра','любой','5,6',600,12,7,'open','2026-11-21 17:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM games WHERE d='2026-11-21' AND title='Субботняя игра');
+
+-- миграция для существующих БД: добавить kind, если его нет (MySQL 5.7 без IF NOT EXISTS)
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='games' AND COLUMN_NAME='kind');
+SET @s := IF(@c=0, 'ALTER TABLE games ADD COLUMN kind ENUM(''game'',''training'') NOT NULL DEFAULT ''game'' AFTER level', 'DO 0');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+
+-- демо-тренировка (для показа типа «тренировка» в сетке)
+INSERT INTO games (d,time_start,time_end,title,level,kind,courts_label,price,capacity,filled_extra,status,reg_deadline)
+SELECT '2026-11-21','11:00','13:00','Тренировка · приём и защита','любой','training','4',700,6,2,'open','2026-11-21 09:00:00'
+WHERE NOT EXISTS (SELECT 1 FROM games WHERE d='2026-11-21' AND title='Тренировка · приём и защита');
 
 -- демо-участники на «Воскресную Движуху» (к счётчику filled_extra=17 добавят 2 → 19/24)
 INSERT INTO clients (name,phone) SELECT 'GaLina','+79990000001' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000001');

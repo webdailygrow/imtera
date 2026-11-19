@@ -133,6 +133,7 @@ function game_row(PDO $pdo, array $g): array {
         'time_end' => $g['time_end'],
         'title'    => $g['title'],
         'level'    => $g['level'],
+        'kind'     => $g['kind'] ?? 'game',
         'courts'   => $g['courts_label'],
         'price'    => (int)$g['price'],
         'capacity' => $cap,
