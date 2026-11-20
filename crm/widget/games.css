@@ -70,6 +70,12 @@
 .gw-check a{color:#2f80ed;text-decoration:underline}
 .gw-hint{text-align:center;color:#c0392b;font-size:13px;margin:0 0 12px}
 .gw-gated{transition:opacity .15s}
-.gw-tg{display:flex;justify-content:center;min-height:46px;margin:6px 0 10px}
+.gw-tg{display:flex;justify-content:center;min-height:46px;margin:2px 0 10px}
+.gw-more{width:100%;background:#fff;border:1px solid #e6e6ea;border-radius:10px;padding:12px;font-size:14px;font-weight:600;color:#1c1c20;cursor:pointer}
+.gw-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.gw-form input{border:1px solid #e6e6ea;border-radius:10px;padding:12px 14px;font-size:15px;box-sizing:border-box;width:100%;color:#1c1c20}
+.gw-form input:focus{outline:none;border-color:#e9b949}
+.gw-phone-btn{background:#5c7c53;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer}
+.gw-cerr{color:#e5484d;font-size:12px;margin:-4px 0 8px 26px}
 .gw-done{font-size:20px;font-weight:700;color:#2e7d32;text-align:center;margin:14px 0 8px}
 @media(max-width:640px){.gw{padding:18px 16px}.gw-ghead{flex-direction:column;gap:14px}.gw-gros{flex:1 1 auto}}

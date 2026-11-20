@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS game_registrations (
     client_id INT NOT NULL,
     partner_name VARCHAR(120) NOT NULL DEFAULT '',
     seats TINYINT NOT NULL DEFAULT 1,
+    paid TINYINT NOT NULL DEFAULT 0,
     status ENUM('active','reserve','cancelled') NOT NULL DEFAULT 'active',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_game (game_id),
@@ -77,6 +78,10 @@ SET @ss := IF(@cs=0, 'ALTER TABLE game_registrations ADD COLUMN seats TINYINT NO
 PREPARE sts FROM @ss; EXECUTE sts; DEALLOCATE PREPARE sts;
 -- статус reserve в enum (MODIFY идемпотентно)
 ALTER TABLE game_registrations MODIFY status ENUM('active','reserve','cancelled') NOT NULL DEFAULT 'active';
+-- миграция: добавить paid (оплачено менеджером), если нет
+SET @cp := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='game_registrations' AND COLUMN_NAME='paid');
+SET @sp := IF(@cp=0, 'ALTER TABLE game_registrations ADD COLUMN paid TINYINT NOT NULL DEFAULT 0 AFTER seats', 'DO 0');
+PREPARE stp FROM @sp; EXECUTE stp; DEALLOCATE PREPARE stp;
 -- перенести старых «напарников» в seats
 UPDATE game_registrations SET seats=2 WHERE partner_name<>'' AND seats=1;
 

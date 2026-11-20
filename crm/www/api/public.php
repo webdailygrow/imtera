@@ -224,10 +224,10 @@ if ($r === 'join') {
     $ex->execute([$gid, $cid]);
     if ($ex->fetch()) fail('already', 'Вы уже записаны на эту игру', 409);
 
-    // есть ли место в основе — иначе в резерв
+    // основа не может превышать лимит: помещается вся группа — в основу, иначе в резерв
     $filled = game_filled($pdo, $gid, (int)$g['filled_extra']);
     $free = (int)$g['capacity'] - $filled;
-    $status = $free > 0 ? 'active' : 'reserve';
+    $status = ($seats <= $free) ? 'active' : 'reserve';
 
     $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, seats, status) VALUES (?,?,?,?)")
         ->execute([$gid, $cid, $seats, $status]);
