@@ -27,6 +27,20 @@ async function loadWeek(){
 }
 function renderList(){ isMobile()?renderDays():renderGrid(); }
 function blockInner(g,full){return '<span class="gw-bbadge">'+kindFull(g.kind)+'</span><div class="gw-btime">'+g.time_start+' – '+g.time_end+'</div><div class="gw-bprice">'+g.price+' ₽</div><div class="gw-bfree">'+g.filled+' из '+g.capacity+'</div>';}
+// раскладка пересекающихся игр по полосам внутри дня (как в календаре)
+function layoutDay(dayG){
+  const evs=dayG.map(g=>{let s=toH(g.time_start),e=toH(g.time_end);if(e<=s)e+=24;return {g,s,e};}).sort((a,b)=>a.s-b.s||a.e-b.e);
+  let i=0;
+  while(i<evs.length){
+    let j=i,maxEnd=evs[i].e;
+    while(j+1<evs.length && evs[j+1].s<maxEnd){ j++; maxEnd=Math.max(maxEnd,evs[j].e); }
+    const cluster=evs.slice(i,j+1),laneEnd=[];
+    cluster.forEach(ev=>{let lane=laneEnd.findIndex(end=>end<=ev.s);if(lane<0){lane=laneEnd.length;laneEnd.push(ev.e);}else laneEnd[lane]=ev.e;ev.lane=lane;});
+    cluster.forEach(ev=>ev.lanes=laneEnd.length);
+    i=j+1;
+  }
+  return evs;
+}
 function renderGrid(){
   const days=[...Array(DAYS)].map((_,i)=>addDays(week,i));
   let START=10,END=20;
@@ -37,8 +51,8 @@ function renderGrid(){
   days.forEach(d=>{
     const ds=iso(d),dayG=games.filter(g=>g.d===ds);
     let blk='';
-    dayG.forEach(g=>{let s=toH(g.time_start),e=toH(g.time_end);if(e<=s)e+=24;const full=g.free<=0;
-      blk+='<div class="gw-blk '+(g.kind==='training'?'train':'game')+(full?' full':'')+'" data-g="'+g.id+'" style="top:'+((s-START)*ROW)+'px;height:'+((e-s)*ROW-5)+'px">'+blockInner(g,full)+'</div>';});
+    layoutDay(dayG).forEach(ev=>{const g=ev.g,full=g.free<=0,w=100/ev.lanes,left=ev.lane*w;
+      blk+='<div class="gw-blk '+(g.kind==='training'?'train':'game')+(full?' full':'')+'" data-g="'+g.id+'" style="top:'+((ev.s-START)*ROW)+'px;height:'+((ev.e-ev.s)*ROW-5)+'px;left:calc('+left+'% + 2px);width:calc('+w+'% - 4px)">'+blockInner(g,full)+'</div>';});
     cols+='<div class="gw-col"><div class="gw-ch'+(ds===today?' today':'')+'"><span>'+WDS[(d.getDay()+6)%7]+'</span><b>'+d.getDate()+'</b></div><div class="gw-cbody" style="height:'+(hrs*ROW)+'px">'+blk+'</div></div>';
   });
   listEl.innerHTML='<div class="gw-grid"><div class="gw-tcol"><div class="gw-ch gw-corner"></div><div class="gw-tbody">'+tl+'</div></div><div class="gw-cols">'+cols+'</div></div>';

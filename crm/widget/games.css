@@ -18,7 +18,7 @@
 .gw-tbody{position:relative}
 .gw-tl{font-size:11px;color:#9a9aa2;text-align:right;padding:2px 6px 0 0;border-top:1px solid #f3f3f5;box-sizing:border-box}
 .gw-cbody{position:relative}
-.gw-blk{position:absolute;left:4px;right:4px;border-radius:12px;padding:8px 10px;overflow:hidden;cursor:pointer;background:#fff;border:1px solid #e9e9ee;border-left:3px solid #5c7c53;color:#1c1c20;box-sizing:border-box;font-size:12px;transition:box-shadow .12s,border-color .12s}
+.gw-blk{position:absolute;border-radius:12px;padding:7px 9px;overflow:hidden;cursor:pointer;background:#fff;border:1px solid #e9e9ee;border-left:3px solid #5c7c53;color:#1c1c20;box-sizing:border-box;font-size:12px;transition:box-shadow .12s,border-color .12s}
 .gw-blk:hover{box-shadow:0 4px 14px rgba(20,20,30,.08);border-color:#d7d7de}
 .gw-blk.train{border-left-color:#2f6fb0}
 .gw-blk.full{opacity:.55}
