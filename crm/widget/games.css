@@ -5,7 +5,7 @@
 .gw-lhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .gw-wknav{display:flex;align-items:center;gap:6px}
 .gw-nav{border:1px solid #e6e6ea;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;color:#1c1c20}
-.gw-wklabel{font-size:14px;font-weight:600;min-width:120px;text-align:center}
+.gw-wklabel{font-size:14px;font-weight:600;min-width:120px;text-align:center;color:#1c1c20}
 .gw-grid{display:flex;border:1px solid #eee;border-radius:12px;overflow:hidden}
 .gw-tcol{flex:0 0 54px;border-right:1px solid #eee}
 .gw-cols{flex:1;display:flex;min-width:0}
@@ -59,7 +59,7 @@
 .gw-seats{display:flex;align-items:center;justify-content:space-between;border:1px solid #e6e6ea;border-radius:12px;padding:10px 14px;margin-bottom:12px}
 .gw-seats-l{font-size:14px;color:#1c1c20;font-weight:600}
 .gw-stepper{display:flex;align-items:center;gap:16px}
-.gw-stepper b{font-size:17px;min-width:18px;text-align:center}
+.gw-stepper b{font-size:17px;min-width:18px;text-align:center;color:#1c1c20}
 .gw-sbtn{width:34px;height:34px;border:1px solid #e6e6ea;background:#fff;border-radius:9px;font-size:20px;cursor:pointer;color:#1c1c20;line-height:1;display:flex;align-items:center;justify-content:center}
 .gw-sbtn:hover{background:#f6f6f8}
 .gw-foot{display:flex;gap:12px;margin-top:8px}
