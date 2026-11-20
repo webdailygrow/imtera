@@ -234,4 +234,138 @@ if ($r === 'courts') {
     fail('method', 'GET/POST', 405);
 }
 
+// ---- Игры (сборные сессии) в ЛК ----
+function adm_game_row(array $g): array {
+    return [
+        'id' => (int)$g['id'], 'd' => $g['d'],
+        'time_start' => $g['time_start'], 'time_end' => $g['time_end'],
+        'time' => $g['time_start'] . '–' . $g['time_end'],
+        'kind' => $g['kind'], 'title' => $g['title'], 'location' => $g['location'],
+        'price' => (int)$g['price'], 'capacity' => (int)$g['capacity'],
+        'filled_extra' => (int)$g['filled_extra'], 'status' => $g['status'],
+        'reg_deadline' => $g['reg_deadline'],
+        'filled' => (int)$g['filled'], 'reserve' => (int)$g['reserve'], 'paid_seats' => (int)$g['paid_seats'],
+    ];
+}
+function adm_games_select(): string {
+    return "SELECT g.*,
+        g.filled_extra + COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='active'),0) AS filled,
+        COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='reserve'),0) AS reserve,
+        COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='active' AND r.paid=1),0) AS paid_seats
+        FROM games g";
+}
+
+if ($r === 'games') {
+    if ($method === 'GET') {
+        $from = $_GET['from'] ?? date('Y-m-d');
+        $to   = $_GET['to'] ?? date('Y-m-d', strtotime('+60 day'));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) $from = date('Y-m-d');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) $to = date('Y-m-d', strtotime('+60 day'));
+        $st = $pdo->prepare(adm_games_select() . " WHERE g.d BETWEEN ? AND ? ORDER BY g.d, g.time_start");
+        $st->execute([$from, $to]);
+        json_out(['items' => array_map('adm_game_row', $st->fetchAll())]);
+    }
+    if ($method === 'POST') {
+        $in = body_json();
+        $action = $in['action'] ?? '';
+        if ($action === 'create' || $action === 'update') {
+            $d = (string)($in['d'] ?? '');
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) fail('bad', 'Неверная дата');
+            $ts = preg_match('/^\d{1,2}:\d{2}$/', (string)($in['time_start'] ?? '')) ? $in['time_start'] : '';
+            $te = preg_match('/^\d{1,2}:\d{2}$/', (string)($in['time_end'] ?? '')) ? $in['time_end'] : '';
+            if ($ts === '' || $te === '') fail('bad', 'Нужно время начала и конца');
+            $kind = ($in['kind'] ?? 'game') === 'training' ? 'training' : 'game';
+            $title = trim((string)($in['title'] ?? ''));
+            $location = trim((string)($in['location'] ?? ''));
+            $price = max(0, (int)($in['price'] ?? 0));
+            $capacity = max(1, (int)($in['capacity'] ?? 6));
+            $status = in_array(($in['status'] ?? 'open'), ['open','closed','cancelled'], true) ? $in['status'] : 'open';
+            $deadline = (string)($in['reg_deadline'] ?? '');
+            $deadline = preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $deadline) ? str_replace('T', ' ', $deadline) : null;
+            if ($action === 'create') {
+                $pdo->prepare("INSERT INTO games (d,time_start,time_end,kind,title,location,price,capacity,status,reg_deadline)
+                               VALUES (?,?,?,?,?,?,?,?,?,?)")
+                    ->execute([$d,$ts,$te,$kind,$title,$location,$price,$capacity,$status,$deadline]);
+                json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+            }
+            $id = (int)($in['id'] ?? 0);
+            if (!$id) fail('bad', 'Нет id');
+            $pdo->prepare("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,price=?,capacity=?,status=?,reg_deadline=? WHERE id=?")
+                ->execute([$d,$ts,$te,$kind,$title,$location,$price,$capacity,$status,$deadline,$id]);
+            json_out(['ok' => true]);
+        }
+        $id = (int)($in['id'] ?? 0);
+        if (!$id) fail('bad', 'Нет id');
+        if ($action === 'cancel') { $pdo->prepare("UPDATE games SET status='cancelled' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
+        if ($action === 'delete') {
+            $pdo->prepare("DELETE FROM game_registrations WHERE game_id=?")->execute([$id]);
+            $pdo->prepare("DELETE FROM games WHERE id=?")->execute([$id]);
+            json_out(['ok' => true]);
+        }
+        fail('bad_action', 'create|update|cancel|delete');
+    }
+    fail('method', 'GET/POST', 405);
+}
+
+if ($r === 'game') {
+    $id = (int)($_GET['id'] ?? 0);
+    $st = $pdo->prepare(adm_games_select() . " WHERE g.id=?");
+    $st->execute([$id]); $g = $st->fetch();
+    if (!$g) fail('not_found', 'Игра не найдена', 404);
+    $rs = $pdo->prepare("SELECT r.id, r.seats, r.paid, r.status, r.partner_name, r.created_at,
+                                cl.name, cl.phone, cl.tg_id, cl.messenger
+                         FROM game_registrations r JOIN clients cl ON cl.id=r.client_id
+                         WHERE r.game_id=? AND r.status IN('active','reserve')
+                         ORDER BY r.created_at");
+    $rs->execute([$id]);
+    $main = []; $reserve = [];
+    foreach ($rs as $row) {
+        $item = ['id' => (int)$row['id'], 'name' => $row['name'], 'phone' => $row['phone'],
+                 'seats' => (int)$row['seats'], 'paid' => (int)$row['paid'],
+                 'tg' => $row['tg_id'] ? 1 : 0, 'messenger' => $row['messenger']];
+        if ($row['status'] === 'active') $main[] = $item; else $reserve[] = $item;
+    }
+    json_out(['game' => adm_game_row($g), 'main' => $main, 'reserve' => $reserve]);
+}
+
+if ($r === 'reg') {
+    if ($method !== 'POST') fail('method', 'POST only', 405);
+    $in = body_json();
+    $action = $in['action'] ?? '';
+    // ручное добавление участника менеджером
+    if ($action === 'add') {
+        $gid = (int)($in['game_id'] ?? 0);
+        $name = trim((string)($in['name'] ?? ''));
+        $phone = norm_phone((string)($in['phone'] ?? ''));
+        $seats = (int)($in['seats'] ?? 1); if ($seats < 1) $seats = 1; if ($seats > 5) $seats = 5;
+        $status = ($in['status'] ?? 'active') === 'reserve' ? 'reserve' : 'active';
+        if (!$gid) fail('bad', 'Нет игры');
+        if ($name === '') fail('bad', 'Нужно имя участника');
+        $g = $pdo->prepare("SELECT id FROM games WHERE id=?"); $g->execute([$gid]);
+        if (!$g->fetch()) fail('not_found', 'Игра не найдена', 404);
+        // дедуп клиента по телефону
+        $cid = null;
+        if ($phone !== '') { $s = $pdo->prepare("SELECT id FROM clients WHERE phone=?"); $s->execute([$phone]); $cid = $s->fetchColumn(); }
+        if (!$cid) { $pdo->prepare("INSERT INTO clients (name, phone) VALUES (?,?)")->execute([$name, $phone]); $cid = (int)$pdo->lastInsertId(); }
+        else { $cid = (int)$cid; $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name) WHERE id=?")->execute([$name, $cid]); }
+        $ex = $pdo->prepare("SELECT id FROM game_registrations WHERE game_id=? AND client_id=? AND status IN('active','reserve')");
+        $ex->execute([$gid, $cid]);
+        if ($ex->fetch()) fail('already', 'Этот клиент уже в составе', 409);
+        $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, seats, status) VALUES (?,?,?,?)")
+            ->execute([$gid, $cid, $seats, $status]);
+        json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+    }
+    $id = (int)($in['id'] ?? 0);
+    if (!$id) fail('bad', 'Нет id записи');
+    if ($action === 'paid') {
+        $paid = !empty($in['paid']) ? 1 : 0;
+        $pdo->prepare("UPDATE game_registrations SET paid=? WHERE id=?")->execute([$paid, $id]);
+        json_out(['ok' => true, 'paid' => $paid]);
+    }
+    if ($action === 'to_reserve') { $pdo->prepare("UPDATE game_registrations SET status='reserve' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
+    if ($action === 'to_active')  { $pdo->prepare("UPDATE game_registrations SET status='active' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
+    if ($action === 'cancel')     { $pdo->prepare("UPDATE game_registrations SET status='cancelled' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
+    fail('bad_action', 'add|paid|to_reserve|to_active|cancel');
+}
+
 fail('not_found', 'Неизвестный метод', 404);

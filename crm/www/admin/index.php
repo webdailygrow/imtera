@@ -129,12 +129,44 @@ table.grid{border-collapse:separate;border-spacing:4px}
 .ev-foot{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;align-items:center}
 .ev-info-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f2;font-size:14px}
 .ev-info-row:last-child{border-bottom:0}.ev-info-row span:first-child{color:var(--mut)}
+/* игры */
+.gday{font-size:13px;font-weight:700;color:var(--ink2);margin:16px 0 8px;text-transform:capitalize}
+.gday:first-child{margin-top:0}
+.grow{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-left:3px solid #2e7d32;border-radius:12px;margin-bottom:8px;background:#fff;flex-wrap:wrap}
+.grow.train{border-left-color:#2f6fb0}
+.grow.cancelled{opacity:.6}
+.g-time{font-weight:700;font-size:15px;min-width:104px}
+.g-kind{font-size:11px;font-weight:700;color:#2e7d32;background:#eef6f0;border-radius:6px;padding:2px 8px}
+.g-kind.train{color:#1d5bd4;background:#eef2fb}
+.g-meta{color:var(--mut);font-size:13px}
+.g-counts{display:flex;gap:7px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;border-radius:20px;padding:2px 10px;background:#eef0f3;color:var(--ink2)}
+.pill.main{background:#eaf7ee;color:#2e7d32}.pill.main.full{background:#fdecea;color:#c0392b}
+.pill.res{background:#fff7e6;color:#b45309}.pill.pay{background:#e5f3fd;color:#1d7fc0}
+.gstatus{font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600}
+.gs-open{background:#e6f4ea;color:#2e7d32}.gs-closed{background:#fff7e6;color:#b45309}.gs-cancelled{background:#f3f3f5;color:#9a9aa2}
+.gcols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px}
+.gcol-t{font-weight:700;font-size:14px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.gp{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f0f0f2}
+.gp:last-child{border-bottom:0}
+.gp .nm{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp .ph{color:var(--mut);font-size:12px}
+.gp .sp{flex:1}
+.gp-act{display:flex;gap:4px;align-items:center}
+.iconbtn{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px;color:var(--ink2);line-height:1}
+.iconbtn:hover{background:#f3f4f6}
+.paidbox{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);cursor:pointer;user-select:none}
+.paidbox input{width:15px;height:15px}
+.seatpill{font-size:11px;background:#eef0f3;border-radius:20px;padding:1px 7px;color:var(--ink2)}
+.gempty{color:var(--mut);font-size:13px;padding:6px 0}
+.addp{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.addp input{padding:7px 9px}
 @media(max-width:760px){
   .shell{flex-direction:column}
   .side{width:auto;flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:10px}
   .brand{padding:4px 8px}.side-sec{display:none}.nav{margin:0}.side-foot{margin:0 0 0 auto;border-top:0;padding:0}
   .main{padding:16px}
-  .wk{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}
+  .wk{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}.gcols{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -157,6 +189,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
       <div class="side-sec">Записи</div>
       <nav id="nav">
         <a class="nav on" data-nav="sched"><span class="ic">📅</span>Расписание <span class="cnt hidden" id="nav-new"></span></a>
+        <a class="nav" data-nav="games"><span class="ic">🏐</span>Игры</a>
         <a class="nav" data-nav="cli"><span class="ic">👥</span>Клиенты</a>
         <a class="nav" data-nav="serv"><span class="ic">🎾</span>Услуги</a>
       </nav>
@@ -177,6 +210,18 @@ table.grid{border-collapse:separate;border-spacing:4px}
           <button class="btn" id="cal-add">＋ Добавить запись</button>
         </div>
         <div id="cal-body"></div>
+      </section>
+
+      <!-- ИГРЫ -->
+      <section id="v-games" hidden>
+        <div class="page-head"><h1 class="h1">Игры</h1><div class="sub">Сборные игры и тренировки. Запись с сайта попадает в состав; «Основа» не больше вместимости, остальные — в «Резерв». Отмечайте оплату — неоплативших можно переводить в резерв.</div></div>
+        <div class="cal-top">
+          <div class="cal-nav"><button id="g-prev">‹</button><button class="cal-label" id="g-label"></button><button id="g-next">›</button></div>
+          <button class="btn ghost sm" id="g-today">Сегодня</button>
+          <span style="flex:1"></span>
+          <button class="btn" id="g-add">＋ Добавить игру</button>
+        </div>
+        <div id="g-body"></div>
       </section>
 
       <!-- КЛИЕНТЫ -->
@@ -228,6 +273,40 @@ table.grid{border-collapse:separate;border-spacing:4px}
   </div>
 </div>
 
+<!-- модалка создания/редактирования игры -->
+<div id="g-edit" class="modal-bg hidden">
+  <div class="modal">
+    <button class="modal-x" id="ge-x">×</button>
+    <h3 id="ge-ttl">Новая игра</h3>
+    <div class="ms">Событие на дату и время. Вместимость — число мест в основе (6 × число кортов для игры).</div>
+    <div class="fgrid">
+      <div><label>Тип</label><select id="ge-kind"><option value="game">Игра</option><option value="training">Тренировка</option></select></div>
+      <div><label>Дата</label><input type="date" id="ge-date"></div>
+      <div><label>Начало</label><input type="time" id="ge-ts"></div>
+      <div><label>Конец</label><input type="time" id="ge-te"></div>
+      <div><label>Локация</label><input id="ge-loc" placeholder="MatchPoint · …"></div>
+      <div><label>Цена, ₽</label><input type="number" id="ge-price" value="0"></div>
+      <div><label>Вместимость (основа)</label><input type="number" id="ge-cap" value="12"></div>
+      <div><label>Статус</label><select id="ge-status"><option value="open">Открыта</option><option value="closed">Закрыта</option><option value="cancelled">Отменена</option></select></div>
+      <div style="grid-column:1/3"><label>Описание</label><input id="ge-title" placeholder="Напр. «Воскресная Движуха»"></div>
+      <div style="grid-column:1/3"><label>Дедлайн записи (необязательно)</label><input type="datetime-local" id="ge-deadline"></div>
+    </div>
+    <div class="err" id="ge-err"></div>
+    <div class="ev-foot" id="ge-actions"></div>
+  </div>
+</div>
+
+<!-- модалка составов игры -->
+<div id="g-ros" class="modal-bg hidden">
+  <div class="modal" style="width:680px">
+    <button class="modal-x" id="gr-x">×</button>
+    <h3 id="gr-ttl">Составы</h3>
+    <div class="ms" id="gr-sub"></div>
+    <div id="gr-body"></div>
+    <div class="ev-foot" id="gr-actions"></div>
+  </div>
+</div>
+
 <script>
 const API = '../api/admin.php?r=';
 async function api(r, opts={}){
@@ -271,8 +350,9 @@ function showApp(user){
 document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{
   document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on')); n.classList.add('on');
   const v=n.dataset.nav;
-  $('#v-sched').hidden=v!=='sched'; $('#v-cli').hidden=v!=='cli'; $('#v-serv').hidden=v!=='serv';
+  $('#v-sched').hidden=v!=='sched'; $('#v-games').hidden=v!=='games'; $('#v-cli').hidden=v!=='cli'; $('#v-serv').hidden=v!=='serv';
   if(v==='sched')renderCal();
+  if(v==='games')loadGames();
   if(v==='cli')loadClients();
   if(v==='serv')loadCourts();
 });
@@ -474,6 +554,141 @@ async function loadCourts(){
 }
 $('#court_add').onclick=async ()=>{ const v=prompt('Название нового корта:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
   try{ await api('courts',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); COURTS_CACHE=[]; $('#cal-court').innerHTML='<option value="">Все корты</option>'; loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
+
+// =================== ИГРЫ ===================
+let gWeek=startOfWeek(new Date()), G_CACHE={}, curG=null;
+const WDFULL=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+function gDayLabel(ds){const d=new Date(ds+'T00:00:00');const w=WDFULL[d.getDay()];return w.charAt(0).toUpperCase()+w.slice(1)+', '+d.getDate()+' '+MONF[d.getMonth()].toLowerCase();}
+function kindRu(k){return k==='training'?'Тренировка':'Игра';}
+async function loadGames(){
+  const from=gWeek, to=addDays(gWeek,13);
+  $('#g-label').textContent=fmtDM(from)+' – '+fmtDM(to);
+  $('#g-body').innerHTML='<div class="card cal-note">Загрузка…</div>';
+  try{
+    const d=await api('games&from='+iso(from)+'&to='+iso(to));
+    const items=d.items||[]; G_CACHE={}; items.forEach(g=>G_CACHE[g.id]=g);
+    renderGames(items);
+  }catch(e){ $('#g-body').innerHTML='<div class="card cal-note">'+(e.message||'Ошибка')+'</div>'; }
+}
+function gPills(g){
+  const full=g.filled>=g.capacity;
+  let h='<span class="pill main'+(full?' full':'')+'">Основа '+g.filled+'/'+g.capacity+'</span>';
+  if(g.reserve>0) h+='<span class="pill res">Резерв '+g.reserve+'</span>';
+  h+='<span class="pill pay">Оплата '+g.paid_seats+'/'+g.filled+'</span>';
+  return h;
+}
+function gStatusBadge(s){const m={open:['gs-open','Открыта'],closed:['gs-closed','Закрыта'],cancelled:['gs-cancelled','Отменена']}[s]||['gs-open',s];return '<span class="gstatus '+m[0]+'">'+m[1]+'</span>';}
+function renderGames(items){
+  if(!items.length){ $('#g-body').innerHTML='<div class="card cal-note">На этот период игр нет. Нажмите «Добавить игру» или листайте ›.</div>'; return; }
+  const byDay={}; items.forEach(g=>{(byDay[g.d]=byDay[g.d]||[]).push(g);});
+  let h='';
+  Object.keys(byDay).sort().forEach(ds=>{
+    h+='<div class="gday">'+gDayLabel(ds)+'</div>';
+    byDay[ds].forEach(g=>{
+      h+='<div class="grow'+(g.kind==='training'?' train':'')+(g.status==='cancelled'?' cancelled':'')+'">'
+        +'<span class="g-time">'+g.time_start+'–'+g.time_end+'</span>'
+        +'<span class="g-kind'+(g.kind==='training'?' train':'')+'">'+kindRu(g.kind)+'</span>'
+        +'<span class="g-meta">'+(g.price?g.price+' ₽':'—')+(g.location?' · '+esc(g.location):'')+'</span>'
+        +'<div class="g-counts">'+gPills(g)+'</div>'
+        +'<span class="sp" style="flex:1"></span>'
+        +gStatusBadge(g.status)
+        +'<button class="btn sm" data-ros="'+g.id+'">Составы</button>'
+        +'<button class="iconbtn" data-edit="'+g.id+'" title="Изменить">✎</button>'
+        +'</div>';
+    });
+  });
+  $('#g-body').innerHTML=h;
+  $('#g-body').querySelectorAll('[data-ros]').forEach(b=>b.onclick=()=>openRoster(+b.dataset.ros));
+  $('#g-body').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openGameEdit(G_CACHE[+b.dataset.edit]));
+}
+function esc(s){return(s==null?'':String(s)).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));}
+$('#g-prev').onclick=()=>{gWeek=addDays(gWeek,-14);loadGames();};
+$('#g-next').onclick=()=>{gWeek=addDays(gWeek,14);loadGames();};
+$('#g-today').onclick=()=>{gWeek=startOfWeek(new Date());loadGames();};
+$('#g-add').onclick=()=>openGameEdit(null);
+
+// ---- создание/редактирование игры ----
+function openGameEdit(g){
+  $('#ge-err').textContent='';
+  $('#ge-ttl').textContent=g?'Изменить игру':'Новая игра';
+  $('#ge-kind').value=g?g.kind:'game';
+  $('#ge-date').value=g?g.d:iso(gWeek);
+  $('#ge-ts').value=g?g.time_start:'19:00';
+  $('#ge-te').value=g?g.time_end:'21:00';
+  $('#ge-loc').value=g?(g.location||''):'';
+  $('#ge-price').value=g?g.price:0;
+  $('#ge-cap').value=g?g.capacity:12;
+  $('#ge-status').value=g?g.status:'open';
+  $('#ge-title').value=g?(g.title||''):'';
+  $('#ge-deadline').value=g&&g.reg_deadline?String(g.reg_deadline).replace(' ','T').slice(0,16):'';
+  const A=$('#ge-actions'); A.innerHTML='';
+  const save=el('button','btn','Сохранить'); save.onclick=()=>saveGame(g?g.id:0); A.appendChild(save);
+  if(g){ const del=el('button','btn no','Удалить'); del.onclick=()=>{ if(confirm('Удалить игру вместе со всеми записями?'))gameAct(g.id,'delete'); }; A.appendChild(del); }
+  const sp=el('span'); sp.style.flex='1'; A.appendChild(sp);
+  const c=el('button','btn ghost','Отмена'); c.onclick=()=>$('#g-edit').classList.add('hidden'); A.appendChild(c);
+  $('#g-edit').classList.remove('hidden');
+}
+async function saveGame(id){
+  $('#ge-err').textContent='';
+  const body={ action:id?'update':'create', id,
+    kind:$('#ge-kind').value, d:$('#ge-date').value, time_start:$('#ge-ts').value, time_end:$('#ge-te').value,
+    location:$('#ge-loc').value.trim(), price:+$('#ge-price').value, capacity:+$('#ge-cap').value,
+    status:$('#ge-status').value, title:$('#ge-title').value.trim(), reg_deadline:$('#ge-deadline').value };
+  if(!body.d||!body.time_start||!body.time_end){ $('#ge-err').textContent='Укажите дату и время'; return; }
+  try{ await api('games',{method:'POST',body:JSON.stringify(body)}); $('#g-edit').classList.add('hidden'); loadGames(); }
+  catch(e){ $('#ge-err').textContent=e.message||'Ошибка'; }
+}
+async function gameAct(id,action){ try{ await api('games',{method:'POST',body:JSON.stringify({id,action})}); $('#g-edit').classList.add('hidden'); loadGames(); }catch(e){ alert(e.message||'Ошибка'); } }
+$('#ge-x').onclick=()=>$('#g-edit').classList.add('hidden');
+$('#g-edit').onclick=e=>{ if(e.target.id==='g-edit')$('#g-edit').classList.add('hidden'); };
+
+// ---- составы ----
+async function openRoster(id){
+  try{
+    const d=await api('game&id='+id); curG=d.game;
+    $('#gr-ttl').textContent=kindRu(d.game.kind)+' · '+fmtDMs(d.game.d)+' · '+d.game.time_start+'–'+d.game.time_end;
+    $('#gr-sub').innerHTML=(d.game.location?esc(d.game.location)+' · ':'')+(d.game.price?d.game.price+' ₽ · ':'')+'основа '+d.game.filled+'/'+d.game.capacity+', резерв '+d.game.reserve+', оплачено '+d.game.paid_seats;
+    renderRoster(d.game, d.main||[], d.reserve||[]);
+    const A=$('#gr-actions'); A.innerHTML='';
+    const edit=el('button','btn ghost','Изменить игру'); edit.onclick=()=>{ $('#g-ros').classList.add('hidden'); openGameEdit(curG); }; A.appendChild(edit);
+    const sp=el('span'); sp.style.flex='1'; A.appendChild(sp);
+    const c=el('button','btn ghost','Закрыть'); c.onclick=()=>$('#g-ros').classList.add('hidden'); A.appendChild(c);
+    $('#g-ros').classList.remove('hidden');
+  }catch(e){ alert(e.message||'Ошибка'); }
+}
+function pRow(p,inMain){
+  return '<div class="gp"><span class="av">'+esc((p.name||'?')[0]||'?')+'</span>'
+    +'<span style="min-width:0"><div class="nm">'+esc(p.name||'—')+(p.seats>1?' <span class="seatpill">×'+p.seats+'</span>':'')+'</div>'
+    +'<div class="ph">'+(p.phone?esc(p.phone):'—')+(p.tg?' · Telegram':'')+'</div></span>'
+    +'<span class="sp"></span>'
+    +'<label class="paidbox"><input type="checkbox" data-paid="'+p.id+'"'+(p.paid?' checked':'')+'> оплатил</label>'
+    +'<span class="gp-act">'
+    + (inMain
+        ? '<button class="iconbtn" data-move="'+p.id+'" data-to="reserve" title="В резерв">↓</button>'
+        : '<button class="iconbtn" data-move="'+p.id+'" data-to="active" title="В основу">↑</button>')
+    + '<button class="iconbtn" data-cancel="'+p.id+'" title="Убрать">✕</button>'
+    +'</span></div>';
+}
+function renderRoster(g,main,reserve){
+  const full=g.filled>=g.capacity;
+  let h='<div class="gcols"><div class="gcol"><div class="gcol-t">Основа <span class="pill main'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</span></div>'
+    +(main.length?main.map(p=>pRow(p,true)).join(''):'<div class="gempty">Пока никого</div>')+'</div>'
+    +'<div class="gcol"><div class="gcol-t">Резерв <span class="pill res">'+g.reserve+'</span></div>'
+    +(reserve.length?reserve.map(p=>pRow(p,false)).join(''):'<div class="gempty">Пусто</div>')+'</div></div>'
+    +'<div class="addp"><input id="ap-name" placeholder="Имя" style="width:150px"><input id="ap-phone" placeholder="Телефон" style="width:150px"><select id="ap-seats"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select><select id="ap-where"><option value="active">в основу</option><option value="reserve">в резерв</option></select><button class="btn sm" id="ap-add">Добавить участника</button></div>';
+  $('#gr-body').innerHTML=h;
+  $('#gr-body').querySelectorAll('[data-paid]').forEach(c=>c.onchange=()=>regAct({id:+c.dataset.paid,action:'paid',paid:c.checked?1:0}));
+  $('#gr-body').querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>regAct({id:+b.dataset.move,action:b.dataset.to==='reserve'?'to_reserve':'to_active'}));
+  $('#gr-body').querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{ if(confirm('Убрать участника из состава?'))regAct({id:+b.dataset.cancel,action:'cancel'}); });
+  $('#ap-add').onclick=async ()=>{
+    const name=$('#ap-name').value.trim(); if(!name){alert('Укажите имя');return;}
+    try{ await api('reg',{method:'POST',body:JSON.stringify({action:'add',game_id:curG.id,name,phone:$('#ap-phone').value.trim(),seats:+$('#ap-seats').value,status:$('#ap-where').value})}); openRoster(curG.id); loadGames(); }
+    catch(e){ alert(e.message||'Ошибка'); }
+  };
+}
+async function regAct(body){ try{ await api('reg',{method:'POST',body:JSON.stringify(body)}); openRoster(curG.id); loadGames(); }catch(e){ alert(e.message||'Ошибка'); } }
+$('#gr-x').onclick=()=>$('#g-ros').classList.add('hidden');
+$('#g-ros').onclick=e=>{ if(e.target.id==='g-ros')$('#g-ros').classList.add('hidden'); };
 
 boot();
 </script>
