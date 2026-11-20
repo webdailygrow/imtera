@@ -8,8 +8,8 @@
 .gw-wklabel{font-size:14px;font-weight:600;min-width:120px;text-align:center}
 .gw-grid{display:flex;border:1px solid #eee;border-radius:12px;overflow:hidden}
 .gw-tcol{flex:0 0 54px;border-right:1px solid #eee}
-.gw-cols{flex:1;display:flex;min-width:0;overflow-x:auto}
-.gw-col{flex:1 0 148px;min-width:148px;border-right:1px solid #f0f0f2}
+.gw-cols{flex:1;display:flex;min-width:0}
+.gw-col{flex:1 1 0;min-width:0;border-right:1px solid #f0f0f2}
 .gw-col:last-child{border-right:0}
 .gw-ch{height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-bottom:1px solid #eee;font-size:12px;color:#6b6b73;background:#fafafb}
 .gw-ch b{font-size:14px;color:#1c1c20}
@@ -46,8 +46,7 @@
 .gw-pcnt{font-weight:700;color:#2e7d32}
 .gw-pcnt.full{color:#c0392b}
 .gw-avtop{position:absolute;top:14px;right:16px;display:inline-flex;flex-wrap:wrap;justify-content:flex-end;max-width:58%;gap:6px}
-.gw-avtop .gw-av{width:36px;height:36px;font-size:14px;border:2px solid #fafafb;margin-left:-12px}
-.gw-avtop .gw-av:first-child{margin-left:0}
+.gw-avtop .gw-av{width:36px;height:36px;font-size:14px}
 .gw-avmore{background:#1c1c20;font-size:13px}
 .gw-av2{background:#5c7c53}
 .gw-av{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#1d5bd4;color:#fff;align-items:center;justify-content:center;font-size:12px;font-weight:700}

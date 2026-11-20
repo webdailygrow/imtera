@@ -4,6 +4,7 @@ const WD=['воскресенье','понедельник','вторник','с
 const WDS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const MO=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const MOS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const DAYS=5;
 let games=[],cur=null,partner='',week=today0();
 const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBox=root.querySelector('[data-tg]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),doneText=root.querySelector('[data-done-text]'),authSub=root.querySelector('[data-auth-sub]');
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -18,7 +19,7 @@ function row(l,v){return '<div class="gw-gr"><span class="gw-gl">'+l+'</span><sp
 function show(s){root.querySelectorAll('.gw-step').forEach(el=>{el.hidden=el.dataset.step!==s;});}
 function isMobile(){return window.matchMedia('(max-width:640px)').matches;}
 async function loadWeek(){
-  const mon=week,sun=addDays(week,6);
+  const mon=week,sun=addDays(week,DAYS-1);
   wkLabel.textContent=mon.getDate()+' '+MOS[mon.getMonth()]+' – '+sun.getDate()+' '+MOS[sun.getMonth()];
   listEl.innerHTML='<div class="gw-load">Загрузка игр…</div>';
   try{const res=await fetch(API+'games&from='+iso(mon)+'&to='+iso(sun));const d=await res.json();if(d.error)throw 0;games=d.games||[];renderList();}
@@ -27,7 +28,7 @@ async function loadWeek(){
 function renderList(){ isMobile()?renderDays():renderGrid(); }
 function blockInner(g,full){return '<span class="gw-bbadge">'+kindFull(g.kind)+'</span><div class="gw-btime">'+g.time_start+' – '+g.time_end+'</div><div class="gw-bprice">'+g.price+' ₽</div><div class="gw-bfree">'+g.filled+' из '+g.capacity+'</div>';}
 function renderGrid(){
-  const days=[...Array(7)].map((_,i)=>addDays(week,i));
+  const days=[...Array(DAYS)].map((_,i)=>addDays(week,i));
   let START=10,END=20;
   games.forEach(g=>{let s=toH(g.time_start),e=toH(g.time_end);if(e<=s)e+=24;START=Math.min(START,Math.floor(s));END=Math.max(END,Math.ceil(e));});
   const ROW=44,hrs=END-START;const today=iso(new Date());
@@ -55,7 +56,7 @@ function renderDays(){
   });
   listEl.innerHTML=h;
 }
-root.querySelectorAll('[data-wk]').forEach(b=>b.addEventListener('click',()=>{const v=+b.getAttribute('data-wk');week=v===0?today0():addDays(week,v*7);loadWeek();}));
+root.querySelectorAll('[data-wk]').forEach(b=>b.addEventListener('click',()=>{const v=+b.getAttribute('data-wk');week=v===0?today0():addDays(week,v*DAYS);loadWeek();}));
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.querySelector('[data-step="list"]').hidden)renderList();},150);});
 async function openGame(id){
   try{const res=await fetch(API+'game&id='+id);const d=await res.json();if(d.error)throw 0;cur=d.game;renderGame(d.game,d.participants||[]);show('game');}
@@ -65,7 +66,7 @@ function renderGame(g,parts){
   partner='';
   const full=g.free<=0;
   const avl=[];parts.forEach(p=>{avl.push({t:esc((p.name||'?')[0]||'?'),n:esc(p.name||'')});if(p.partner)avl.push({t:esc((p.partner||'+')[0]||'+'),n:esc(p.partner)});});
-  const MAX=6,sh=Math.min(avl.length,MAX);let avs='';
+  const MAX=1,sh=Math.min(avl.length,MAX);let avs='';
   for(let i=0;i<sh;i++)avs+='<span class="gw-av" title="'+avl[i].n+'">'+avl[i].t+'</span>';
   const extra=g.filled-sh;if(extra>0)avs+='<span class="gw-av gw-avmore">+'+extra+'</span>';
   gheadEl.innerHTML='<div class="gw-avtop">'+avs+'</div>'
