@@ -63,19 +63,24 @@
 .gw-sbtn{width:34px;height:34px;border:1px solid #e6e6ea;background:#fff;border-radius:9px;font-size:20px;cursor:pointer;color:#1c1c20;line-height:1;display:flex;align-items:center;justify-content:center}
 .gw-sbtn:hover{background:#f6f6f8}
 .gw-foot{display:flex;gap:12px;margin-top:8px}
-.gw-join{flex:1;background:#1c1c20;color:#fff;border:0;border-radius:10px;padding:13px;font-size:15px;font-weight:600;cursor:pointer}
-.gw-join:disabled{background:#c9c9cf;cursor:not-allowed}
+.gw-join{flex:1;background:#f7e38b;color:#1c1c20;border:0;border-radius:11px;padding:12px 22px;font-size:16px;font-weight:600;cursor:pointer;transition:background .12s}
+.gw-join:hover{background:#e8d997}
+.gw-join:disabled{background:#eceae0;color:#9a9aa2;cursor:not-allowed}
+.gw-tgbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.gw-tgico{width:22px;height:22px;object-fit:contain;display:block}
 .gw-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#4a4a52;margin:10px 0;line-height:1.4}
 .gw-check input{margin-top:2px;width:16px;height:16px;flex:0 0 auto}
 .gw-check a{color:#2f80ed;text-decoration:underline}
 .gw-hint{text-align:center;color:#c0392b;font-size:13px;margin:0 0 12px}
 .gw-gated{transition:opacity .15s}
 .gw-tg{display:flex;justify-content:center;min-height:46px;margin:2px 0 10px}
-.gw-more{width:100%;background:#fff;border:1px solid #e6e6ea;border-radius:10px;padding:12px;font-size:14px;font-weight:600;color:#1c1c20;cursor:pointer}
+.gw-more{width:100%;background:#f7e38b;border:0;border-radius:11px;padding:12px 22px;font-size:16px;font-weight:600;color:#1c1c20;cursor:pointer;transition:background .12s}
+.gw-more:hover{background:#e8d997}
 .gw-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .gw-form input{border:1px solid #e6e6ea;border-radius:10px;padding:12px 14px;font-size:15px;box-sizing:border-box;width:100%;color:#1c1c20}
 .gw-form input:focus{outline:none;border-color:#e9b949}
-.gw-phone-btn{background:#5c7c53;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer}
+.gw-phone-btn{background:#f7e38b;color:#1c1c20;border:0;border-radius:11px;padding:12px 22px;font-size:16px;font-weight:600;cursor:pointer;transition:background .12s}
+.gw-phone-btn:hover{background:#e8d997}
 .gw-cerr{color:#e5484d;font-size:12px;margin:-4px 0 8px 26px}
 .gw-done{font-size:20px;font-weight:700;color:#2e7d32;text-align:center;margin:14px 0 8px}
 @media(max-width:640px){.gw{padding:18px 16px}.gw-ghead{flex-direction:column;gap:14px}.gw-gros{flex:1 1 auto}}

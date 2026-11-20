@@ -6,7 +6,7 @@ const MO=['января','февраля','марта','апреля','мая','
 const MOS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const DAYS=5;
 let games=[],cur=null,seatCount=1,week=today0();
-const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),seatEl=root.querySelector('[data-seat]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBox=root.querySelector('[data-tg]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),cerr1=root.querySelector('[data-cerr1]'),cerr2=root.querySelector('[data-cerr2]'),moreBtn=root.querySelector('[data-more]'),phoneForm=root.querySelector('[data-phoneform]'),nameEl=root.querySelector('[data-name]'),phoneEl=root.querySelector('[data-phone]'),phoneBtn=root.querySelector('[data-phone-submit]'),doneText=root.querySelector('[data-done-text]'),authSub=root.querySelector('[data-auth-sub]');
+const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),seatEl=root.querySelector('[data-seat]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBtn=root.querySelector('[data-tgbtn]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),cerr1=root.querySelector('[data-cerr1]'),cerr2=root.querySelector('[data-cerr2]'),moreBtn=root.querySelector('[data-more]'),phoneForm=root.querySelector('[data-phoneform]'),nameEl=root.querySelector('[data-name]'),phoneEl=root.querySelector('[data-phone]'),phoneBtn=root.querySelector('[data-phone-submit]'),doneText=root.querySelector('[data-done-text]'),authSub=root.querySelector('[data-auth-sub]');
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function today0(){const x=new Date();x.setHours(0,0,0,0);return x;}
@@ -91,11 +91,18 @@ root.querySelector('[data-seat-dec]').addEventListener('click',()=>{if(seatCount
 root.querySelector('[data-seat-inc]').addEventListener('click',()=>{if(seatCount<5){seatCount++;seatEl.textContent=seatCount;}});
 root.querySelector('[data-join]').addEventListener('click',()=>{
   authSub.textContent=cur.title+' · '+dayLabel(cur.d)+' · '+cur.time+' · мест: '+seatCount;
-  phoneForm.hidden=true;show('auth');renderTg();gate();
+  phoneForm.hidden=true;show('auth');loadTg();gate();
 });
 root.querySelector('[data-back-game]').addEventListener('click',()=>show('game'));
 root.querySelectorAll('[data-back-list]').forEach(b=>b.addEventListener('click',()=>{loadWeek();show('list');}));
-let tgLoaded=false;function renderTg(){if(tgLoaded)return;tgLoaded=true;const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;s.setAttribute('data-telegram-login','daily_appbot');s.setAttribute('data-size','large');s.setAttribute('data-radius','10');s.setAttribute('data-onauth','gwAuth(user)');s.setAttribute('data-request-access','write');tgBox.appendChild(s);}
+// кастомная Telegram-кнопка (жёлтая, как «Игры»): грузим telegram-widget.js ради window.Telegram.Login.auth
+const TG_BOT_ID='9103192346';
+let tgLoaded=false;function loadTg(){if(tgLoaded)return;tgLoaded=true;const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;document.head.appendChild(s);}
+tgBtn.addEventListener('click',()=>{
+  if(window.Telegram&&window.Telegram.Login&&window.Telegram.Login.auth){
+    window.Telegram.Login.auth({bot_id:TG_BOT_ID,request_access:'write'},u=>{if(u)gwAuth(u);});
+  }else{loadTg();alert('Telegram ещё загружается, нажмите ещё раз через секунду');}
+});
 function gate(){const ok=c1.checked&&c2.checked;gated.style.opacity=ok?'1':'.5';gated.style.pointerEvents=ok?'auto':'none';cerr1.style.display=c1.checked?'none':'block';cerr2.style.display=c2.checked?'none':'block';}
 c1.addEventListener('change',gate);c2.addEventListener('change',gate);
 moreBtn.addEventListener('click',()=>{phoneForm.hidden=!phoneForm.hidden;});
