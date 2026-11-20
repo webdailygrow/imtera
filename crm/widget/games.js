@@ -5,7 +5,8 @@ const WDS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const MO=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const MOS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const DAYS=5;
-let games=[],cur=null,seatCount=1,week=today0();
+const DEFAULT_IMG='/img/55036013.jpg';
+let games=[],cur=null,seatCount=1,week=today0(),selDay=null,filter='all';
 const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),seatEl=root.querySelector('[data-seat]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBtn=root.querySelector('[data-tgbtn]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),cerr1=root.querySelector('[data-cerr1]'),cerr2=root.querySelector('[data-cerr2]'),authInfo=root.querySelector('[data-authinfo]'),cPhone=root.querySelector('[data-c-phone]'),cName=root.querySelector('[data-c-name]'),cSurname=root.querySelector('[data-c-surname]'),cSubmit=root.querySelector('[data-contact-submit]'),contactSub=root.querySelector('[data-contact-sub]'),doneText=root.querySelector('[data-done-text]');
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
@@ -20,58 +21,42 @@ function show(s){root.querySelectorAll('.gw-step').forEach(el=>{el.hidden=el.dat
 function isMobile(){return window.matchMedia('(max-width:640px)').matches;}
 async function loadWeek(){
   const mon=week,sun=addDays(week,DAYS-1);
-  wkLabel.textContent=mon.getDate()+' '+MOS[mon.getMonth()]+' – '+sun.getDate()+' '+MOS[sun.getMonth()];
-  listEl.innerHTML='<div class="gw-load">Загрузка игр…</div>';
+  listEl.innerHTML='<div class="gw-load">Загрузка…</div>';
   try{const res=await fetch(API+'games&from='+iso(mon)+'&to='+iso(sun));const d=await res.json();if(d.error)throw 0;games=d.games||[];renderList();}
-  catch(e){listEl.innerHTML='<div class="gw-load">Не удалось загрузить игры. Обновите страницу.</div>';}
+  catch(e){listEl.innerHTML='<div class="gw-load">Не удалось загрузить. Обновите страницу.</div>';}
 }
-function renderList(){ isMobile()?renderDays():renderGrid(); }
-function blockInner(g,full){return '<span class="gw-bbadge">'+kindFull(g.kind)+'</span><div class="gw-btime">'+g.time_start+' – '+g.time_end+'</div><div class="gw-bprice">'+g.price+' ₽</div><div class="gw-bfree">'+g.filled+' из '+g.capacity+'</div>';}
-// раскладка пересекающихся игр по полосам внутри дня (как в календаре)
-function layoutDay(dayG){
-  const evs=dayG.map(g=>{let s=toH(g.time_start),e=toH(g.time_end);if(e<=s)e+=24;return {g,s,e};}).sort((a,b)=>a.s-b.s||a.e-b.e);
-  let i=0;
-  while(i<evs.length){
-    let j=i,maxEnd=evs[i].e;
-    while(j+1<evs.length && evs[j+1].s<maxEnd){ j++; maxEnd=Math.max(maxEnd,evs[j].e); }
-    const cluster=evs.slice(i,j+1),laneEnd=[];
-    cluster.forEach(ev=>{let lane=laneEnd.findIndex(end=>end<=ev.s);if(lane<0){lane=laneEnd.length;laneEnd.push(ev.e);}else laneEnd[lane]=ev.e;ev.lane=lane;});
-    cluster.forEach(ev=>ev.lanes=laneEnd.length);
-    i=j+1;
-  }
-  return evs;
+function hoursWord(h){if(h%1!==0)return 'часа';const n=h%100;if(n>=11&&n<=14)return 'часов';const dd=h%10;if(dd===1)return 'час';if(dd>=2&&dd<=4)return 'часа';return 'часов';}
+function dur(g){let h=toH(g.time_end)-toH(g.time_start);if(h<0)h+=24;const s=(h%1===0)?String(h):String(h).replace('.',',');return s+' '+hoursWord(h);}
+function fmtPrice(p){return String(p).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+function isClosed(g){return g.status && g.status!=='open';}
+function rowHtml(g){
+  const kind=g.kind||'game',closed=isClosed(g),full=g.free<=0;
+  const sub=[g.title,g.level].filter(Boolean).join(' • ');
+  const btn=closed?'<span class="gw-rbtn closed">Запись закрыта</span>':'<span class="gw-rbtn">'+(full?'В резерв':'Записаться')+'</span>';
+  return '<div class="gw-r'+(closed?' is-closed':'')+'" data-g="'+g.id+'">'
+    +'<div class="gw-r-time"><b>'+g.time_start+' – '+g.time_end+'</b><span>'+dur(g)+'</span></div>'
+    +'<div class="gw-r-mid"><span class="gw-badge '+kind+'">'+kindFull(kind)+'</span>'+(sub?'<div class="gw-r-sub">'+esc(sub)+'</div>':'')+'</div>'
+    +'<div class="gw-r-end"><span class="gw-cap'+(full?' full':'')+'">'+g.filled+' из '+g.capacity+' мест</span><span class="gw-r-price">'+fmtPrice(g.price)+' ₽</span>'+btn+'</div>'
+  +'</div>';
 }
-function renderGrid(){
-  const days=[...Array(DAYS)].map((_,i)=>addDays(week,i));
-  let START=10,END=20;
-  games.forEach(g=>{let s=toH(g.time_start),e=toH(g.time_end);if(e<=s)e+=24;START=Math.min(START,Math.floor(s));END=Math.max(END,Math.ceil(e));});
-  const ROW=44,hrs=END-START;const today=iso(new Date());
-  let tl='';for(let h=START;h<END;h++)tl+='<div class="gw-tl" style="height:'+ROW+'px">'+h+':00</div>';
-  let cols='';
-  days.forEach(d=>{
-    const ds=iso(d),dayG=games.filter(g=>g.d===ds);
-    let blk='';
-    layoutDay(dayG).forEach(ev=>{const g=ev.g,full=g.free<=0,w=100/ev.lanes,left=ev.lane*w;
-      blk+='<div class="gw-blk '+(g.kind==='training'?'train':'game')+(full?' full':'')+'" data-g="'+g.id+'" style="top:'+((ev.s-START)*ROW)+'px;height:'+((ev.e-ev.s)*ROW-5)+'px;left:calc('+left+'% + 2px);width:calc('+w+'% - 4px)">'+blockInner(g,full)+'</div>';});
-    cols+='<div class="gw-col"><div class="gw-ch'+(ds===today?' today':'')+'"><span>'+WDS[(d.getDay()+6)%7]+'</span><b>'+d.getDate()+'</b></div><div class="gw-cbody" style="height:'+(hrs*ROW)+'px">'+blk+'</div></div>';
-  });
-  listEl.innerHTML='<div class="gw-grid"><div class="gw-tcol"><div class="gw-ch gw-corner"></div><div class="gw-tbody">'+tl+'</div></div><div class="gw-cols">'+cols+'</div></div>';
+function renderList(){
+  const days=[...Array(DAYS)].map((_,i)=>addDays(week,i)),dayIso=days.map(iso);
+  if(!selDay||!dayIso.includes(selDay)) selDay=dayIso.find(ds=>games.some(g=>g.d===ds))||dayIso[0];
+  let tabs='<button type="button" class="gw-arrow" data-wk="-1">‹</button>';
+  days.forEach((d,i)=>{const ds=dayIso[i],has=games.some(g=>g.d===ds);
+    tabs+='<button type="button" class="gw-tab'+(ds===selDay?' on':'')+(has?'':' empty')+'" data-day="'+ds+'"><span>'+WDS[(d.getDay()+6)%7]+'</span><b>'+d.getDate()+' '+MOS[d.getMonth()]+'</b></button>';});
+  tabs+='<button type="button" class="gw-arrow" data-wk="1">›</button>';
+  const F=[['all','Все'],['game','Игры'],['training','Тренировки']];
+  let chips='';F.forEach(a=>{chips+='<button type="button" class="gw-chip'+(filter===a[0]?' on':'')+'" data-filter="'+a[0]+'">'+a[1]+'</button>';});
+  const list=games.filter(g=>g.d===selDay&&(filter==='all'||(g.kind||'game')===filter)).sort((a,b)=>a.time_start.localeCompare(b.time_start));
+  const rows=list.length?list.map(rowHtml).join(''):'<div class="gw-empty-day">На этот день записей нет.</div>';
+  listEl.innerHTML='<div class="gw-toolbar"><div class="gw-daystrip">'+tabs+'</div><div class="gw-filters">'+chips+'</div></div><div class="gw-rows">'+rows+'</div>';
 }
-function renderDays(){
-  const byDay={};games.forEach(g=>{(byDay[g.d]=byDay[g.d]||[]).push(g);});
-  const keys=Object.keys(byDay).sort();
-  if(!keys.length){listEl.innerHTML='<div class="gw-load">На этой неделе игр нет. Листайте ›.</div>';return;}
-  let h='';
-  keys.forEach(ds=>{
-    h+='<div class="gw-day">'+dayLabel(ds)+'</div>';
-    byDay[ds].forEach(g=>{const full=g.free<=0;
-      h+='<div class="gw-card'+(g.kind==='training'?' train':'')+'" data-g="'+g.id+'"><div class="gw-crow"><span class="gw-ctime">'+g.time_start+' – '+g.time_end+'</span><span class="gw-cap'+(full?' full':'')+'">'+g.filled+' из '+g.capacity+'</span></div>'
-        +'<div class="gw-cmeta">'+kindFull(g.kind)+' · '+g.price+' ₽</div></div>';});
-  });
-  listEl.innerHTML=h;
-}
-root.querySelectorAll('[data-wk]').forEach(b=>b.addEventListener('click',()=>{const v=+b.getAttribute('data-wk');week=v===0?today0():addDays(week,v*DAYS);loadWeek();}));
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.querySelector('[data-step="list"]').hidden)renderList();},150);});
+listEl.addEventListener('click',e=>{
+  const day=e.target.closest('[data-day]');if(day){selDay=day.getAttribute('data-day');renderList();return;}
+  const fl=e.target.closest('[data-filter]');if(fl){filter=fl.getAttribute('data-filter');renderList();return;}
+  const wk=e.target.closest('[data-wk]');if(wk){week=addDays(week,(+wk.getAttribute('data-wk'))*DAYS);selDay=null;loadWeek();}
+});
 async function openGame(id){
   try{const res=await fetch(API+'game&id='+id);const d=await res.json();if(d.error)throw 0;cur=d.game;renderGame(d.game,d.main||[],d.reserve_list||[]);show('game');}
   catch(e){alert('Не удалось открыть игру');}
@@ -84,20 +69,26 @@ function avatars(people,totalSeats){
   for(let i=used;i<totalSeats;i++) html+='<span class="gw-av gw-avg"></span>';
   return html||'<span class="gw-empty">—</span>';
 }
+function irow(ic,v){return '<div class="gw-irow"><i>'+ic+'</i><span>'+v+'</span></div>';}
 function renderGame(g,main,reserve){
   seatCount=1;seatEl.textContent='1';
-  const full=g.free<=0;
-  gheadEl.innerHTML='<div class="gw-ginfo">'
-      +'<div class="gw-gt">'+kindFull(g.kind)+'</div>'
-      +row('Дата и время', shortDate(g.d)+' | '+g.time_start+' – '+g.time_end)
-      +(g.location?row('Локация', esc(g.location)):'')
-      +row('Цена', '<b>'+g.price+' ₽</b>')
-      +(g.description?row('Описание', esc(g.description)):'')
+  const full=g.free<=0,kind=g.kind||'game';
+  const ginfo=root.querySelector('[data-ginfo]'),gros=root.querySelector('[data-gros]');
+  const img=g.image||DEFAULT_IMG;
+  ginfo.innerHTML=
+    '<div class="gw-gimg '+kind+'">'+(img?'<img src="'+esc(img)+'" alt="">':'<span class="gw-gimg-ph">🏐</span>')+'<span class="gw-gimg-badge '+kind+'">'+kindFull(kind)+'</span></div>'
+    +'<h3 class="gw-gtitle">'+esc(g.title||kindFull(kind))+'</h3>'
+    +(g.level?'<p class="gw-gdesc">'+esc(g.level)+'</p>':'')
+    +'<div class="gw-ginfo-rows">'
+      +irow('📅', shortDate(g.d))
+      +irow('🕒', g.time_start+' – '+g.time_end+' ('+dur(g)+')')
+      +(g.location?irow('📍', esc(g.location)):'')
+      +irow('👥', g.capacity+' мест')
     +'</div>'
-    +'<div class="gw-gros">'
-      +'<div class="gw-rosblk"><div class="gw-rost">Основа <b class="gw-pcnt'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</b></div><div class="gw-avgrid">'+avatars(main,g.filled)+'</div></div>'
-      +((g.reserve>0||full)?'<div class="gw-rosblk"><div class="gw-rost">Резерв <b>'+g.reserve+'</b></div><div class="gw-avgrid">'+avatars(reserve,g.reserve)+'</div></div>':'')
-    +'</div>';
+    +'<div class="gw-gprice"><span>Стоимость</span><b>'+fmtPrice(g.price)+' ₽</b></div>';
+  gros.innerHTML=
+     '<div class="gw-rosblk"><div class="gw-rost">Основа <b class="gw-pcnt'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</b></div><div class="gw-avgrid">'+avatars(main,g.filled)+'</div></div>'
+    +((g.reserve>0||full)?'<div class="gw-rosblk"><div class="gw-rost">Резерв <b>'+g.reserve+'</b></div><div class="gw-avgrid">'+avatars(reserve,g.reserve)+'</div></div>':'');
   const jb=root.querySelector('[data-join]');
   jb.disabled=false;jb.textContent=full?'В резерв':'Записаться';
 }
