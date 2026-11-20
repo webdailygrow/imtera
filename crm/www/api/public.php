@@ -71,22 +71,8 @@ if ($r === 'book') {
         if ($name === '' || $phone === '') fail('no_identity', 'Нужен вход через Telegram или имя и телефон');
     }
 
-    // клиент: по tg_id, иначе по телефону (дедуп)
-    $client = null;
-    if ($tgId) {
-        $st = $pdo->prepare("SELECT * FROM clients WHERE tg_id=?"); $st->execute([$tgId]); $client = $st->fetch();
-    }
-    if (!$client && $phone) {
-        $st = $pdo->prepare("SELECT * FROM clients WHERE phone=?"); $st->execute([$phone]); $client = $st->fetch();
-    }
-    if (!$client) {
-        $pdo->prepare("INSERT INTO clients (name, phone, tg_id) VALUES (?,?,?)")->execute([$name, $phone, $tgId]);
-        $cid = (int)$pdo->lastInsertId();
-    } else {
-        $cid = (int)$client['id'];
-        $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name), tg_id=COALESCE(?,tg_id) WHERE id=?")
-            ->execute([$name, $tgId, $cid]);
-    }
+    // клиент: дедуп (tg_id → телефон) + канал уведомлений
+    $cid = upsert_client($pdo, $name, $phone, $tgId);
 
     // проверка доступности и создание броней
     $created = [];
@@ -114,6 +100,31 @@ if ($r === 'book') {
         fail('server', 'Не удалось создать бронь', 500);
     }
     json_out(['ok' => true, 'bookings' => $created, 'message' => 'Заявка принята, менеджер подтвердит бронь.'], 201);
+}
+
+// upsert клиента: дедуп (tg_id → телефон) + мессенджер-агностичный канал уведомлений.
+// messenger: telegram|max|phone; messenger_id — id в этом канале (для telegram = tg_id).
+// Канал телеграма апгрейдит запись; телефон не перетирает уже привязанный канал.
+function upsert_client(PDO $pdo, string $name, string $phone, ?int $tgId): int {
+    $client = null;
+    if ($tgId) { $s = $pdo->prepare("SELECT * FROM clients WHERE tg_id=?"); $s->execute([$tgId]); $client = $s->fetch(); }
+    if (!$client && $phone !== '') { $s = $pdo->prepare("SELECT * FROM clients WHERE phone=?"); $s->execute([$phone]); $client = $s->fetch(); }
+    if (!$client) {
+        $channel   = $tgId ? 'telegram' : 'phone';
+        $channelId = $tgId ? (string)$tgId : null;
+        $pdo->prepare("INSERT INTO clients (name, phone, tg_id, messenger, messenger_id) VALUES (?,?,?,?,?)")
+            ->execute([$name, $phone, $tgId, $channel, $channelId]);
+        return (int)$pdo->lastInsertId();
+    }
+    $cid = (int)$client['id'];
+    $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name), tg_id=COALESCE(?,tg_id) WHERE id=?")
+        ->execute([$name, $tgId, $cid]);
+    if ($tgId) {
+        $pdo->prepare("UPDATE clients SET messenger='telegram', messenger_id=? WHERE id=?")->execute([(string)$tgId, $cid]);
+    } else {
+        $pdo->prepare("UPDATE clients SET messenger=COALESCE(messenger,'phone') WHERE id=?")->execute([$cid]);
+    }
+    return $cid;
 }
 
 // ---- Игры (сборные сессии) ----
@@ -207,17 +218,8 @@ if ($r === 'join') {
         if ($name === '' || $phone === '') fail('no_identity', 'Нужен вход через Telegram или имя и телефон');
     }
 
-    // клиент: по tg_id, иначе по телефону (дедуп)
-    $client = null;
-    if ($tgId) { $s = $pdo->prepare("SELECT * FROM clients WHERE tg_id=?"); $s->execute([$tgId]); $client = $s->fetch(); }
-    if (!$client && $phone) { $s = $pdo->prepare("SELECT * FROM clients WHERE phone=?"); $s->execute([$phone]); $client = $s->fetch(); }
-    if (!$client) {
-        $pdo->prepare("INSERT INTO clients (name, phone, tg_id) VALUES (?,?,?)")->execute([$name, $phone, $tgId]);
-        $cid = (int)$pdo->lastInsertId();
-    } else {
-        $cid = (int)$client['id'];
-        $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name), tg_id=COALESCE(?,tg_id) WHERE id=?")->execute([$name, $tgId, $cid]);
-    }
+    // клиент: дедуп (tg_id → телефон) + канал уведомлений
+    $cid = upsert_client($pdo, $name, $phone, $tgId);
 
     // уже записан?
     $ex = $pdo->prepare("SELECT id FROM game_registrations WHERE game_id=? AND client_id=? AND status IN ('active','reserve')");

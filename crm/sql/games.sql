@@ -85,6 +85,17 @@ PREPARE stp FROM @sp; EXECUTE stp; DEALLOCATE PREPARE stp;
 -- перенести старых «напарников» в seats
 UPDATE game_registrations SET seats=2 WHERE partner_name<>'' AND seats=1;
 
+-- мессенджер-агностичность клиента: канал уведомлений (telegram|max|phone) + id в нём.
+-- Вход пока только Telegram; MAX/др. добавляются как канал без переделки схемы.
+SET @cm := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='clients' AND COLUMN_NAME='messenger');
+SET @sm := IF(@cm=0, 'ALTER TABLE clients ADD COLUMN messenger VARCHAR(16) NULL', 'DO 0');
+PREPARE stm FROM @sm; EXECUTE stm; DEALLOCATE PREPARE stm;
+SET @cmi := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='clients' AND COLUMN_NAME='messenger_id');
+SET @smi := IF(@cmi=0, 'ALTER TABLE clients ADD COLUMN messenger_id VARCHAR(64) NULL', 'DO 0');
+PREPARE stmi FROM @smi; EXECUTE stmi; DEALLOCATE PREPARE stmi;
+-- бэкфилл из существующего tg_id
+UPDATE clients SET messenger='telegram', messenger_id=tg_id WHERE (messenger IS NULL OR messenger='') AND tg_id IS NOT NULL AND tg_id<>0;
+
 -- «Воскресная Движуха»: реальные участники (основа 12/12 + резерв) для блоков
 UPDATE games SET capacity=12, filled_extra=0 WHERE d='2026-11-22' AND title='Воскресная Движуха';
 
