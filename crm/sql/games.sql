@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS games (
     title VARCHAR(160) NOT NULL DEFAULT '',
     level VARCHAR(60) NOT NULL DEFAULT 'любой',
     kind ENUM('game','training') NOT NULL DEFAULT 'game',
+    location VARCHAR(160) NOT NULL DEFAULT '',
     courts_label VARCHAR(60) NOT NULL DEFAULT '',
     price INT NOT NULL DEFAULT 0,
     capacity INT NOT NULL DEFAULT 6,
@@ -57,10 +58,17 @@ SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DA
 SET @s := IF(@c=0, 'ALTER TABLE games ADD COLUMN kind ENUM(''game'',''training'') NOT NULL DEFAULT ''game'' AFTER level', 'DO 0');
 PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
 
+-- миграция: добавить location, если его нет
+SET @cl := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='games' AND COLUMN_NAME='location');
+SET @sl := IF(@cl=0, 'ALTER TABLE games ADD COLUMN location VARCHAR(160) NOT NULL DEFAULT '''' AFTER kind', 'DO 0');
+PREPARE stl FROM @sl; EXECUTE stl; DEALLOCATE PREPARE stl;
+-- заполнить локацию по умолчанию у демо-игр
+UPDATE games SET location='MatchPoint · Международная улица, 20' WHERE location='';
+
 -- демо-тренировка (для показа типа «тренировка» в сетке)
 INSERT INTO games (d,time_start,time_end,title,level,kind,courts_label,price,capacity,filled_extra,status,reg_deadline)
-SELECT '2026-11-21','11:00','13:00','Тренировка · приём и защита','любой','training','4',700,6,2,'open','2026-11-21 09:00:00'
-WHERE NOT EXISTS (SELECT 1 FROM games WHERE d='2026-11-21' AND title='Тренировка · приём и защита');
+SELECT '2026-11-21','11:00','13:00','Приём и защита','любой','training','4',700,6,2,'open','2026-11-21 09:00:00'
+WHERE NOT EXISTS (SELECT 1 FROM games WHERE d='2026-11-21' AND kind='training');
 
 -- демо-участники на «Воскресную Движуху» (к счётчику filled_extra=17 добавят 2 → 19/24)
 INSERT INTO clients (name,phone) SELECT 'GaLina','+79990000001' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000001');
