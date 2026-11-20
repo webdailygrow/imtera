@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS game_registrations (
     game_id INT NOT NULL,
     client_id INT NOT NULL,
     partner_name VARCHAR(120) NOT NULL DEFAULT '',
-    status ENUM('active','cancelled') NOT NULL DEFAULT 'active',
+    seats TINYINT NOT NULL DEFAULT 1,
+    status ENUM('active','reserve','cancelled') NOT NULL DEFAULT 'active',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_game (game_id),
     KEY idx_client (client_id)
@@ -70,20 +71,47 @@ INSERT INTO games (d,time_start,time_end,title,level,kind,courts_label,price,cap
 SELECT '2026-11-21','11:00','13:00','Приём и защита','любой','training','4',700,6,2,'open','2026-11-21 09:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM games WHERE d='2026-11-21' AND kind='training');
 
--- демо-участники на «Воскресную Движуху» (к счётчику filled_extra=17 добавят 2 → 19/24)
+-- миграция: добавить seats в регистрации, если нет
+SET @cs := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='game_registrations' AND COLUMN_NAME='seats');
+SET @ss := IF(@cs=0, 'ALTER TABLE game_registrations ADD COLUMN seats TINYINT NOT NULL DEFAULT 1 AFTER partner_name', 'DO 0');
+PREPARE sts FROM @ss; EXECUTE sts; DEALLOCATE PREPARE sts;
+-- статус reserve в enum (MODIFY идемпотентно)
+ALTER TABLE game_registrations MODIFY status ENUM('active','reserve','cancelled') NOT NULL DEFAULT 'active';
+-- перенести старых «напарников» в seats
+UPDATE game_registrations SET seats=2 WHERE partner_name<>'' AND seats=1;
+
+-- «Воскресная Движуха»: реальные участники (основа 12/12 + резерв) для блоков
+UPDATE games SET capacity=12, filled_extra=0 WHERE d='2026-11-22' AND title='Воскресная Движуха';
+
+-- основа (active)
 INSERT INTO clients (name,phone) SELECT 'GaLina','+79990000001' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000001');
 INSERT INTO clients (name,phone) SELECT 'Ксения','+79990000002' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000002');
+INSERT INTO clients (name,phone) SELECT 'Alexey','+79990000010' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000010');
+INSERT INTO clients (name,phone) SELECT 'valeria','+79990000011' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000011');
+INSERT INTO clients (name,phone) SELECT 'Lucker','+79990000012' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000012');
+INSERT INTO clients (name,phone) SELECT 'Павел','+79990000013' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000013');
+INSERT INTO clients (name,phone) SELECT 'Андрей','+79990000014' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000014');
+INSERT INTO clients (name,phone) SELECT 'Дмитрий','+79990000015' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000015');
+-- резерв (reserve)
+INSERT INTO clients (name,phone) SELECT 'RomanGi','+79990000020' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000020');
+INSERT INTO clients (name,phone) SELECT 'Munis','+79990000021' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000021');
+INSERT INTO clients (name,phone) SELECT 'Svetlana','+79990000022' WHERE NOT EXISTS (SELECT 1 FROM clients WHERE phone='+79990000022');
 
-INSERT INTO game_registrations (game_id,client_id,partner_name,status)
-SELECT g.id,c.id,'','active' FROM games g JOIN clients c ON c.phone='+79990000001'
-WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха'
-AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
-
-INSERT INTO game_registrations (game_id,client_id,partner_name,status)
-SELECT g.id,c.id,'','active' FROM games g JOIN clients c ON c.phone='+79990000002'
-WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха'
-AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+-- регистрации основы: (phone, seats)
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,1,'active' FROM games g JOIN clients c ON c.phone='+79990000001' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,1,'active' FROM games g JOIN clients c ON c.phone='+79990000002' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,2,'active' FROM games g JOIN clients c ON c.phone='+79990000010' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,2,'active' FROM games g JOIN clients c ON c.phone='+79990000011' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,1,'active' FROM games g JOIN clients c ON c.phone='+79990000012' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,2,'active' FROM games g JOIN clients c ON c.phone='+79990000013' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,1,'active' FROM games g JOIN clients c ON c.phone='+79990000014' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,1,'active' FROM games g JOIN clients c ON c.phone='+79990000015' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+-- регистрации резерва:
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,1,'reserve' FROM games g JOIN clients c ON c.phone='+79990000020' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,2,'reserve' FROM games g JOIN clients c ON c.phone='+79990000021' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
+INSERT INTO game_registrations (game_id,client_id,seats,status) SELECT g.id,c.id,4,'reserve' FROM games g JOIN clients c ON c.phone='+79990000022' WHERE g.d='2026-11-22' AND g.title='Воскресная Движуха' AND NOT EXISTS (SELECT 1 FROM game_registrations r WHERE r.game_id=g.id AND r.client_id=c.id);
 
 SELECT g.id, g.d, g.title, g.capacity, g.filled_extra,
-       g.filled_extra + COALESCE((SELECT SUM(1 + (r.partner_name<>'')) FROM game_registrations r WHERE r.game_id=g.id AND r.status='active'),0) AS filled
+       g.filled_extra + COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='active'),0) AS filled,
+       COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='reserve'),0) AS reserve
 FROM games g ORDER BY g.d, g.time_start;

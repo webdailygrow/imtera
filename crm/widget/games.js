@@ -5,8 +5,8 @@ const WDS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const MO=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const MOS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const DAYS=5;
-let games=[],cur=null,partner='',week=today0();
-const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBox=root.querySelector('[data-tg]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),doneText=root.querySelector('[data-done-text]'),authSub=root.querySelector('[data-auth-sub]');
+let games=[],cur=null,seatCount=1,week=today0();
+const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),seatEl=root.querySelector('[data-seat]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBox=root.querySelector('[data-tg]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),doneText=root.querySelector('[data-done-text]'),authSub=root.querySelector('[data-auth-sub]');
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function today0(){const x=new Date();x.setHours(0,0,0,0);return x;}
@@ -59,40 +59,49 @@ function renderDays(){
 root.querySelectorAll('[data-wk]').forEach(b=>b.addEventListener('click',()=>{const v=+b.getAttribute('data-wk');week=v===0?today0():addDays(week,v*DAYS);loadWeek();}));
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!root.querySelector('[data-step="list"]').hidden)renderList();},150);});
 async function openGame(id){
-  try{const res=await fetch(API+'game&id='+id);const d=await res.json();if(d.error)throw 0;cur=d.game;renderGame(d.game,d.participants||[]);show('game');}
+  try{const res=await fetch(API+'game&id='+id);const d=await res.json();if(d.error)throw 0;cur=d.game;renderGame(d.game,d.main||[],d.reserve_list||[]);show('game');}
   catch(e){alert('Не удалось открыть игру');}
 }
-function renderGame(g,parts){
-  partner='';
-  const full=g.free<=0;
-  const avl=[];parts.forEach(p=>{avl.push({t:esc((p.name||'?')[0]||'?'),n:esc(p.name||'')});if(p.partner)avl.push({t:esc((p.partner||'+')[0]||'+'),n:esc(p.partner)});});
-  const MAX=1,sh=Math.min(avl.length,MAX);let avs='';
-  for(let i=0;i<sh;i++)avs+='<span class="gw-av" title="'+avl[i].n+'">'+avl[i].t+'</span>';
-  const extra=g.filled-sh;if(extra>0)avs+='<span class="gw-av gw-avmore">+'+extra+'</span>';
-  gheadEl.innerHTML='<div class="gw-avtop">'+avs+'</div>'
-    +'<div class="gw-gt">'+kindFull(g.kind)+'</div>'
-    +row('Дата и время', shortDate(g.d)+' | '+g.time_start+' – '+g.time_end)
-    +(g.location?row('Локация', esc(g.location)):'')
-    +row('Цена', '<b>'+g.price+' ₽</b>')
-    +row('Участники', '<span class="gw-pcnt'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</span>')
-    +(g.description?row('Описание', esc(g.description)):'');
-  const jb=root.querySelector('[data-join]');
-  if(full){jb.disabled=true;jb.textContent='Мест нет';}else{jb.disabled=false;jb.textContent='Записаться';}
+// кружки: один на человека (бейдж +N для компании), остальное (счётчик без имён) — серые
+function avatars(people,totalSeats){
+  let html='',used=0;
+  people.forEach(p=>{const b=p.seats>1?'<span class="gw-avb">+'+(p.seats-1)+'</span>':'';
+    html+='<span class="gw-av gw-avp" title="'+esc(p.name||'')+'">'+esc((p.name||'?')[0]||'?')+b+'</span>';used+=p.seats;});
+  for(let i=used;i<totalSeats;i++) html+='<span class="gw-av gw-avg"></span>';
+  return html||'<span class="gw-empty">—</span>';
 }
+function renderGame(g,main,reserve){
+  seatCount=1;seatEl.textContent='1';
+  const full=g.free<=0;
+  gheadEl.innerHTML='<div class="gw-ginfo">'
+      +'<div class="gw-gt">'+kindFull(g.kind)+'</div>'
+      +row('Дата и время', shortDate(g.d)+' | '+g.time_start+' – '+g.time_end)
+      +(g.location?row('Локация', esc(g.location)):'')
+      +row('Цена', '<b>'+g.price+' ₽</b>')
+      +(g.description?row('Описание', esc(g.description)):'')
+    +'</div>'
+    +'<div class="gw-gros">'
+      +'<div class="gw-rosblk"><div class="gw-rost">Основа <b class="gw-pcnt'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</b></div><div class="gw-avgrid">'+avatars(main,g.filled)+'</div></div>'
+      +((g.reserve>0||full)?'<div class="gw-rosblk"><div class="gw-rost">Резерв <b>'+g.reserve+'</b></div><div class="gw-avgrid">'+avatars(reserve,g.reserve)+'</div></div>':'')
+    +'</div>';
+  const jb=root.querySelector('[data-join]');
+  jb.disabled=false;jb.textContent=full?'В резерв':'Записаться';
+}
+root.querySelector('[data-seat-dec]').addEventListener('click',()=>{if(seatCount>1){seatCount--;seatEl.textContent=seatCount;}});
+root.querySelector('[data-seat-inc]').addEventListener('click',()=>{if(seatCount<5){seatCount++;seatEl.textContent=seatCount;}});
 root.querySelector('[data-join]').addEventListener('click',()=>{
-  partner='';
-  authSub.textContent=cur.title+' · '+dayLabel(cur.d)+' · '+cur.time;
+  authSub.textContent=cur.title+' · '+dayLabel(cur.d)+' · '+cur.time+' · мест: '+seatCount;
   show('auth');gate();
 });
 root.querySelector('[data-back-game]').addEventListener('click',()=>show('game'));
 root.querySelectorAll('[data-back-list]').forEach(b=>b.addEventListener('click',()=>{loadWeek();show('list');}));
-let tgLoaded=false;function renderTg(){if(tgLoaded)return;tgLoaded=true;const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;s.setAttribute('data-telegram-login','crmsunvolleybot');s.setAttribute('data-size','large');s.setAttribute('data-radius','10');s.setAttribute('data-onauth','gwAuth(user)');s.setAttribute('data-request-access','write');tgBox.appendChild(s);}
+let tgLoaded=false;function renderTg(){if(tgLoaded)return;tgLoaded=true;const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;s.setAttribute('data-telegram-login','daily_appbot');s.setAttribute('data-size','large');s.setAttribute('data-radius','10');s.setAttribute('data-onauth','gwAuth(user)');s.setAttribute('data-request-access','write');tgBox.appendChild(s);}
 function gate(){const ok=c1.checked&&c2.checked;gated.style.opacity=ok?'1':'.35';gated.style.pointerEvents=ok?'auto':'none';hint.style.display=ok?'none':'block';if(ok)renderTg();}
 c1.addEventListener('change',gate);c2.addEventListener('change',gate);
 let sending=false;
 async function submit(identity){
   if(sending||!cur)return;sending=true;
-  const body=Object.assign({game_id:cur.id,partner_name:partner,consent:true},identity);
+  const body=Object.assign({game_id:cur.id,seats:seatCount,consent:true},identity);
   try{const res=await fetch(API+'join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await res.json();
     if(!res.ok||d.error){alert((d.error&&d.error.message)||'Не удалось записаться');sending=false;return;}
     doneText.textContent=cur.title+' · '+dayLabel(cur.d)+' · '+cur.time+'. '+(d.message||'');show('done');

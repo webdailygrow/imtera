@@ -117,16 +117,21 @@ if ($r === 'book') {
 }
 
 // ---- Игры (сборные сессии) ----
+function game_seats(PDO $pdo, int $gid, string $status): int {
+    $st = $pdo->prepare("SELECT COALESCE(SUM(seats),0) FROM game_registrations WHERE game_id=? AND status=?");
+    $st->execute([$gid, $status]);
+    return (int)$st->fetchColumn();
+}
 function game_filled(PDO $pdo, int $gid, int $extra): int {
-    $st = $pdo->prepare("SELECT COALESCE(SUM(1 + (partner_name<>'')),0) FROM game_registrations WHERE game_id=? AND status='active'");
-    $st->execute([$gid]);
-    return $extra + (int)$st->fetchColumn();
+    return $extra + game_seats($pdo, $gid, 'active');
 }
 function game_row(PDO $pdo, array $g): array {
-    $filled = game_filled($pdo, (int)$g['id'], (int)$g['filled_extra']);
+    $gid = (int)$g['id'];
+    $filled = game_filled($pdo, $gid, (int)$g['filled_extra']);
+    $reserve = game_seats($pdo, $gid, 'reserve');
     $cap = (int)$g['capacity'];
     return [
-        'id'       => (int)$g['id'],
+        'id'       => $gid,
         'd'        => $g['d'],
         'time'     => $g['time_start'] . '–' . $g['time_end'],
         'time_start' => $g['time_start'],
@@ -141,9 +146,17 @@ function game_row(PDO $pdo, array $g): array {
         'capacity' => $cap,
         'filled'   => $filled,
         'free'     => max(0, $cap - $filled),
+        'reserve'  => $reserve,
         'status'   => $g['status'],
         'deadline' => $g['reg_deadline'],
     ];
+}
+function game_people(PDO $pdo, int $gid, string $status): array {
+    $ps = $pdo->prepare("SELECT cl.name, r.seats FROM game_registrations r
+                         JOIN clients cl ON cl.id=r.client_id
+                         WHERE r.game_id=? AND r.status=? ORDER BY r.created_at");
+    $ps->execute([$gid, $status]);
+    return array_map(fn($p) => ['name' => $p['name'], 'seats' => (int)$p['seats']], $ps->fetchAll());
 }
 
 if ($r === 'games') {
@@ -160,22 +173,19 @@ if ($r === 'game') {
     $id = (int)($_GET['id'] ?? 0);
     $st = $pdo->prepare("SELECT * FROM games WHERE id=?"); $st->execute([$id]); $g = $st->fetch();
     if (!$g) fail('not_found', 'Игра не найдена', 404);
-    $ps = $pdo->prepare("SELECT cl.name, cl.tg_id, r.partner_name FROM game_registrations r
-                         JOIN clients cl ON cl.id=r.client_id
-                         WHERE r.game_id=? AND r.status='active' ORDER BY r.created_at");
-    $ps->execute([$id]);
-    $parts = array_map(fn($p) => [
-        'name'    => $p['name'],
-        'partner' => $p['partner_name'] !== '' ? $p['partner_name'] : null,
-    ], $ps->fetchAll());
-    json_out(['game' => game_row($pdo, $g), 'participants' => $parts]);
+    json_out([
+        'game'        => game_row($pdo, $g),
+        'main'        => game_people($pdo, $id, 'active'),
+        'reserve_list'=> game_people($pdo, $id, 'reserve'),
+    ]);
 }
 
 if ($r === 'join') {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('method', 'POST only', 405);
     $in = body_json();
     $gid = (int)($in['game_id'] ?? 0);
-    $partner = trim((string)($in['partner_name'] ?? ''));
+    $seats = (int)($in['seats'] ?? 1);
+    if ($seats < 1) $seats = 1; if ($seats > 5) $seats = 5;
     $tg = $in['tg'] ?? null;
     if (empty($in['consent'])) fail('consent', 'Нужно согласие на обработку ПДн', 422);
 
@@ -210,19 +220,22 @@ if ($r === 'join') {
     }
 
     // уже записан?
-    $ex = $pdo->prepare("SELECT id FROM game_registrations WHERE game_id=? AND client_id=? AND status='active'");
+    $ex = $pdo->prepare("SELECT id FROM game_registrations WHERE game_id=? AND client_id=? AND status IN ('active','reserve')");
     $ex->execute([$gid, $cid]);
     if ($ex->fetch()) fail('already', 'Вы уже записаны на эту игру', 409);
 
-    // места
-    $need = 1 + ($partner !== '' ? 1 : 0);
+    // есть ли место в основе — иначе в резерв
     $filled = game_filled($pdo, $gid, (int)$g['filled_extra']);
-    if ($filled + $need > (int)$g['capacity']) fail('full', 'Недостаточно мест на игре', 409);
+    $free = (int)$g['capacity'] - $filled;
+    $status = $free > 0 ? 'active' : 'reserve';
 
-    $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, partner_name, status) VALUES (?,?,?, 'active')")
-        ->execute([$gid, $cid, $partner]);
+    $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, seats, status) VALUES (?,?,?,?)")
+        ->execute([$gid, $cid, $seats, $status]);
 
-    json_out(['ok' => true, 'message' => 'Вы записаны на игру. Менеджер подтвердит участие.'], 201);
+    $msg = $status === 'active'
+        ? 'Вы записаны. За сутки до игры пришлём в Telegram ссылку на оплату.'
+        : 'Свободных мест нет — вы в резерве. Сообщим, если место освободится.';
+    json_out(['ok' => true, 'status' => $status, 'message' => $msg], 201);
 }
 
 fail('not_found', 'Неизвестный метод', 404);
