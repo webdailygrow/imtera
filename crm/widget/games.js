@@ -5,14 +5,13 @@ const WDS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const MO=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const MOS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 let games=[],cur=null,partner='',week=today0();
-const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),partsEl=root.querySelector('[data-parts]'),pcountEl=root.querySelector('[data-pcount]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBox=root.querySelector('[data-tg]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),nameEl=root.querySelector('[data-name]'),phoneEl=root.querySelector('[data-phone]'),phoneBtn=root.querySelector('[data-phone-submit]'),doneText=root.querySelector('[data-done-text]'),authSub=root.querySelector('[data-auth-sub]');
+const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBox=root.querySelector('[data-tg]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),doneText=root.querySelector('[data-done-text]'),authSub=root.querySelector('[data-auth-sub]');
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function today0(){const x=new Date();x.setHours(0,0,0,0);return x;}
 function dayLabel(ds){const d=new Date(ds+'T00:00:00');return WD[d.getDay()].charAt(0).toUpperCase()+WD[d.getDay()].slice(1)+', '+d.getDate()+' '+MO[d.getMonth()];}
 function toH(t){const p=(t||'0:0').split(':');return (+p[0])+((+p[1]||0)/60);}
 function esc(s){return(s==null?'':String(s)).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
-function kindLabel(k){return k==='training'?'Трен.':'Игра';}
 function kindFull(k){return k==='training'?'Тренировка':'Игра';}
 function shortDate(ds){const d=new Date(ds+'T00:00:00');return WDS[(d.getDay()+6)%7]+' '+d.getDate()+' '+MO[d.getMonth()];}
 function row(l,v){return '<div class="gw-gr"><span class="gw-gl">'+l+'</span><span class="gw-gv">'+v+'</span></div>';}
@@ -20,7 +19,7 @@ function show(s){root.querySelectorAll('.gw-step').forEach(el=>{el.hidden=el.dat
 function isMobile(){return window.matchMedia('(max-width:640px)').matches;}
 async function loadWeek(){
   const mon=week,sun=addDays(week,6);
-  wkLabel.textContent=mon.getDate()+'–'+sun.getDate()+' '+MOS[sun.getMonth()];
+  wkLabel.textContent=mon.getDate()+' '+MOS[mon.getMonth()]+' – '+sun.getDate()+' '+MOS[sun.getMonth()];
   listEl.innerHTML='<div class="gw-load">Загрузка игр…</div>';
   try{const res=await fetch(API+'games&from='+iso(mon)+'&to='+iso(sun));const d=await res.json();if(d.error)throw 0;games=d.games||[];renderList();}
   catch(e){listEl.innerHTML='<div class="gw-load">Не удалось загрузить игры. Обновите страницу.</div>';}
@@ -65,12 +64,16 @@ async function openGame(id){
 function renderGame(g,parts){
   partner='';
   const full=g.free<=0;
-  let avs='';parts.forEach(p=>{avs+='<span class="gw-av" title="'+esc(p.name||'')+'">'+esc((p.name||'?')[0]||'?')+'</span>';if(p.partner)avs+='<span class="gw-av gw-av2" title="'+esc(p.partner)+'">'+esc((p.partner||'+')[0]||'+')+'</span>';});
-  gheadEl.innerHTML='<div class="gw-gt">'+kindFull(g.kind)+'</div>'
+  const avl=[];parts.forEach(p=>{avl.push({t:esc((p.name||'?')[0]||'?'),n:esc(p.name||'')});if(p.partner)avl.push({t:esc((p.partner||'+')[0]||'+'),n:esc(p.partner)});});
+  const MAX=6,sh=Math.min(avl.length,MAX);let avs='';
+  for(let i=0;i<sh;i++)avs+='<span class="gw-av" title="'+avl[i].n+'">'+avl[i].t+'</span>';
+  const extra=g.filled-sh;if(extra>0)avs+='<span class="gw-av gw-avmore">+'+extra+'</span>';
+  gheadEl.innerHTML='<div class="gw-avtop">'+avs+'</div>'
+    +'<div class="gw-gt">'+kindFull(g.kind)+'</div>'
     +row('Дата и время', shortDate(g.d)+' | '+g.time_start+' – '+g.time_end)
     +(g.location?row('Локация', esc(g.location)):'')
     +row('Цена', '<b>'+g.price+' ₽</b>')
-    +'<div class="gw-gr"><span class="gw-gl">Участники</span><span class="gw-gv"><span class="gw-pcnt'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</span></span><span class="gw-avs">'+avs+'</span></div>'
+    +row('Участники', '<span class="gw-pcnt'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</span>')
     +(g.description?row('Описание', esc(g.description)):'');
   const jb=root.querySelector('[data-join]');
   if(full){jb.disabled=true;jb.textContent='Мест нет';}else{jb.disabled=false;jb.textContent='Записаться';}
@@ -96,7 +99,6 @@ async function submit(identity){
   sending=false;
 }
 window.gwAuth=function(user){submit({tg:user});};
-phoneBtn.addEventListener('click',()=>{const nm=(nameEl.value||'').trim(),ph=(phoneEl.value||'').trim();if(!nm||ph.replace(/\D/g,'').length<10){alert('Укажите имя и телефон');return;}submit({name:nm,phone:ph});});
 root.addEventListener('click',e=>{const o=e.target.closest('[data-g]');if(o){openGame(o.getAttribute('data-g'));}});
 loadWeek();
 }
