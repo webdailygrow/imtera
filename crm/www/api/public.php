@@ -117,8 +117,8 @@ function upsert_client(PDO $pdo, string $name, string $phone, ?int $tgId): int {
         return (int)$pdo->lastInsertId();
     }
     $cid = (int)$client['id'];
-    $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name), tg_id=COALESCE(?,tg_id) WHERE id=?")
-        ->execute([$name, $tgId, $cid]);
+    $pdo->prepare("UPDATE clients SET name=COALESCE(NULLIF(?,''),name), phone=COALESCE(NULLIF(?,''),phone), tg_id=COALESCE(?,tg_id) WHERE id=?")
+        ->execute([$name, $phone, $tgId, $cid]);
     if ($tgId) {
         $pdo->prepare("UPDATE clients SET messenger='telegram', messenger_id=? WHERE id=?")->execute([(string)$tgId, $cid]);
     } else {
@@ -205,16 +205,20 @@ if ($r === 'join') {
     if ($g['status'] !== 'open') fail('closed', 'Запись на игру закрыта', 409);
     if ($g['reg_deadline'] && strtotime($g['reg_deadline']) < time()) fail('deadline', 'Время записи истекло', 409);
 
-    // идентификация клиента: Telegram или имя+телефон
+    // идентификация клиента: Telegram (+ телефон/имя из формы) или имя+телефон
     $token = cfg()['tg_bot_token'];
+    $inName  = trim((string)($in['name'] ?? ''));
+    $inPhone = norm_phone((string)($in['phone'] ?? ''));
     $name = ''; $phone = ''; $tgId = null;
     if (is_array($tg) && !empty($tg['id'])) {
         if ($token !== '' && !tg_check($tg, $token)) fail('tg_invalid', 'Подпись Telegram не прошла проверку', 403);
         $tgId = (int)$tg['id'];
-        $name = trim(($tg['first_name'] ?? '') . ' ' . ($tg['last_name'] ?? '')) ?: ('tg' . $tgId);
+        // имя из формы «Ваши данные», иначе из Telegram-профиля
+        $name = $inName !== '' ? $inName : (trim(($tg['first_name'] ?? '') . ' ' . ($tg['last_name'] ?? '')) ?: ('tg' . $tgId));
+        $phone = $inPhone; // телефон вводится после входа через Telegram
     } else {
-        $name  = trim((string)($in['name'] ?? ''));
-        $phone = norm_phone((string)($in['phone'] ?? ''));
+        $name = $inName;
+        $phone = $inPhone;
         if ($name === '' || $phone === '') fail('no_identity', 'Нужен вход через Telegram или имя и телефон');
     }
 
