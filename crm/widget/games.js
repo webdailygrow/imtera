@@ -6,6 +6,12 @@ const MO=['января','февраля','марта','апреля','мая','
 const MOS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const DAYS=5;
 const DEFAULT_IMG='/img/55036013.jpg';
+const TRAINER_IMG={'Станислав Саломатов':'/img/55049263.jpg'};
+function trainerImg(n){return TRAINER_IMG[(n||'').trim()]||'';}
+function initials(n){return (n||'').trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();}
+function trAvatar(n,big){const img=trainerImg(n),c='gw-trav'+(big?' big':'');return img?'<span class="'+c+'"><img src="'+esc(img)+'" alt=""></span>':'<span class="'+c+' ph">'+esc(initials(n))+'</span>';}
+function locParts(loc){return (loc||'').split('·').map(s=>s.trim()).filter(Boolean);}
+function isPast(g){const t=new Date(g.d+'T'+(g.time_start||'00:00')+':00');return t.getTime()<Date.now();}
 let games=[],cur=null,seatCount=1,week=today0(),selDay=null,filter='all';
 const listEl=root.querySelector('[data-games]'),wkLabel=root.querySelector('[data-wk-label]'),gheadEl=root.querySelector('[data-ghead]'),seatEl=root.querySelector('[data-seat]'),hint=root.querySelector('[data-hint]'),gated=root.querySelector('[data-gated]'),tgBtn=root.querySelector('[data-tgbtn]'),c1=root.querySelector('[data-c1]'),c2=root.querySelector('[data-c2]'),cerr1=root.querySelector('[data-cerr1]'),cerr2=root.querySelector('[data-cerr2]'),authInfo=root.querySelector('[data-authinfo]'),cPhone=root.querySelector('[data-c-phone]'),cName=root.querySelector('[data-c-name]'),cSurname=root.querySelector('[data-c-surname]'),cSubmit=root.querySelector('[data-contact-submit]'),contactSub=root.querySelector('[data-contact-sub]'),doneText=root.querySelector('[data-done-text]');
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -32,23 +38,25 @@ function isClosed(g){return g.status && g.status!=='open';}
 function rowHtml(g){
   const kind=g.kind||'game',closed=isClosed(g),full=g.free<=0;
   const sub=[g.title,g.level].filter(Boolean).join(' • ');
+  const tr=(kind==='training'&&g.courts)?'<div class="gw-r-trainer">'+trAvatar(g.courts)+'<span>'+esc(g.courts)+'</span></div>':'';
   const btn=closed?'<span class="gw-rbtn closed">Запись закрыта</span>':'<span class="gw-rbtn">'+(full?'В резерв':'Записаться')+'</span>';
   return '<div class="gw-r'+(closed?' is-closed':'')+'" data-g="'+g.id+'">'
     +'<div class="gw-r-time"><b>'+g.time_start+' – '+g.time_end+'</b><span>'+dur(g)+'</span></div>'
-    +'<div class="gw-r-mid"><span class="gw-badge '+kind+'">'+kindFull(kind)+'</span>'+(sub?'<div class="gw-r-sub">'+esc(sub)+'</div>':'')+'</div>'
+    +'<div class="gw-r-mid"><span class="gw-badge '+kind+'">'+kindFull(kind)+'</span>'+(sub?'<div class="gw-r-sub">'+esc(sub)+'</div>':'')+tr+'</div>'
     +'<div class="gw-r-end"><span class="gw-cap'+(full?' full':'')+'">'+g.filled+' из '+g.capacity+' мест</span><span class="gw-r-price">'+fmtPrice(g.price)+' ₽</span>'+btn+'</div>'
   +'</div>';
 }
 function renderList(){
   const days=[...Array(DAYS)].map((_,i)=>addDays(week,i)),dayIso=days.map(iso);
-  if(!selDay||!dayIso.includes(selDay)) selDay=dayIso.find(ds=>games.some(g=>g.d===ds))||dayIso[0];
+  const hasDay=ds=>games.some(g=>g.d===ds&&!isPast(g));
+  if(!selDay||!dayIso.includes(selDay)) selDay=dayIso.find(hasDay)||dayIso[0];
   let tabs='<button type="button" class="gw-arrow" data-wk="-1">‹</button>';
-  days.forEach((d,i)=>{const ds=dayIso[i],has=games.some(g=>g.d===ds);
+  days.forEach((d,i)=>{const ds=dayIso[i],has=hasDay(ds);
     tabs+='<button type="button" class="gw-tab'+(ds===selDay?' on':'')+(has?'':' empty')+'" data-day="'+ds+'"><span>'+WDS[(d.getDay()+6)%7]+'</span><b>'+d.getDate()+' '+MOS[d.getMonth()]+'</b></button>';});
   tabs+='<button type="button" class="gw-arrow" data-wk="1">›</button>';
   const F=[['all','Все'],['game','Игры'],['training','Тренировки']];
   let chips='';F.forEach(a=>{chips+='<button type="button" class="gw-chip'+(filter===a[0]?' on':'')+'" data-filter="'+a[0]+'">'+a[1]+'</button>';});
-  const list=games.filter(g=>g.d===selDay&&(filter==='all'||(g.kind||'game')===filter)).sort((a,b)=>a.time_start.localeCompare(b.time_start));
+  const list=games.filter(g=>g.d===selDay&&(filter==='all'||(g.kind||'game')===filter)&&!isPast(g)).sort((a,b)=>a.time_start.localeCompare(b.time_start));
   const rows=list.length?list.map(rowHtml).join(''):'<div class="gw-empty-day">На этот день записей нет.</div>';
   listEl.innerHTML='<div class="gw-toolbar"><div class="gw-daystrip">'+tabs+'</div><div class="gw-filters">'+chips+'</div></div><div class="gw-rows">'+rows+'</div>';
 }
@@ -82,7 +90,8 @@ function renderGame(g,main,reserve){
     +'<div class="gw-ginfo-rows">'
       +irow('📅', shortDate(g.d))
       +irow('🕒', g.time_start+' – '+g.time_end+' ('+dur(g)+')')
-      +(g.location?irow('📍', esc(g.location)):'')
+      +(function(){const p=locParts(g.location);return (p[0]?irow('📍', esc(p[0])):'')+(p[1]?irow('🏠', esc(p[1])):'');})()
+      +((kind==='training'&&g.courts)?irow('🧑‍🏫', esc(g.courts)):'')
       +irow('👥', g.capacity+' мест')
     +'</div>'
     +'<div class="gw-gprice"><span>Стоимость</span><b>'+fmtPrice(g.price)+' ₽</b></div>';
@@ -95,9 +104,13 @@ function renderGame(g,main,reserve){
 root.querySelector('[data-seat-dec]').addEventListener('click',()=>{if(seatCount>1){seatCount--;seatEl.textContent=seatCount;}});
 root.querySelector('[data-seat-inc]').addEventListener('click',()=>{if(seatCount<5){seatCount++;seatEl.textContent=seatCount;}});
 function authRecap(g){
+  const p=locParts(g.location);
   return '<div class="gw-gt">'+kindFull(g.kind)+'</div>'
-    +row('Дата и время', shortDate(g.d)+' | '+g.time_start+' – '+g.time_end)
-    +(g.location?row('Локация', esc(g.location)):'')
+    +row('Дата', shortDate(g.d))
+    +row('Время', g.time_start+' – '+g.time_end)
+    +(p[0]?row('Локация', esc(p[0])):'')
+    +(p[1]?row('Адрес', esc(p[1])):'')
+    +((g.kind==='training'&&g.courts)?row('Тренер', esc(g.courts)):'')
     +row('Цена', '<b>'+g.price+' ₽</b>')
     +row('Количество мест', '<b>'+seatCount+'</b>')
     +(g.description?row('Описание', esc(g.description)):'');
@@ -113,12 +126,14 @@ root.querySelectorAll('[data-back-list]').forEach(b=>b.addEventListener('click',
 const TG_BOT_ID='9103192346';
 let tgLoaded=false;function loadTg(){if(tgLoaded)return;tgLoaded=true;const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;document.head.appendChild(s);}
 tgBtn.addEventListener('click',()=>{
+  if(!c1.checked||!c2.checked){cerr1.style.display=c1.checked?'none':'block';cerr2.style.display=c2.checked?'none':'block';return;}
   if(window.Telegram&&window.Telegram.Login&&window.Telegram.Login.auth){
     window.Telegram.Login.auth({bot_id:TG_BOT_ID,request_access:'write'},u=>{if(u)gwAuth(u);});
   }else{loadTg();alert('Telegram ещё загружается, нажмите ещё раз через секунду');}
 });
-function gate(){const ok=c1.checked&&c2.checked;gated.style.opacity=ok?'1':'.5';gated.style.pointerEvents=ok?'auto':'none';cerr1.style.display=c1.checked?'none':'block';cerr2.style.display=c2.checked?'none':'block';}
-c1.addEventListener('change',gate);c2.addEventListener('change',gate);
+function gate(){cerr1.style.display='none';cerr2.style.display='none';gated.style.opacity='1';gated.style.pointerEvents='auto';}
+c1.addEventListener('change',()=>{if(c1.checked)cerr1.style.display='none';});
+c2.addEventListener('change',()=>{if(c2.checked)cerr2.style.display='none';});
 // после входа через Telegram — шаг «Ваши данные»: телефон, имя, фамилия → Записаться
 let tgUser=null;
 cSubmit.addEventListener('click',()=>{
@@ -144,5 +159,14 @@ window.gwAuth=function(user){
   show('contact');
 };
 root.addEventListener('click',e=>{const o=e.target.closest('[data-g]');if(o){openGame(o.getAttribute('data-g'));}});
+// ✕ закрытие модалки-хоста (Flexbe/любой сайт): ищем кнопку закрытия контейнера, иначе Esc
+const xBtn=root.querySelector('[data-gw-close]');
+if(xBtn)xBtn.addEventListener('click',()=>{
+  const m=root.closest('[class*="modal"],[class*="popup"],[data-modal],[role="dialog"]');
+  const sel='[data-modal-close],[data-popup-close],.modal__close,.popup__close,[class*="close"],[aria-label="Закрыть"],[aria-label="Close"]';
+  let b=m&&m.querySelector(sel);
+  if(b&&b!==xBtn){b.click();return;}
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',keyCode:27,which:27,bubbles:true}));
+});
 loadWeek();
 }

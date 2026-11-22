@@ -185,13 +185,11 @@ table.grid{border-collapse:separate;border-spacing:4px}
 <div id="app" class="hidden">
   <div class="shell">
     <aside class="side">
-      <div class="brand"><span class="dot"></span>SunVolley</div>
-      <div class="side-sec">Записи</div>
       <nav id="nav">
-        <a class="nav on" data-nav="sched"><span class="ic">📅</span>Расписание <span class="cnt hidden" id="nav-new"></span></a>
-        <a class="nav" data-nav="games"><span class="ic">🏐</span>Игры</a>
-        <a class="nav" data-nav="cli"><span class="ic">👥</span>Клиенты</a>
-        <a class="nav" data-nav="serv"><span class="ic">🎾</span>Услуги</a>
+        <a class="nav on" data-nav="sched">Расписание <span class="cnt hidden" id="nav-new"></span></a>
+        <a class="nav" data-nav="games">Игры</a>
+        <a class="nav" data-nav="cli">Клиенты</a>
+        <a class="nav" data-nav="serv">Услуги</a>
       </nav>
       <div class="side-foot"><span class="who" id="who"></span><button class="btn ghost sm" id="logout">Выйти</button></div>
     </aside>
