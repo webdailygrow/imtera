@@ -1,7 +1,11 @@
 .gw{position:relative;max-width:1060px;margin:0 auto;background:#fff;border-radius:16px;padding:22px 22px;box-sizing:border-box;max-height:calc(100vh - 48px);overflow:auto}
-.gw-x{position:absolute;top:12px;right:12px;z-index:5;width:34px;height:34px;border:0;border-radius:50%;background:#f1f1f3;color:#5a5a62;font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s}
-.gw-x:hover{background:#e6e6ea;color:#1c1c20}
 .gw-title{padding-right:40px}
+.gw-badge.camp{color:#b26a00;background:#fdf1dc}
+.gw-gimg.camp{background:linear-gradient(135deg,#ffe3b0,#ffcf7a 55%,#f5b84e)}
+.gw-gimg-badge.camp{color:#b26a00}
+.gw-campr{align-items:flex-start}
+.gw-camp-title{font-size:17px;font-weight:700;color:#1c1c20;line-height:1.25}
+.gw-camp-loc{font-size:13px;color:#8a8a92}
 /* тренер в строке списка и аватар */
 .gw-r-trainer{display:flex;align-items:center;gap:8px;font-size:13px;color:#4a4a52;margin-top:2px}
 .gw-trav{display:inline-flex;width:28px;height:28px;border-radius:50%;overflow:hidden;flex:0 0 auto;background:#e8edf6;color:#1d5bd4;font-size:11px;font-weight:700;align-items:center;justify-content:center}

@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS games (
     time_end VARCHAR(5) NOT NULL DEFAULT '',
     title VARCHAR(160) NOT NULL DEFAULT '',
     level VARCHAR(60) NOT NULL DEFAULT 'любой',
-    kind ENUM('game','training') NOT NULL DEFAULT 'game',
+    kind ENUM('game','training','camp') NOT NULL DEFAULT 'game',
     location VARCHAR(160) NOT NULL DEFAULT '',
     courts_label VARCHAR(60) NOT NULL DEFAULT '',
     price INT NOT NULL DEFAULT 0,
@@ -43,8 +43,10 @@ CREATE TABLE IF NOT EXISTS game_registrations (
 
 -- миграция для существующих БД: добавить kind, если его нет (MySQL 5.7 без IF NOT EXISTS)
 SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='games' AND COLUMN_NAME='kind');
-SET @s := IF(@c=0, 'ALTER TABLE games ADD COLUMN kind ENUM(''game'',''training'') NOT NULL DEFAULT ''game'' AFTER level', 'DO 0');
+SET @s := IF(@c=0, 'ALTER TABLE games ADD COLUMN kind ENUM(''game'',''training'',''camp'') NOT NULL DEFAULT ''game'' AFTER level', 'DO 0');
 PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+-- миграция: расширить enum kind значением 'camp' (кемпы)
+ALTER TABLE games MODIFY kind ENUM('game','training','camp') NOT NULL DEFAULT 'game';
 
 -- миграция: добавить location, если его нет
 SET @cl := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='games' AND COLUMN_NAME='location');
