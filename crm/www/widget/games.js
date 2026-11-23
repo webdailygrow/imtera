@@ -151,7 +151,7 @@ root.querySelector('[data-join]').addEventListener('click',()=>{
 root.querySelector('[data-back-game]').addEventListener('click',()=>show('game'));
 root.querySelector('[data-back-auth]').addEventListener('click',()=>show('auth'));
 root.querySelectorAll('[data-back-list]').forEach(b=>b.addEventListener('click',()=>{loadWeek();show('list');}));
-const TG_BOT='crmsunvolleybot';
+const TG_BOT='daily_appbot';
 const CBID='gwAuth_'+Math.random().toString(36).slice(2);
 const hint=root.querySelector('[data-tghint]');
 let tgLoaded=false;

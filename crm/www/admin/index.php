@@ -188,8 +188,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
   <div class="shell">
     <aside class="side">
       <nav id="nav">
-        <a class="nav on" data-nav="sched">Расписание <span class="cnt hidden" id="nav-new"></span></a>
-        <a class="nav" data-nav="games">Игры</a>
+        <a class="nav on" data-nav="games">Игры</a>
         <a class="nav" data-nav="cli">Клиенты</a>
         <a class="nav" data-nav="set">Настройки</a>
       </nav>
@@ -197,23 +196,8 @@ table.grid{border-collapse:separate;border-spacing:4px}
     </aside>
 
     <main class="main">
-      <!-- РАСПИСАНИЕ -->
-      <section id="v-sched">
-        <div class="page-head"><h1 class="h1">Расписание</h1><div class="sub">Аренда площадки по дням и кортам. Онлайн-заявки с сайта попадают сюда автоматически.</div></div>
-        <div class="cal-top">
-          <div class="cal-nav"><button id="cal-prev">‹</button><button class="cal-label" id="cal-label"></button><button id="cal-next">›</button></div>
-          <button class="btn ghost sm" id="cal-today">Сегодня</button>
-          <div class="seg" id="cal-views"><button data-view="day">День</button><button data-view="week" class="on">Неделя</button><button data-view="month">Месяц</button></div>
-          <div class="seg mode" id="cal-mode"><button data-mode="cal" class="on" title="Календарь">▦</button><button data-mode="slots" title="Слоты и цены">≣</button></div>
-          <select id="cal-court"><option value="">Все корты</option></select>
-          <span style="flex:1"></span>
-          <button class="btn" id="cal-add">＋ Добавить запись</button>
-        </div>
-        <div id="cal-body"></div>
-      </section>
-
       <!-- ИГРЫ -->
-      <section id="v-games" hidden>
+      <section id="v-games">
         <div class="page-head"><h1 class="h1">Игры</h1><div class="sub">Сборные игры и тренировки. Запись с сайта попадает в состав; «Основа» не больше вместимости, остальные — в «Резерв». Отмечайте оплату — неоплативших можно переводить в резерв.</div></div>
         <div class="cal-top">
           <div class="cal-nav"><button id="g-prev">‹</button><button class="cal-label" id="g-label"></button><button id="g-next">›</button></div>
@@ -246,12 +230,6 @@ table.grid{border-collapse:separate;border-spacing:4px}
           <div class="card-s">Для тренировок: кто проводит. Выбирается из списка, когда тип события — «Тренировка». Клик по имени — переименовать.</div>
           <div id="trainers_list"></div>
           <div style="margin-top:12px"><a id="trainer_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить тренера</a></div>
-        </div>
-        <div class="card">
-          <div class="sub-head"><div class="card-t">Корты аренды</div></div>
-          <div class="card-s">«Активен» = корт виден в виджете аренды на сайте. Цена применяется ко всем будущим слотам корта. Клик по названию — переименовать.</div>
-          <div id="courts_list"></div>
-          <div style="margin-top:12px"><a id="court_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить корт</a></div>
         </div>
       </section>
     </main>
@@ -352,15 +330,14 @@ $('#logout').onclick = async ()=>{ await api('logout',{method:'POST'}); location
 function showApp(user){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = user.name+' · '+user.role;
-  renderCal(); refreshBadge();
+  loadGames();
 }
 
 // ---- left nav ----
 document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{
   document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on')); n.classList.add('on');
   const v=n.dataset.nav;
-  $('#v-sched').hidden=v!=='sched'; $('#v-games').hidden=v!=='games'; $('#v-cli').hidden=v!=='cli'; $('#v-set').hidden=v!=='set';
-  if(v==='sched')renderCal();
+  $('#v-games').hidden=v!=='games'; $('#v-cli').hidden=v!=='cli'; $('#v-set').hidden=v!=='set';
   if(v==='games')loadGames();
   if(v==='cli')loadClients();
   if(v==='set')loadSettings();
@@ -429,13 +406,15 @@ function bindCal(){
   $('#cal-body').querySelectorAll('.day-cell').forEach(c=>c.onclick=(ev)=>{ if(ev.target.closest('[data-ev]'))return; openAdd({date:c.dataset.date,court_id:c.dataset.court,hour:c.dataset.hour}); });
 }
 function setView(v){ calView=v; document.querySelectorAll('#cal-views button').forEach(b=>b.classList.toggle('on',b.dataset.view===v)); renderCal(); }
-$('#cal-views').onclick=e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);};
-$('#cal-mode').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;calMode=b.dataset.mode;document.querySelectorAll('#cal-mode button').forEach(x=>x.classList.toggle('on',x.dataset.mode===calMode));renderCal();};
-$('#cal-court').onchange=e=>{courtFilter=e.target.value;renderCal();};
-$('#cal-today').onclick=()=>{cur=new Date();renderCal();};
-$('#cal-prev').onclick=()=>{nav(-1);}; $('#cal-next').onclick=()=>{nav(1);};
 function nav(dir){ if(calView==='week')cur=addDays(cur,7*dir); else if(calView==='month')cur=new Date(cur.getFullYear(),cur.getMonth()+dir,1); else cur=addDays(cur,dir); renderCal(); }
-$('#cal-add').onclick=()=>openAdd({date:iso(cur)});
+if($('#cal-views')){ // раздел «Расписание» удалён; обработчики вешаем только если он есть
+  $('#cal-views').onclick=e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);};
+  $('#cal-mode').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;calMode=b.dataset.mode;document.querySelectorAll('#cal-mode button').forEach(x=>x.classList.toggle('on',x.dataset.mode===calMode));renderCal();};
+  $('#cal-court').onchange=e=>{courtFilter=e.target.value;renderCal();};
+  $('#cal-today').onclick=()=>{cur=new Date();renderCal();};
+  $('#cal-prev').onclick=()=>{nav(-1);}; $('#cal-next').onclick=()=>{nav(1);};
+  $('#cal-add').onclick=()=>openAdd({date:iso(cur)});
+}
 
 // ---- слоты и цены (режим ≣) ----
 function renderSlots(){
@@ -520,7 +499,7 @@ function closeEv(){ $('#ev-modal').classList.add('hidden'); }
 $('#ev-x').onclick=closeEv;
 $('#ev-modal').onclick=e=>{ if(e.target.id==='ev-modal')closeEv(); };
 
-async function refreshBadge(){ try{ const d=await api('bookings&status=new'); const n=(d.items||[]).length; const b=$('#nav-new'); if(n){b.textContent=n;b.classList.remove('hidden');}else b.classList.add('hidden'); }catch(e){} }
+async function refreshBadge(){ const b=$('#nav-new'); if(!b)return; try{ const d=await api('bookings&status=new'); const n=(d.items||[]).length; if(n){b.textContent=n;b.classList.remove('hidden');}else b.classList.add('hidden'); }catch(e){} }
 
 // =================== КЛИЕНТЫ ===================
 $('#cli_search').onclick = loadClients;
@@ -540,7 +519,7 @@ async function loadClients(){
 
 // =================== НАСТРОЙКИ (площадки, тренеры, корты) ===================
 let VENUES_CACHE=[], TRAINERS_CACHE=[];
-function loadSettings(){ loadVenues(); loadTrainers(); loadCourts(); }
+function loadSettings(){ loadVenues(); loadTrainers(); }
 
 // ---- площадки ----
 async function ensureVenues(){ if(!VENUES_CACHE.length){ try{const d=await api('venues');VENUES_CACHE=d.items||[];}catch(e){} } return VENUES_CACHE; }
@@ -600,8 +579,8 @@ async function loadCourts(){
     row.appendChild(left); row.appendChild(right); $('#courts_list').appendChild(row);
   });
 }
-$('#court_add').onclick=async ()=>{ const v=prompt('Название нового корта:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
-  try{ await api('courts',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); COURTS_CACHE=[]; $('#cal-court').innerHTML='<option value="">Все корты</option>'; loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
+if($('#court_add')) $('#court_add').onclick=async ()=>{ const v=prompt('Название нового корта:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
+  try{ await api('courts',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); COURTS_CACHE=[]; loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
 
 // =================== ИГРЫ ===================
 let gWeek=startOfWeek(new Date()), G_CACHE={}, G_ITEMS=[], gView='grid', curG=null;
