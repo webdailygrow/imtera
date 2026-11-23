@@ -66,6 +66,8 @@ label{font-size:13px;color:var(--mut)}
 .ev.ev-green{background:#eef7f0;border-left-color:#2e7d32}
 .ev.ev-amber{background:#fff7e6;border-left-color:#e9a23b}
 .ev.ev-grey{background:#f3f3f5;border-left-color:#c9c9cf;opacity:.65}
+.ev.ev-train{background:#eef2fb;border-left-color:#2f6fb0}
+.ev .ev-k{font-weight:600}
 /* month */
 .mo-head{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:6px;font-size:11px;color:var(--mut);text-transform:uppercase}
 .mo-head>div{text-align:center}
@@ -189,7 +191,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
         <a class="nav on" data-nav="sched">Расписание <span class="cnt hidden" id="nav-new"></span></a>
         <a class="nav" data-nav="games">Игры</a>
         <a class="nav" data-nav="cli">Клиенты</a>
-        <a class="nav" data-nav="serv">Услуги</a>
+        <a class="nav" data-nav="set">Настройки</a>
       </nav>
       <div class="side-foot"><span class="who" id="who"></span><button class="btn ghost sm" id="logout">Выйти</button></div>
     </aside>
@@ -216,6 +218,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
         <div class="cal-top">
           <div class="cal-nav"><button id="g-prev">‹</button><button class="cal-label" id="g-label"></button><button id="g-next">›</button></div>
           <button class="btn ghost sm" id="g-today">Сегодня</button>
+          <div class="seg" id="g-views"><button data-gview="grid" class="on">Сетка</button><button data-gview="list">Список</button></div>
           <span style="flex:1"></span>
           <button class="btn" id="g-add">＋ Добавить игру</button>
         </div>
@@ -229,17 +232,24 @@ table.grid{border-collapse:separate;border-spacing:4px}
         <div class="card"><div id="cli_list"></div></div>
       </section>
 
-      <!-- УСЛУГИ -->
-      <section id="v-serv" hidden>
-        <div class="page-head"><h1 class="h1">Услуги</h1><div class="sub">Аренда площадки и её ресурсы — корты. Цена и доступность управляют и сайтом, и расписанием.</div></div>
+      <!-- НАСТРОЙКИ -->
+      <section id="v-set" hidden>
+        <div class="page-head"><h1 class="h1">Настройки</h1><div class="sub">Справочники для расписания: площадки (локации игр и тренировок), тренеры и корты аренды.</div></div>
         <div class="card" style="margin-bottom:14px">
-          <div class="card-t">Аренда площадки (корт · час)</div>
-          <div class="card-s">Единственная услуга клуба в этом кабинете. Клиент выбирает корт, дату и час в виджете на сайте; цена берётся из слота расписания. Управляйте ценой и доступностью кортов ниже.</div>
-          <div class="svcrow"><span><b>Аренда корта</b> <span class="muted">· почасовая</span></span><span class="svc-p" id="price-range">—</span></div>
+          <div class="sub-head"><div class="card-t">Площадки</div></div>
+          <div class="card-s">Локации для игр и тренировок. Выбираются из списка при создании игры. Клик по названию — переименовать.</div>
+          <div id="venues_list"></div>
+          <div style="margin-top:12px"><a id="venue_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить площадку</a></div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="sub-head"><div class="card-t">Тренеры</div></div>
+          <div class="card-s">Для тренировок: кто проводит. Выбирается из списка, когда тип события — «Тренировка». Клик по имени — переименовать.</div>
+          <div id="trainers_list"></div>
+          <div style="margin-top:12px"><a id="trainer_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить тренера</a></div>
         </div>
         <div class="card">
-          <div class="sub-head"><div class="card-t">Ресурсы — корты</div></div>
-          <div class="card-s">«Активен» = корт виден в виджете на сайте. Цена применяется ко всем будущим слотам корта. Клик по названию — переименовать.</div>
+          <div class="sub-head"><div class="card-t">Корты аренды</div></div>
+          <div class="card-s">«Активен» = корт виден в виджете аренды на сайте. Цена применяется ко всем будущим слотам корта. Клик по названию — переименовать.</div>
           <div id="courts_list"></div>
           <div style="margin-top:12px"><a id="court_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить корт</a></div>
         </div>
@@ -282,7 +292,8 @@ table.grid{border-collapse:separate;border-spacing:4px}
       <div><label>Дата</label><input type="date" id="ge-date"></div>
       <div><label>Начало</label><input type="time" id="ge-ts"></div>
       <div><label>Конец</label><input type="time" id="ge-te"></div>
-      <div><label>Локация</label><input id="ge-loc" placeholder="MatchPoint · …"></div>
+      <div><label>Локация (площадка)</label><select id="ge-loc"></select></div>
+      <div id="ge-tr-wrap" hidden><label>Тренер</label><select id="ge-tr"></select></div>
       <div><label>Цена, ₽</label><input type="number" id="ge-price" value="0"></div>
       <div><label>Вместимость (основа)</label><input type="number" id="ge-cap" value="12"></div>
       <div><label>Статус</label><select id="ge-status"><option value="open">Открыта</option><option value="closed">Закрыта</option><option value="cancelled">Отменена</option></select></div>
@@ -348,11 +359,11 @@ function showApp(user){
 document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{
   document.querySelectorAll('.nav').forEach(x=>x.classList.remove('on')); n.classList.add('on');
   const v=n.dataset.nav;
-  $('#v-sched').hidden=v!=='sched'; $('#v-games').hidden=v!=='games'; $('#v-cli').hidden=v!=='cli'; $('#v-serv').hidden=v!=='serv';
+  $('#v-sched').hidden=v!=='sched'; $('#v-games').hidden=v!=='games'; $('#v-cli').hidden=v!=='cli'; $('#v-set').hidden=v!=='set';
   if(v==='sched')renderCal();
   if(v==='games')loadGames();
   if(v==='cli')loadClients();
-  if(v==='serv')loadCourts();
+  if(v==='set')loadSettings();
 });
 
 // =================== РАСПИСАНИЕ (календарь) ===================
@@ -527,11 +538,50 @@ async function loadClients(){
   h+='</tbody></table>'; $('#cli_list').innerHTML=h;
 }
 
-// =================== УСЛУГИ / КОРТЫ ===================
+// =================== НАСТРОЙКИ (площадки, тренеры, корты) ===================
+let VENUES_CACHE=[], TRAINERS_CACHE=[];
+function loadSettings(){ loadVenues(); loadTrainers(); loadCourts(); }
+
+// ---- площадки ----
+async function ensureVenues(){ if(!VENUES_CACHE.length){ try{const d=await api('venues');VENUES_CACHE=d.items||[];}catch(e){} } return VENUES_CACHE; }
+async function loadVenues(){
+  const d=await api('venues&all=1'); VENUES_CACHE=(d.items||[]).filter(v=>v.active);
+  renderSettingList('#venues_list','venues', d.items||[], 'Площадок нет');
+}
+// ---- тренеры ----
+async function ensureTrainers(){ if(!TRAINERS_CACHE.length){ try{const d=await api('trainers');TRAINERS_CACHE=d.items||[];}catch(e){} } return TRAINERS_CACHE; }
+async function loadTrainers(){
+  const d=await api('trainers&all=1'); TRAINERS_CACHE=(d.items||[]).filter(t=>t.active);
+  renderSettingList('#trainers_list','trainers', d.items||[], 'Тренеров нет');
+}
+function renderSettingList(sel, res, items, empty){
+  const box=$(sel); box.innerHTML='';
+  if(!items.length){ box.innerHTML='<div class="muted">'+empty+'</div>'; return; }
+  items.forEach(it=>{
+    const row=el('div','svcrow');
+    const left=el('span'); left.style.minWidth='0';
+    left.innerHTML='<b data-rename style="cursor:pointer">'+esc(it.name)+'</b>'+(it.active?'':' <span class="muted" style="font-size:12px">· скрыт</span>');
+    const right=el('span','row');
+    const tog=el('button','togg'+(it.active?' on':''), it.active?'Активен':'Скрыт');
+    tog.onclick=async ()=>{ try{ await api(res,{method:'POST',body:JSON.stringify({action:'toggle',id:it.id})}); invalidateSettings(res); loadSettings(); }catch(e){alert(e.message||'Ошибка');} };
+    const del=el('button','iconbtn','✕'); del.title='Удалить';
+    del.onclick=async ()=>{ if(!confirm('Удалить «'+it.name+'»? На уже созданных играх это не отразится.'))return;
+      try{ await api(res,{method:'POST',body:JSON.stringify({action:'delete',id:it.id})}); invalidateSettings(res); loadSettings(); }catch(e){alert(e.message||'Ошибка');} };
+    right.appendChild(tog); right.appendChild(del);
+    left.querySelector('[data-rename]').onclick=async ()=>{ const v=prompt('Название:', it.name); if(v===null)return; const nm=v.trim(); if(!nm)return;
+      try{ await api(res,{method:'POST',body:JSON.stringify({action:'rename',id:it.id,name:nm})}); invalidateSettings(res); loadSettings(); }catch(e){alert(e.message||'Ошибка');} };
+    row.appendChild(left); row.appendChild(right); box.appendChild(row);
+  });
+}
+function invalidateSettings(res){ if(res==='venues')VENUES_CACHE=[]; if(res==='trainers')TRAINERS_CACHE=[]; if(res==='courts')COURTS_CACHE=[]; }
+$('#venue_add').onclick=async ()=>{ const v=prompt('Название площадки (напр. «MatchPoint · ул.Международная, 20»):'); if(v===null)return; const nm=v.trim(); if(!nm)return;
+  try{ await api('venues',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); VENUES_CACHE=[]; loadVenues(); }catch(e){alert(e.message||'Ошибка');} };
+$('#trainer_add').onclick=async ()=>{ const v=prompt('ФИ тренера:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
+  try{ await api('trainers',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); TRAINERS_CACHE=[]; loadTrainers(); }catch(e){alert(e.message||'Ошибка');} };
+
+// ---- корты аренды ----
 async function loadCourts(){
   const d = await api('courts'); const items=d.items||[]; COURTS_CACHE=items;
-  const prices=items.filter(c=>c.price>0).map(c=>c.price);
-  $('#price-range').textContent = prices.length?(Math.min(...prices)+'–'+Math.max(...prices)+' ₽/час'):'—';
   if(!items.length){ $('#courts_list').innerHTML='<div class="muted">Кортов нет</div>'; return; }
   $('#courts_list').innerHTML='';
   items.forEach(c=>{
@@ -554,19 +604,34 @@ $('#court_add').onclick=async ()=>{ const v=prompt('Название новог�
   try{ await api('courts',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); COURTS_CACHE=[]; $('#cal-court').innerHTML='<option value="">Все корты</option>'; loadCourts(); }catch(e){alert(e.message||'Ошибка');} };
 
 // =================== ИГРЫ ===================
-let gWeek=startOfWeek(new Date()), G_CACHE={}, curG=null;
+let gWeek=startOfWeek(new Date()), G_CACHE={}, G_ITEMS=[], gView='grid', curG=null;
 const WDFULL=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 function gDayLabel(ds){const d=new Date(ds+'T00:00:00');const w=WDFULL[d.getDay()];return w.charAt(0).toUpperCase()+w.slice(1)+', '+d.getDate()+' '+MONF[d.getMonth()].toLowerCase();}
 function kindRu(k){return k==='training'?'Тренировка':'Игра';}
 async function loadGames(){
-  const from=gWeek, to=addDays(gWeek,13);
+  const from=gWeek, to=addDays(gWeek,6);
   $('#g-label').textContent=fmtDM(from)+' – '+fmtDM(to);
   $('#g-body').innerHTML='<div class="card cal-note">Загрузка…</div>';
   try{
     const d=await api('games&from='+iso(from)+'&to='+iso(to));
-    const items=d.items||[]; G_CACHE={}; items.forEach(g=>G_CACHE[g.id]=g);
+    const items=d.items||[]; G_CACHE={}; items.forEach(g=>G_CACHE[g.id]=g); G_ITEMS=items;
     renderGames(items);
   }catch(e){ $('#g-body').innerHTML='<div class="card cal-note">'+(e.message||'Ошибка')+'</div>'; }
+}
+function gGridCard(g){
+  const cls=g.status==='cancelled'?'ev-grey':(g.kind==='training'?'ev-train':'ev-green');
+  const cnt=g.filled+'/'+g.capacity+(g.reserve>0?' +'+g.reserve:'');
+  return '<div class="ev '+cls+'" data-gg="'+g.id+'"><b>'+g.time_start+'</b> <span class="ev-k">'+kindRu(g.kind)+'</span>'
+    +'<div class="ev-c">'+cnt+(g.price?' · '+g.price+'₽':'')+'</div></div>';
+}
+function renderGamesGrid(byDay){
+  const days=[...Array(7)].map((_,i)=>addDays(gWeek,i)), today=iso(new Date());
+  let h='<div class="wk">';
+  days.forEach((d,i)=>{ const ds=iso(d); const list=(byDay[ds]||[]).sort((a,b)=>a.time_start.localeCompare(b.time_start));
+    h+='<div class="wk-col"><div class="wk-h'+(ds===today?' today':'')+'"><span class="wd">'+WDF[i]+'</span> '+d.getDate()+' '+MO[d.getMonth()]+'</div>';
+    list.forEach(g=>h+=gGridCard(g));
+    h+='<button class="wk-add" data-gadd="'+ds+'">＋ игра</button></div>'; });
+  return h+'</div>';
 }
 function gPills(g){
   const full=g.filled>=g.capacity;
@@ -577,8 +642,14 @@ function gPills(g){
 }
 function gStatusBadge(s){const m={open:['gs-open','Открыта'],closed:['gs-closed','Закрыта'],cancelled:['gs-cancelled','Отменена']}[s]||['gs-open',s];return '<span class="gstatus '+m[0]+'">'+m[1]+'</span>';}
 function renderGames(items){
-  if(!items.length){ $('#g-body').innerHTML='<div class="card cal-note">На этот период игр нет. Нажмите «Добавить игру» или листайте ›.</div>'; return; }
   const byDay={}; items.forEach(g=>{(byDay[g.d]=byDay[g.d]||[]).push(g);});
+  if(gView==='grid'){
+    $('#g-body').innerHTML=renderGamesGrid(byDay);
+    $('#g-body').querySelectorAll('[data-gg]').forEach(c=>c.onclick=()=>openRoster(+c.dataset.gg));
+    $('#g-body').querySelectorAll('[data-gadd]').forEach(b=>b.onclick=()=>openGameEdit(null,b.dataset.gadd));
+    return;
+  }
+  if(!items.length){ $('#g-body').innerHTML='<div class="card cal-note">На этот период игр нет. Нажмите «Добавить игру» или листайте ›.</div>'; return; }
   let h='';
   Object.keys(byDay).sort().forEach(ds=>{
     h+='<div class="gday">'+gDayLabel(ds)+'</div>';
@@ -600,20 +671,32 @@ function renderGames(items){
   $('#g-body').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openGameEdit(G_CACHE[+b.dataset.edit]));
 }
 function esc(s){return(s==null?'':String(s)).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));}
-$('#g-prev').onclick=()=>{gWeek=addDays(gWeek,-14);loadGames();};
-$('#g-next').onclick=()=>{gWeek=addDays(gWeek,14);loadGames();};
+$('#g-prev').onclick=()=>{gWeek=addDays(gWeek,-7);loadGames();};
+$('#g-next').onclick=()=>{gWeek=addDays(gWeek,7);loadGames();};
 $('#g-today').onclick=()=>{gWeek=startOfWeek(new Date());loadGames();};
 $('#g-add').onclick=()=>openGameEdit(null);
+$('#g-views').onclick=e=>{const b=e.target.closest('[data-gview]');if(!b)return;gView=b.dataset.gview;document.querySelectorAll('#g-views button').forEach(x=>x.classList.toggle('on',x.dataset.gview===gView));renderGames(G_ITEMS);};
 
 // ---- создание/редактирование игры ----
-function openGameEdit(g){
+function fillNameSelect(sel, items, val, placeholder){
+  let h=items.map(x=>'<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>').join('');
+  if(val && !items.some(x=>x.name===val)) h='<option value="'+esc(val)+'">'+esc(val)+' (удалён)</option>'+h;
+  if(!items.length && !val) h='<option value="">'+(placeholder||'— нет —')+'</option>';
+  sel.innerHTML=h; sel.value=val||(items[0]?items[0].name:'');
+}
+function geKindToggle(){ $('#ge-tr-wrap').hidden = $('#ge-kind').value!=='training'; }
+$('#ge-kind').onchange=geKindToggle;
+async function openGameEdit(g){
   $('#ge-err').textContent='';
   $('#ge-ttl').textContent=g?'Изменить игру':'Новая игра';
+  const [venues,trainers]=await Promise.all([ensureVenues(),ensureTrainers()]);
   $('#ge-kind').value=g?g.kind:'game';
-  $('#ge-date').value=g?g.d:iso(gWeek);
+  geKindToggle();
+  $('#ge-date').value=g?g.d:(preDate||iso(gWeek));
   $('#ge-ts').value=g?g.time_start:'19:00';
   $('#ge-te').value=g?g.time_end:'21:00';
-  $('#ge-loc').value=g?(g.location||''):'';
+  fillNameSelect($('#ge-loc'), venues, g?(g.location||''):'', '— добавьте площадку в Настройках —');
+  fillNameSelect($('#ge-tr'), trainers, g?(g.trainer||''):'', '— добавьте тренера в Настройках —');
   $('#ge-price').value=g?g.price:0;
   $('#ge-cap').value=g?g.capacity:12;
   $('#ge-status').value=g?g.status:'open';
@@ -630,7 +713,7 @@ async function saveGame(id){
   $('#ge-err').textContent='';
   const body={ action:id?'update':'create', id,
     kind:$('#ge-kind').value, d:$('#ge-date').value, time_start:$('#ge-ts').value, time_end:$('#ge-te').value,
-    location:$('#ge-loc').value.trim(), price:+$('#ge-price').value, capacity:+$('#ge-cap').value,
+    location:$('#ge-loc').value.trim(), trainer:$('#ge-tr').value.trim(), price:+$('#ge-price').value, capacity:+$('#ge-cap').value,
     status:$('#ge-status').value, title:$('#ge-title').value.trim(), reg_deadline:$('#ge-deadline').value };
   if(!body.d||!body.time_start||!body.time_end){ $('#ge-err').textContent='Укажите дату и время'; return; }
   try{ await api('games',{method:'POST',body:JSON.stringify(body)}); $('#g-edit').classList.add('hidden'); loadGames(); }

@@ -76,6 +76,32 @@ PREPARE stmi FROM @smi; EXECUTE stmi; DEALLOCATE PREPARE stmi;
 -- бэкфилл из существующего tg_id
 UPDATE clients SET messenger='telegram', messenger_id=tg_id WHERE (messenger IS NULL OR messenger='') AND tg_id IS NOT NULL AND tg_id<>0;
 
+-- Настройки ЛК: площадки (локации игр/тренировок) и тренеры.
+-- venues.name = строка локации целиком (напр. «MatchPoint · ул.Международная, 20»), пишется в games.location.
+-- trainers.name = ФИ тренера, пишется в games.courts_label (виджет читает как тренера).
+CREATE TABLE IF NOT EXISTS venues (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(160) NOT NULL,
+    sort INT NOT NULL DEFAULT 0,
+    active TINYINT NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS trainers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    photo VARCHAR(255) NOT NULL DEFAULT '',
+    sort INT NOT NULL DEFAULT 0,
+    active TINYINT NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- сид (идемпотентно): площадка из текущего расписания + два тренера
+INSERT INTO venues (name, sort)
+    SELECT 'MatchPoint · ул.Международная, 20', 1 FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM venues);
+INSERT INTO trainers (name, sort)
+    SELECT * FROM (SELECT 'Станислав Саломатов' AS n, 1 AS s UNION ALL SELECT 'Олег Киселев', 2) t
+    WHERE NOT EXISTS (SELECT 1 FROM trainers);
+
 SELECT g.id, g.d, g.title, g.capacity, g.filled_extra,
        g.filled_extra + COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='active'),0) AS filled,
        COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='reserve'),0) AS reserve

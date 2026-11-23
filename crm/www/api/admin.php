@@ -241,6 +241,7 @@ function adm_game_row(array $g): array {
         'time_start' => $g['time_start'], 'time_end' => $g['time_end'],
         'time' => $g['time_start'] . '–' . $g['time_end'],
         'kind' => $g['kind'], 'title' => $g['title'], 'location' => $g['location'],
+        'trainer' => $g['courts_label'] ?? '',
         'price' => (int)$g['price'], 'capacity' => (int)$g['capacity'],
         'filled_extra' => (int)$g['filled_extra'], 'status' => $g['status'],
         'reg_deadline' => $g['reg_deadline'],
@@ -277,21 +278,22 @@ if ($r === 'games') {
             $kind = ($in['kind'] ?? 'game') === 'training' ? 'training' : 'game';
             $title = trim((string)($in['title'] ?? ''));
             $location = trim((string)($in['location'] ?? ''));
+            $trainer = $kind === 'training' ? trim((string)($in['trainer'] ?? '')) : '';
             $price = max(0, (int)($in['price'] ?? 0));
             $capacity = max(1, (int)($in['capacity'] ?? 6));
             $status = in_array(($in['status'] ?? 'open'), ['open','closed','cancelled'], true) ? $in['status'] : 'open';
             $deadline = (string)($in['reg_deadline'] ?? '');
             $deadline = preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $deadline) ? str_replace('T', ' ', $deadline) : null;
             if ($action === 'create') {
-                $pdo->prepare("INSERT INTO games (d,time_start,time_end,kind,title,location,price,capacity,status,reg_deadline)
-                               VALUES (?,?,?,?,?,?,?,?,?,?)")
-                    ->execute([$d,$ts,$te,$kind,$title,$location,$price,$capacity,$status,$deadline]);
+                $pdo->prepare("INSERT INTO games (d,time_start,time_end,kind,title,location,courts_label,price,capacity,status,reg_deadline)
+                               VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+                    ->execute([$d,$ts,$te,$kind,$title,$location,$trainer,$price,$capacity,$status,$deadline]);
                 json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
             }
             $id = (int)($in['id'] ?? 0);
             if (!$id) fail('bad', 'Нет id');
-            $pdo->prepare("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,price=?,capacity=?,status=?,reg_deadline=? WHERE id=?")
-                ->execute([$d,$ts,$te,$kind,$title,$location,$price,$capacity,$status,$deadline,$id]);
+            $pdo->prepare("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,courts_label=?,price=?,capacity=?,status=?,reg_deadline=? WHERE id=?")
+                ->execute([$d,$ts,$te,$kind,$title,$location,$trainer,$price,$capacity,$status,$deadline,$id]);
             json_out(['ok' => true]);
         }
         $id = (int)($in['id'] ?? 0);
@@ -366,6 +368,50 @@ if ($r === 'reg') {
     if ($action === 'to_active')  { $pdo->prepare("UPDATE game_registrations SET status='active' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
     if ($action === 'cancel')     { $pdo->prepare("UPDATE game_registrations SET status='cancelled' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
     fail('bad_action', 'add|paid|to_reserve|to_active|cancel');
+}
+
+// ---- Настройки: площадки (venues) и тренеры (trainers) ----
+if ($r === 'venues' || $r === 'trainers') {
+    $tbl = $r === 'venues' ? 'venues' : 'trainers';
+    if ($method === 'GET') {
+        $all = isset($_GET['all']);
+        $where = $all ? '' : ' WHERE active=1';
+        $rows = $pdo->query("SELECT * FROM $tbl$where ORDER BY sort, id")->fetchAll();
+        $out = array_map(fn($x) => [
+            'id' => (int)$x['id'], 'name' => $x['name'],
+            'active' => (int)$x['active'],
+        ] + ($tbl === 'trainers' ? ['photo' => $x['photo'] ?? ''] : []), $rows);
+        json_out(['items' => $out]);
+    }
+    if ($method === 'POST') {
+        $in = body_json();
+        $action = $in['action'] ?? '';
+        if ($action === 'add') {
+            $name = trim((string)($in['name'] ?? ''));
+            if ($name === '') fail('bad', 'Нужно название');
+            $mx = (int)$pdo->query("SELECT COALESCE(MAX(sort),0) FROM $tbl")->fetchColumn();
+            $pdo->prepare("INSERT INTO $tbl (name, sort, active) VALUES (?,?,1)")->execute([$name, $mx + 1]);
+            json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()]);
+        }
+        $id = (int)($in['id'] ?? 0);
+        if (!$id) fail('bad', 'Нет id');
+        if ($action === 'rename') {
+            $name = trim((string)($in['name'] ?? ''));
+            if ($name === '') fail('bad', 'Нужно название');
+            $pdo->prepare("UPDATE $tbl SET name=? WHERE id=?")->execute([$name, $id]);
+            json_out(['ok' => true]);
+        }
+        if ($action === 'toggle') {
+            $pdo->prepare("UPDATE $tbl SET active=1-active WHERE id=?")->execute([$id]);
+            json_out(['ok' => true]);
+        }
+        if ($action === 'delete') {
+            $pdo->prepare("DELETE FROM $tbl WHERE id=?")->execute([$id]);
+            json_out(['ok' => true]);
+        }
+        fail('bad_action', 'add|rename|toggle|delete');
+    }
+    fail('method', 'GET/POST', 405);
 }
 
 fail('not_found', 'Неизвестный метод', 404);
