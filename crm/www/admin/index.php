@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>SunVolley — ЛК менеджера</title>
+<title>Личный кабинет</title>
 <style>
 :root{--ink:#1c1c20;--ink2:#4a4a52;--mut:#6b6b73;--line:#e6e6ea;--brand:#2f80ed;--brand050:#eaf1fd;--brand600:#1d5bd4;--gold:#e9b949;--green:#5c7c53;--bg:#f5f6f8}
 *{box-sizing:border-box}
@@ -163,6 +163,23 @@ table.grid{border-collapse:separate;border-spacing:4px}
 .gempty{color:var(--mut);font-size:13px;padding:6px 0}
 .addp{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .addp input{padding:7px 9px}
+/* чат */
+.chat-wrap{display:flex;flex-direction:column;height:60vh;max-height:520px}
+.chat-log{flex:1;overflow:auto;padding:4px 2px;display:flex;flex-direction:column;gap:8px;background:#f7f8fa;border:1px solid var(--line);border-radius:12px;padding:12px}
+.msg{max-width:78%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.msg .mt{display:block;font-size:11px;color:var(--mut);margin-top:3px}
+.msg.out{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:5px}
+.msg.out .mt{color:#e3ecfb}
+.msg.in{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.sys{align-self:center;background:#eef0f3;color:var(--mut);font-size:12px;max-width:90%}
+.msg.failed{background:#fdecea;color:#c0392b;border:1px solid #f3c7c1}
+.chat-empty{color:var(--mut);font-size:13px;text-align:center;margin:auto}
+.chat-in{display:flex;gap:8px;margin-top:12px;align-items:flex-end}
+.chat-in textarea{flex:1;resize:none;min-height:42px;max-height:120px;border:1px solid var(--line);border-radius:10px;padding:10px}
+.chat-note{font-size:12px;color:var(--mut);margin-top:8px}
+.chat-note.warn{color:#b45309}
+.chatbtn{position:relative}
+.chatbtn .unread{position:absolute;top:-6px;right:-6px;background:#c0392b;color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:0 5px;min-width:16px;height:16px;line-height:16px;text-align:center}
 @media(max-width:760px){
   .shell{flex-direction:column}
   .side{width:auto;flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:10px}
@@ -291,6 +308,23 @@ table.grid{border-collapse:separate;border-spacing:4px}
     <div class="ms" id="gr-sub"></div>
     <div id="gr-body"></div>
     <div class="ev-foot" id="gr-actions"></div>
+  </div>
+</div>
+
+<!-- модалка чата с клиентом -->
+<div id="chat-modal" class="modal-bg hidden">
+  <div class="modal" style="width:560px">
+    <button class="modal-x" id="chat-x">×</button>
+    <h3 id="chat-ttl">Чат</h3>
+    <div class="ms" id="chat-sub"></div>
+    <div class="chat-wrap">
+      <div class="chat-log" id="chat-log"></div>
+      <div class="chat-in">
+        <textarea id="chat-text" placeholder="Сообщение клиенту…"></textarea>
+        <button class="btn" id="chat-send">Отправить</button>
+      </div>
+      <div class="chat-note" id="chat-note"></div>
+    </div>
   </div>
 </div>
 
@@ -509,12 +543,15 @@ async function loadClients(){
   const d = await api('clients'+(q?('&q='+encodeURIComponent(q)):''));
   const items=d.items||[];
   if(!items.length){ $('#cli_list').innerHTML='<div class="muted" style="padding:10px">Клиентов пока нет</div>'; return; }
-  let h='<table class="tbl"><thead><tr><th>Клиент</th><th>Телефон</th><th>Броней</th><th>Ближайшая</th><th>Источник</th></tr></thead><tbody>';
+  let h='<table class="tbl"><thead><tr><th>Клиент</th><th>Телефон</th><th>Броней</th><th>Ближайшая</th><th>Источник</th><th>Чат</th></tr></thead><tbody>';
   items.forEach(c=>{ const nx=c.next?('<b>'+c.next.court+'</b> · '+fmtDMs(c.next.d)+' '+String(c.next.hour).padStart(2,'0')+':00'):'<span class="muted">—</span>';
-    h+='<tr><td><span class="av">'+((c.name||'?')[0]||'?')+'</span><b>'+(c.name||'—')+'</b></td>'
+    const badge=c.unread>0?'<span class="unread">'+c.unread+'</span>':'';
+    h+='<tr><td><span class="av">'+((c.name||'?')[0]||'?')+'</span><b>'+esc(c.name||'—')+'</b></td>'
       +'<td class="muted">'+(c.phone||'—')+'</td><td>'+c.active+(c.total>c.active?(' <span class="muted">/ '+c.total+'</span>'):'')+'</td>'
-      +'<td>'+nx+'</td><td>'+(c.tg_id?'<span class="chip tg">Telegram</span>':'<span class="chip">Сайт</span>')+'</td></tr>'; });
+      +'<td>'+nx+'</td><td>'+(c.tg_id?'<span class="chip tg">Telegram</span>':'<span class="chip">Сайт</span>')+'</td>'
+      +'<td><button class="btn ghost sm chatbtn" data-chat="'+c.id+'" data-name="'+esc(c.name||'')+'">✉'+badge+'</button></td></tr>'; });
   h+='</tbody></table>'; $('#cli_list').innerHTML=h;
+  $('#cli_list').querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openChat(+b.dataset.chat,b.dataset.name));
 }
 
 // =================== НАСТРОЙКИ (площадки, тренеры, корты) ===================
@@ -726,6 +763,7 @@ function pRow(p,inMain){
     + (inMain
         ? '<button class="iconbtn" data-move="'+p.id+'" data-to="reserve" title="В резерв">↓</button>'
         : '<button class="iconbtn" data-move="'+p.id+'" data-to="active" title="В основу">↑</button>')
+    + '<button class="iconbtn" data-chat="'+p.client_id+'" data-name="'+esc(p.name||'')+'" title="Написать">✉</button>'
     + '<button class="iconbtn" data-cancel="'+p.id+'" title="Убрать">✕</button>'
     +'</span></div>';
 }
@@ -740,6 +778,7 @@ function renderRoster(g,main,reserve){
   $('#gr-body').querySelectorAll('[data-paid]').forEach(c=>c.onchange=()=>regAct({id:+c.dataset.paid,action:'paid',paid:c.checked?1:0}));
   $('#gr-body').querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>regAct({id:+b.dataset.move,action:b.dataset.to==='reserve'?'to_reserve':'to_active'}));
   $('#gr-body').querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>{ if(confirm('Убрать участника из состава?'))regAct({id:+b.dataset.cancel,action:'cancel'}); });
+  $('#gr-body').querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openChat(+b.dataset.chat,b.dataset.name));
   $('#ap-add').onclick=async ()=>{
     const name=$('#ap-name').value.trim(); if(!name){alert('Укажите имя');return;}
     try{ await api('reg',{method:'POST',body:JSON.stringify({action:'add',game_id:curG.id,name,phone:$('#ap-phone').value.trim(),seats:+$('#ap-seats').value,status:$('#ap-where').value})}); openRoster(curG.id); loadGames(); }
@@ -749,6 +788,54 @@ function renderRoster(g,main,reserve){
 async function regAct(body){ try{ await api('reg',{method:'POST',body:JSON.stringify(body)}); openRoster(curG.id); loadGames(); }catch(e){ alert(e.message||'Ошибка'); } }
 $('#gr-x').onclick=()=>$('#g-ros').classList.add('hidden');
 $('#g-ros').onclick=e=>{ if(e.target.id==='g-ros')$('#g-ros').classList.add('hidden'); };
+
+// =================== ЧАТ С КЛИЕНТОМ ===================
+let chatCid=null, chatTimer=null, chatCan=false;
+function fmtTime(s){ if(!s)return''; const d=new Date(String(s).replace(' ','T')); if(isNaN(d))return''; const t=d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}); const today=new Date(); const sameDay=d.toDateString()===today.toDateString(); return sameDay?t:(d.getDate()+' '+MO[d.getMonth()]+' '+t); }
+function openChat(cid, name){
+  chatCid=cid; $('#chat-ttl').textContent='Чат · '+(name||'клиент');
+  $('#chat-sub').textContent=''; $('#chat-log').innerHTML='<div class="chat-empty">Загрузка…</div>';
+  $('#chat-text').value=''; $('#chat-note').textContent='';
+  $('#chat-modal').classList.remove('hidden');
+  chatLoad();
+  clearInterval(chatTimer); chatTimer=setInterval(()=>{ if(!document.hidden)chatLoad(true); }, 10000);
+}
+async function chatLoad(silent){
+  if(!chatCid)return;
+  try{
+    const d=await api('messages&client_id='+chatCid);
+    chatCan=!!d.client.can_message;
+    $('#chat-sub').textContent=(d.client.phone||'без телефона')+(d.client.tg_id?' · Telegram':' · нет Telegram');
+    chatRender(d.messages||[]);
+    const note=$('#chat-note');
+    if(!d.client.tg_id){ note.className='chat-note warn'; note.textContent='У клиента не привязан Telegram — написать через бота нельзя.'; $('#chat-send').disabled=true; $('#chat-text').disabled=true; }
+    else if(!chatCan){ note.className='chat-note warn'; note.textContent='Клиент ещё не открывал бота. Бот не может написать первым — клиент должен нажать «Старт» в @daily_appbot.'; $('#chat-send').disabled=true; $('#chat-text').disabled=true; }
+    else { note.className='chat-note'; note.textContent='Сообщение уйдёт клиенту в Telegram.'; $('#chat-send').disabled=false; $('#chat-text').disabled=false; }
+  }catch(e){ if(!silent)$('#chat-log').innerHTML='<div class="chat-empty">'+(e.message||'Ошибка')+'</div>'; }
+}
+function chatRender(items){
+  const log=$('#chat-log');
+  if(!items.length){ log.innerHTML='<div class="chat-empty">Сообщений пока нет. Напишите первым — если клиент уже нажал «Старт» в боте.</div>'; return; }
+  const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;
+  log.innerHTML=items.map(m=>{
+    const cls=m.kind==='system'?'sys':(m.direction==='out'?'out':'in')+(m.status==='failed'?' failed':'');
+    const meta=fmtTime(m.created_at)+(m.status==='failed'?' · не доставлено':(m.status==='pending'?' · отправка…':''));
+    return '<div class="msg '+cls+'">'+esc(m.text)+'<span class="mt">'+meta+'</span></div>';
+  }).join('');
+  if(near)log.scrollTop=log.scrollHeight;
+}
+async function chatSend(){
+  const t=$('#chat-text').value.trim(); if(!t||!chatCid||!chatCan)return;
+  $('#chat-send').disabled=true;
+  try{ await api('messages',{method:'POST',body:JSON.stringify({client_id:chatCid,text:t})}); $('#chat-text').value=''; await chatLoad(); }
+  catch(e){ alert(e.message||'Не удалось отправить'); }
+  finally{ $('#chat-send').disabled=false; }
+}
+function closeChat(){ clearInterval(chatTimer); chatTimer=null; chatCid=null; $('#chat-modal').classList.add('hidden'); if($('#v-cli')&&!$('#v-cli').hidden)loadClients(); }
+$('#chat-send').onclick=chatSend;
+$('#chat-text').addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();chatSend();} });
+$('#chat-x').onclick=closeChat;
+$('#chat-modal').onclick=e=>{ if(e.target.id==='chat-modal')closeChat(); };
 
 boot();
 </script>

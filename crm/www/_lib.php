@@ -81,12 +81,44 @@ function admin_start(): void {
 function admin_user(): ?array {
     admin_start();
     if (empty($_SESSION['uid'])) return null;
-    return ['id' => (int)$_SESSION['uid'], 'name' => $_SESSION['uname'] ?? '', 'role' => $_SESSION['urole'] ?? 'manager'];
+    return ['id' => (int)$_SESSION['uid'], 'name' => $_SESSION['uname'] ?? '', 'role' => $_SESSION['urole'] ?? 'manager',
+            'project_id' => (int)($_SESSION['uproj'] ?? 1)];
 }
 function admin_require(): array {
     $u = admin_user();
     if (!$u) fail('unauthorized', 'Требуется вход', 401);
     return $u;
+}
+
+// Вызов Telegram Bot API (нужен tg_bot_token). Возвращает декодированный ответ ['ok'=>..].
+function tg_api(string $method, array $params): array {
+    $token = cfg()['tg_bot_token'] ?? '';
+    if ($token === '') return ['ok' => false, 'description' => 'no_token'];
+    $url = "https://api.telegram.org/bot{$token}/{$method}";
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query($params),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 15,
+        ]);
+        $res = curl_exec($ch);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($res === false) return ['ok' => false, 'description' => $err ?: 'curl_failed'];
+    } else {
+        $ctx = stream_context_create(['http' => [
+            'method' => 'POST',
+            'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
+            'content' => http_build_query($params),
+            'timeout' => 15,
+        ]]);
+        $res = @file_get_contents($url, false, $ctx);
+        if ($res === false) return ['ok' => false, 'description' => 'request_failed'];
+    }
+    $j = json_decode($res, true);
+    return is_array($j) ? $j : ['ok' => false, 'description' => 'bad_response'];
 }
 
 // Проверка подписи Telegram Login Widget (нужен tg_bot_token в config).

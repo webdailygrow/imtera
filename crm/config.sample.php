@@ -14,6 +14,7 @@ return [
     // Ключ одноразовой установки (install.php)
     'install_key'   => 'CHANGE_ME_RANDOM',
     // Telegram
-    'tg_bot'        => 'crmsunvolleybot',
-    'tg_bot_token'  => '', // ТОЛЬКО сервер; заполнить при подключении реального входа
+    'tg_bot'            => 'daily_appbot', // универсальный бот на несколько проектов
+    'tg_bot_token'      => '', // ТОЛЬКО сервер; нужен для входа и для бота (отправка/вебхук)
+    'tg_webhook_secret' => '', // секрет вебхука: передаётся в setWebhook и проверяется в tg_webhook.php
 ];

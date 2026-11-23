@@ -20,6 +20,7 @@ if ($r === 'login') {
     $_SESSION['uid'] = (int)$u['id'];
     $_SESSION['uname'] = $u['name'];
     $_SESSION['urole'] = $u['role'];
+    $_SESSION['uproj'] = (int)($u['project_id'] ?? 1);
     json_out(['user' => ['id' => (int)$u['id'], 'name' => $u['name'], 'role' => $u['role']]]);
 }
 
@@ -155,12 +156,13 @@ if ($r === 'bookings') {
 if ($r === 'clients') {
     // Клиенты аренды площадки: имя, телефон, число броней, ближайшая бронь, статус
     $q = trim((string)($_GET['q'] ?? ''));
-    $args = [];
-    $where = '';
-    if ($q !== '') { $where = "WHERE cl.name LIKE ? OR cl.phone LIKE ?"; $args[] = "%$q%"; $args[] = "%$q%"; }
+    $args = [(int)($me['project_id'] ?? 1)];
+    $where = "WHERE cl.project_id=?";
+    if ($q !== '') { $where .= " AND (cl.name LIKE ? OR cl.phone LIKE ?)"; $args[] = "%$q%"; $args[] = "%$q%"; }
     $sql = "SELECT cl.id, cl.name, cl.phone, cl.tg_id, cl.created_at,
                    (SELECT COUNT(*) FROM bookings b WHERE b.client_id=cl.id) AS total,
-                   (SELECT COUNT(*) FROM bookings b WHERE b.client_id=cl.id AND b.status IN('new','confirmed')) AS active
+                   (SELECT COUNT(*) FROM bookings b WHERE b.client_id=cl.id AND b.status IN('new','confirmed')) AS active,
+                   (SELECT COUNT(*) FROM messages m WHERE m.client_id=cl.id AND m.direction='in' AND m.read_at IS NULL) AS unread
             FROM clients cl $where
             ORDER BY cl.created_at DESC LIMIT 500";
     $st = $pdo->prepare($sql); $st->execute($args);
@@ -175,6 +177,8 @@ if ($r === 'clients') {
         $row['id']    = (int)$row['id'];
         $row['total'] = (int)$row['total'];
         $row['active']= (int)$row['active'];
+        $row['unread']= (int)$row['unread'];
+        $row['tg']    = $row['tg_id'] ? 1 : 0;
         $row['next']  = $n ? ['court' => $n['court'], 'd' => $n['d'], 'hour' => (int)$n['hour']] : null;
     }
     unset($row);
@@ -315,14 +319,14 @@ if ($r === 'game') {
     $st->execute([$id]); $g = $st->fetch();
     if (!$g) fail('not_found', 'Игра не найдена', 404);
     $rs = $pdo->prepare("SELECT r.id, r.seats, r.paid, r.status, r.partner_name, r.created_at,
-                                cl.name, cl.phone, cl.tg_id, cl.messenger
+                                cl.id AS client_id, cl.name, cl.phone, cl.tg_id, cl.messenger
                          FROM game_registrations r JOIN clients cl ON cl.id=r.client_id
                          WHERE r.game_id=? AND r.status IN('active','reserve')
                          ORDER BY r.created_at");
     $rs->execute([$id]);
     $main = []; $reserve = [];
     foreach ($rs as $row) {
-        $item = ['id' => (int)$row['id'], 'name' => $row['name'], 'phone' => $row['phone'],
+        $item = ['id' => (int)$row['id'], 'client_id' => (int)$row['client_id'], 'name' => $row['name'], 'phone' => $row['phone'],
                  'seats' => (int)$row['seats'], 'paid' => (int)$row['paid'],
                  'tg' => $row['tg_id'] ? 1 : 0, 'messenger' => $row['messenger']];
         if ($row['status'] === 'active') $main[] = $item; else $reserve[] = $item;
@@ -368,6 +372,58 @@ if ($r === 'reg') {
     if ($action === 'to_active')  { $pdo->prepare("UPDATE game_registrations SET status='active' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
     if ($action === 'cancel')     { $pdo->prepare("UPDATE game_registrations SET status='cancelled' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
     fail('bad_action', 'add|paid|to_reserve|to_active|cancel');
+}
+
+// ---- Чат с клиентом через бота (уведомления/переписка) ----
+if ($r === 'messages') {
+    $proj = (int)($me['project_id'] ?? 1);
+    // клиент в рамках проекта менеджера
+    $cid = (int)($method === 'GET' ? ($_GET['client_id'] ?? 0) : (body_json()['client_id'] ?? 0));
+    $cs = $pdo->prepare("SELECT id, name, phone, tg_id FROM clients WHERE id=? AND project_id=?");
+    $cs->execute([$cid, $proj]); $cl = $cs->fetch();
+    if (!$cl) fail('not_found', 'Клиент не найден', 404);
+    $started = 0;
+    if ($cl['tg_id']) {
+        $bs = $pdo->prepare("SELECT started FROM bot_users WHERE tg_id=?");
+        $bs->execute([$cl['tg_id']]); $started = (int)($bs->fetchColumn() ?: 0);
+    }
+    $canMsg = ($cl['tg_id'] && $started) ? 1 : 0;
+    $clientOut = ['id' => (int)$cl['id'], 'name' => $cl['name'], 'phone' => $cl['phone'],
+                  'tg_id' => $cl['tg_id'] ? (string)$cl['tg_id'] : null, 'can_message' => $canMsg];
+
+    if ($method === 'GET') {
+        $ms = $pdo->prepare("SELECT id, direction, kind, text, status, manager_id, created_at, read_at
+                             FROM messages WHERE client_id=? ORDER BY id");
+        $ms->execute([$cid]);
+        $items = array_map(fn($m) => [
+            'id' => (int)$m['id'], 'direction' => $m['direction'], 'kind' => $m['kind'],
+            'text' => $m['text'], 'status' => $m['status'], 'created_at' => $m['created_at'],
+        ], $ms->fetchAll());
+        // входящие отмечаем прочитанными
+        $pdo->prepare("UPDATE messages SET read_at=NOW() WHERE client_id=? AND direction='in' AND read_at IS NULL")->execute([$cid]);
+        json_out(['client' => $clientOut, 'messages' => $items]);
+    }
+    if ($method === 'POST') {
+        $in = body_json();
+        $text = trim((string)($in['text'] ?? ''));
+        if ($text === '') fail('bad', 'Пустое сообщение');
+        if (mb_strlen($text) > 4000) fail('bad', 'Слишком длинное сообщение (макс. 4000)');
+        if (!$cl['tg_id']) fail('no_tg', 'У клиента нет Telegram — отправить через бота нельзя');
+        if (!$started) fail('not_started', 'Клиент ещё не писал боту — бот не может начать диалог первым. Клиент должен открыть бота и нажать «Старт».', 409);
+        $pdo->prepare("INSERT INTO messages (project_id, client_id, tg_id, direction, kind, text, manager_id, status)
+                       VALUES (?,?,?, 'out', 'chat', ?, ?, 'pending')")
+            ->execute([$proj, $cid, $cl['tg_id'], $text, (int)$me['id']]);
+        $mid = (int)$pdo->lastInsertId();
+        $res = tg_api('sendMessage', ['chat_id' => (string)$cl['tg_id'], 'text' => $text]);
+        if (!empty($res['ok'])) {
+            $tgmid = (int)($res['result']['message_id'] ?? 0);
+            $pdo->prepare("UPDATE messages SET status='sent', tg_message_id=? WHERE id=?")->execute([$tgmid ?: null, $mid]);
+            json_out(['ok' => true, 'id' => $mid, 'status' => 'sent']);
+        }
+        $pdo->prepare("UPDATE messages SET status='failed' WHERE id=?")->execute([$mid]);
+        fail('send_failed', 'Telegram не принял сообщение: ' . (string)($res['description'] ?? 'ошибка'), 502);
+    }
+    fail('method', 'GET/POST', 405);
 }
 
 // ---- Настройки: площадки (venues) и тренеры (trainers) ----

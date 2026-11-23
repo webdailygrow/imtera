@@ -102,6 +102,47 @@ INSERT INTO trainers (name, sort)
     SELECT * FROM (SELECT 'Станислав Саломатов' AS n, 1 AS s UNION ALL SELECT 'Олег Киселев', 2) t
     WHERE NOT EXISTS (SELECT 1 FROM trainers);
 
+-- ===== Мультипроект + чат через одного Telegram-бота =====
+-- Один бот (@daily_appbot) обслуживает несколько проектов. Проект у клиента/юзера = project_id (уже есть в clients/users/games).
+-- projects — справочник проектов; slug используется в deep-link /start, чтобы привязать клиента к проекту.
+CREATE TABLE IF NOT EXISTS projects (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    slug VARCHAR(40) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO projects (id,name,slug) SELECT 1,'SunVolley','sunvolley' FROM DUAL
+    WHERE NOT EXISTS (SELECT 1 FROM projects WHERE id=1);
+-- bot_users — Telegram-пользователь ↔ бот: какой проект сейчас активен и нажал ли /start (бот может писать только тем, кто написал первым).
+CREATE TABLE IF NOT EXISTS bot_users (
+    tg_id BIGINT PRIMARY KEY,
+    username VARCHAR(64) DEFAULT NULL,
+    first_name VARCHAR(120) DEFAULT NULL,
+    last_name VARCHAR(120) DEFAULT NULL,
+    active_project_id INT NOT NULL DEFAULT 1,
+    started TINYINT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- messages — переписка менеджер↔клиент (и уведомления). direction in=от клиента, out=от менеджера/системы.
+CREATE TABLE IF NOT EXISTS messages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    project_id INT NOT NULL DEFAULT 1,
+    client_id INT NOT NULL,
+    tg_id BIGINT DEFAULT NULL,
+    direction ENUM('in','out') NOT NULL,
+    kind VARCHAR(24) NOT NULL DEFAULT 'chat',
+    text TEXT NOT NULL,
+    tg_message_id BIGINT DEFAULT NULL,
+    manager_id INT DEFAULT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'sent',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at DATETIME DEFAULT NULL,
+    KEY idx_client (client_id, id),
+    KEY idx_unread (project_id, direction, read_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 SELECT g.id, g.d, g.title, g.capacity, g.filled_extra,
        g.filled_extra + COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='active'),0) AS filled,
        COALESCE((SELECT SUM(r.seats) FROM game_registrations r WHERE r.game_id=g.id AND r.status='reserve'),0) AS reserve
