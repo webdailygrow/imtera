@@ -101,7 +101,13 @@ function tg_api(string $method, array $params): array {
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => http_build_query($params),
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 15,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 25,
+            // Сервер Hostland не имеет IPv6-маршрута, а часть IPv4 Telegram с него недоступна.
+            // Форсим IPv4 и пинуем единственный доступный IP api.telegram.org (TLS-сертификат всё равно
+            // проверяется по имени хоста). При недоступности — поменять IP в config tg_api_ip.
+            CURLOPT_IPRESOLVE => defined('CURL_IPRESOLVE_V4') ? CURL_IPRESOLVE_V4 : 1,
+            CURLOPT_RESOLVE => ['api.telegram.org:443:' . (cfg()['tg_api_ip'] ?? '149.154.167.220')],
         ]);
         $res = curl_exec($ch);
         $err = curl_error($ch);
