@@ -1,6 +1,6 @@
 (function(){
 const CSS_HREF='https://crm.imtera.ru/widget/games.css';
-const TEMPLATE="<section class=\"gw-step\" data-step=\"list\"><h2 class=\"gw-h gw-title\">Запись на игры</h2><div class=\"gw-list\" data-games><div class=\"gw-load\">Загрузка…</div></div></section><section class=\"gw-step\" data-step=\"game\" hidden><button type=\"button\" class=\"gw-back\" data-back-list>← Все игры</button><div class=\"gw-gwrap\"><div class=\"gw-gleft\" data-ginfo></div><div class=\"gw-gright\"><div class=\"gw-gros\" data-gros></div><div class=\"gw-seats\"><span class=\"gw-seats-l\">Количество мест</span><div class=\"gw-stepper\"><button type=\"button\" class=\"gw-sbtn\" data-seat-dec>−</button><b data-seat>1</b><button type=\"button\" class=\"gw-sbtn\" data-seat-inc>+</button></div></div><div class=\"gw-foot\"><button type=\"button\" class=\"gw-join\" data-join>Записаться</button></div></div></div></section><section class=\"gw-step\" data-step=\"auth\" hidden><button type=\"button\" class=\"gw-back\" data-back-game>← Назад</button><div class=\"gw-auth2\"><div class=\"gw-aside\" data-authinfo></div><div class=\"gw-amain\"><h2 class=\"gw-h\">Войти или зарегистрироваться</h2><div class=\"gw-gated\" data-gated><button type=\"button\" class=\"gw-join gw-tgbtn\" data-tgbtn><svg class=\"gw-tgico\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z\"/></svg> Войти через Telegram</button></div><label class=\"gw-check\"><input type=\"checkbox\" data-c1> <span>Я принимаю условия <a href=\"/dogovor-oferta/\" target=\"_blank\" rel=\"noopener\">Публичной оферты</a></span></label><p class=\"gw-cerr\" data-cerr1>Необходимо принять условия публичной оферты</p><label class=\"gw-check\"><input type=\"checkbox\" data-c2> <span>Я даю <a href=\"/politika-konfidenczialnosti/\" target=\"_blank\" rel=\"noopener\">согласие на обработку персональных данных</a></span></label><p class=\"gw-cerr\" data-cerr2>Необходимо дать согласие на обработку персональных данных</p></div></div></section><section class=\"gw-step\" data-step=\"contact\" hidden><button type=\"button\" class=\"gw-back\" data-back-auth>← Назад</button><h2 class=\"gw-h\">Ваши данные</h2><p class=\"gw-sub\" data-contact-sub></p><div class=\"gw-form\"><input type=\"tel\" data-c-phone placeholder=\"Телефон, +7…\" autocomplete=\"tel\"><input type=\"text\" data-c-name placeholder=\"Имя\" autocomplete=\"given-name\"><input type=\"text\" data-c-surname placeholder=\"Фамилия\" autocomplete=\"family-name\"><button type=\"button\" class=\"gw-join\" data-contact-submit>Записаться</button></div></section><section class=\"gw-step\" data-step=\"done\" hidden><div class=\"gw-done\">✓ Готово</div><p class=\"gw-sub\" data-done-text></p><button type=\"button\" class=\"gw-back\" data-back-list style=\"margin-top:8px\">← К списку игр</button></section>";
+const TEMPLATE="<section class=\"gw-step\" data-step=\"list\"><h2 class=\"gw-h gw-title\">Запись на игры</h2><div class=\"gw-list\" data-games><div class=\"gw-load\">Загрузка…</div></div></section><section class=\"gw-step\" data-step=\"game\" hidden><button type=\"button\" class=\"gw-back\" data-back-list>← Назад</button><div class=\"gw-gwrap\"><div class=\"gw-gleft\" data-ginfo></div><div class=\"gw-gright\"><div class=\"gw-gros\" data-gros></div><div class=\"gw-seats\"><span class=\"gw-seats-l\">Количество мест</span><div class=\"gw-stepper\"><button type=\"button\" class=\"gw-sbtn\" data-seat-dec>−</button><b data-seat>1</b><button type=\"button\" class=\"gw-sbtn\" data-seat-inc>+</button></div></div><div class=\"gw-gprice2\" data-gprice></div><div class=\"gw-foot\"><button type=\"button\" class=\"gw-join\" data-join>Записаться</button></div></div></div></section><section class=\"gw-step\" data-step=\"auth\" hidden><button type=\"button\" class=\"gw-back\" data-back-game>← Назад</button><div class=\"gw-auth2\"><div class=\"gw-aside\" data-authinfo></div><div class=\"gw-amain\"><h2 class=\"gw-h\">Войти или зарегистрироваться</h2><div class=\"gw-gated\" data-gated></div><p class=\"gw-tghint\" data-tghint>Отметьте оба согласия ниже, чтобы войти через Telegram</p><label class=\"gw-check\"><input type=\"checkbox\" data-c1> <span>Я принимаю условия <a href=\"/dogovor-oferta/\" target=\"_blank\" rel=\"noopener\">Публичной оферты</a></span></label><p class=\"gw-cerr\" data-cerr1>Необходимо принять условия публичной оферты</p><label class=\"gw-check\"><input type=\"checkbox\" data-c2> <span>Я даю <a href=\"/politika-konfidenczialnosti/\" target=\"_blank\" rel=\"noopener\">согласие на обработку персональных данных</a></span></label><p class=\"gw-cerr\" data-cerr2>Необходимо дать согласие на обработку персональных данных</p></div></div></section><section class=\"gw-step\" data-step=\"contact\" hidden><button type=\"button\" class=\"gw-back\" data-back-auth>← Назад</button><h2 class=\"gw-h\">Ваши данные</h2><p class=\"gw-sub\" data-contact-sub></p><div class=\"gw-form\"><input type=\"tel\" data-c-phone placeholder=\"Телефон, +7…\" autocomplete=\"tel\"><input type=\"text\" data-c-name placeholder=\"Имя\" autocomplete=\"given-name\"><input type=\"text\" data-c-surname placeholder=\"Фамилия\" autocomplete=\"family-name\"><button type=\"button\" class=\"gw-join\" data-contact-submit>Записаться</button></div></section><section class=\"gw-step\" data-step=\"done\" hidden><div class=\"gw-done\">✓ Готово</div><p class=\"gw-sub\" data-done-text></p><button type=\"button\" class=\"gw-back\" data-back-list style=\"margin-top:8px\">← К списку игр</button></section>";
 function ensureAssets(){if(!document.querySelector('link[data-gw-css]')){var l=document.createElement('link');l.rel='stylesheet';l.href=CSS_HREF;l.setAttribute('data-gw-css','1');document.head.appendChild(l);}}
 function initWidget(root){
 const MODE=root.getAttribute('data-gw-mode')||'game'; // game | training | camp
@@ -79,7 +79,7 @@ function renderList(){
   const days=[...Array(DAYS)].map((_,i)=>addDays(week,i)),dayIso=days.map(iso);
   const hasDay=ds=>games.some(g=>g.d===ds&&!isPast(g));
   if(!selDay||!dayIso.includes(selDay)) selDay=dayIso.find(hasDay)||dayIso[0];
-  let tabs='<button type="button" class="gw-arrow" data-wk="-1">‹</button>';
+  let tabs=(week.getTime()>today0().getTime())?'<button type="button" class="gw-arrow" data-wk="-1">‹</button>':'';
   days.forEach((d,i)=>{const ds=dayIso[i],has=hasDay(ds);
     tabs+='<button type="button" class="gw-tab'+(ds===selDay?' on':'')+(has?'':' empty')+'" data-day="'+ds+'"><span>'+WDS[(d.getDay()+6)%7]+'</span><b>'+d.getDate()+' '+MOS[d.getMonth()]+'</b></button>';});
   tabs+='<button type="button" class="gw-arrow" data-wk="1">›</button>';
@@ -113,8 +113,7 @@ function renderGame(g,main,reserve){
   const ginfo=root.querySelector('[data-ginfo]'),gros=root.querySelector('[data-gros]');
   const img=g.image||DEFAULT_IMG;
   ginfo.innerHTML=
-    '<div class="gw-gimg '+kind+'">'+(img?'<img src="'+esc(img)+'" alt="">':'<span class="gw-gimg-ph">🏐</span>')+'<span class="gw-gimg-badge '+kind+'">'+kindFull(kind)+'</span></div>'
-    +'<h3 class="gw-gtitle">'+esc(g.title||kindFull(kind))+'</h3>'
+    '<div class="gw-gimg '+kind+'">'+(img?'<img src="'+esc(img)+'" alt="">':'<span class="gw-gimg-ph">🏐</span>')+'</div>'
     +(lvl(g)?'<p class="gw-gdesc">'+esc(lvl(g))+'</p>':'')
     +'<div class="gw-ginfo-rows">'
       +(camp?'':lrow('Дата', shortDate(g.d)))
@@ -122,9 +121,8 @@ function renderGame(g,main,reserve){
       +(camp&&lvl(g)?lrow('Когда', esc(g.level)):'')
       +(function(){const p=locParts(g.location);return (p[0]?lrow('Локация', esc(p[0])):'')+(p[1]?lrow('Адрес', esc(p[1])):'');})()
       +((kind==='training'&&g.courts)?lrow('Тренер', esc(g.courts)):'')
-      +lrow('Мест', g.capacity)
-    +'</div>'
-    +(g.price>0?'<div class="gw-gprice"><span>Стоимость</span><b>'+fmtPrice(g.price)+' ₽</b></div>':'');
+    +'</div>';
+  const gp=root.querySelector('[data-gprice]');if(gp)gp.innerHTML=g.price>0?'<span>Стоимость</span><b>'+fmtPrice(g.price)+' ₽</b>':'';
   gros.innerHTML=camp?'':
      '<div class="gw-rosblk"><div class="gw-rost">Основа <b class="gw-pcnt'+(full?' full':'')+'">'+g.filled+'/'+g.capacity+'</b></div><div class="gw-avgrid">'+avatars(main,g.filled)+'</div></div>'
     +((g.reserve>0||full)?'<div class="gw-rosblk"><div class="gw-rost">Резерв <b>'+g.reserve+'</b></div><div class="gw-avgrid">'+avatars(reserve,g.reserve)+'</div></div>':'');
@@ -153,17 +151,14 @@ root.querySelector('[data-join]').addEventListener('click',()=>{
 root.querySelector('[data-back-game]').addEventListener('click',()=>show('game'));
 root.querySelector('[data-back-auth]').addEventListener('click',()=>show('auth'));
 root.querySelectorAll('[data-back-list]').forEach(b=>b.addEventListener('click',()=>{loadWeek();show('list');}));
-const TG_BOT_ID='9103192346';
-let tgLoaded=false;function loadTg(){if(tgLoaded)return;tgLoaded=true;const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;document.head.appendChild(s);}
-tgBtn.addEventListener('click',()=>{
-  if(!c1.checked||!c2.checked){cerr1.style.display=c1.checked?'none':'block';cerr2.style.display=c2.checked?'none':'block';return;}
-  if(window.Telegram&&window.Telegram.Login&&window.Telegram.Login.auth){
-    window.Telegram.Login.auth({bot_id:TG_BOT_ID,request_access:'write'},u=>{if(u)gwAuth(u);});
-  }else{loadTg();alert('Telegram ещё загружается, нажмите ещё раз через секунду');}
-});
-function gate(){cerr1.style.display='none';cerr2.style.display='none';gated.style.opacity='1';gated.style.pointerEvents='auto';}
-c1.addEventListener('change',()=>{if(c1.checked)cerr1.style.display='none';});
-c2.addEventListener('change',()=>{if(c2.checked)cerr2.style.display='none';});
+const TG_BOT='crmsunvolleybot';
+const CBID='gwAuth_'+Math.random().toString(36).slice(2);
+const hint=root.querySelector('[data-tghint]');
+let tgLoaded=false;
+function loadTg(){if(tgLoaded)return;tgLoaded=true;const s=document.createElement('script');s.src='https://telegram.org/js/telegram-widget.js?22';s.async=true;s.setAttribute('data-telegram-login',TG_BOT);s.setAttribute('data-size','large');s.setAttribute('data-radius','10');s.setAttribute('data-onauth',CBID+'(user)');s.setAttribute('data-request-access','write');gated.innerHTML='';gated.appendChild(s);}
+function gate(){const ok=c1.checked&&c2.checked;cerr1.style.display='none';cerr2.style.display='none';gated.style.opacity=ok?'1':'.4';gated.style.pointerEvents=ok?'auto':'none';if(hint)hint.style.display=ok?'none':'block';}
+c1.addEventListener('change',gate);
+c2.addEventListener('change',gate);
 let tgUser=null;
 cSubmit.addEventListener('click',()=>{
   const ph=(cPhone.value||'').trim(),nm=(cName.value||'').trim(),sn=(cSurname.value||'').trim();
@@ -181,7 +176,7 @@ async function submit(identity){
   }catch(e){alert('Ошибка сети, попробуйте ещё раз');}
   sending=false;
 }
-window.gwAuth=function(user){
+window[CBID]=function(user){
   tgUser=user;
   cName.value=user.first_name||'';cSurname.value=user.last_name||'';cPhone.value='';
   contactSub.textContent=kindFull(cur.kind)+' · '+(cur.title||'')+' · мест: '+seatCount;

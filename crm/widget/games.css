@@ -1,4 +1,9 @@
-.gw{position:relative;max-width:1060px;margin:0 auto;background:#fff;border-radius:16px;padding:22px 22px;box-sizing:border-box;max-height:calc(100vh - 48px);overflow:auto}
+.gw{position:relative;max-width:1060px;margin:0 auto;background:#fff;border-radius:16px;padding:22px 22px;box-sizing:border-box;min-height:560px;max-height:calc(100vh - 48px);overflow:auto}
+@media(max-width:640px){.gw{min-height:0}}
+.gw-gprice2{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #eee;padding-top:12px;margin-top:2px}
+.gw-gprice2 span{font-size:13px;color:#8a8a92}
+.gw-gprice2 b{font-size:22px;font-weight:700;color:#1c1c20}
+.gw-tghint{font-size:13px;color:#8a8a92;margin:8px 0 0}
 .gw-title{padding-right:40px}
 .gw-badge.camp{color:#b26a00;background:#fdf1dc}
 .gw-gimg.camp{background:linear-gradient(135deg,#ffe3b0,#ffcf7a 55%,#f5b84e)}
