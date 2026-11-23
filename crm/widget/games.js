@@ -34,12 +34,14 @@ function esc(s){return(s==null?'':String(s)).replace(/[<>&]/g,c=>({'<':'&lt;','>
 function kindFull(k){return k==='training'?'Тренировка':k==='camp'?'Кемп':'Игра';}
 function shortDate(ds){const d=new Date(ds+'T00:00:00');return WDS[(d.getDay()+6)%7]+' '+d.getDate()+' '+MO[d.getMonth()];}
 function row(l,v){return '<div class="gw-gr"><span class="gw-gl">'+l+'</span><span class="gw-gv">'+v+'</span></div>';}
+function lrow(l,v){return '<div class="gw-irow"><span class="gw-ilabel">'+l+'</span><span class="gw-ival">'+v+'</span></div>';}
+function lvl(g){return (g.level&&!/^\s*любой\s*$/i.test(g.level))?g.level:'';} // «любой» не показываем
 function show(s){root.querySelectorAll('.gw-step').forEach(el=>{el.hidden=el.dataset.step!==s;});}
-async function loadWeek(){
+async function loadWeek(silent){
   const from=MODE==='camp'?today0():week,to=addDays(from,(MODE==='camp'?CAMP_SPAN:DAYS)-1);
-  listEl.innerHTML='<div class="gw-load">Загрузка…</div>';
+  if(!silent)listEl.innerHTML='<div class="gw-load">Загрузка…</div>';
   try{const res=await fetch(API+'games&from='+iso(from)+'&to='+iso(to));const d=await res.json();if(d.error)throw 0;games=(d.games||[]).filter(inMode);renderList();}
-  catch(e){listEl.innerHTML='<div class="gw-load">Не удалось загрузить. Обновите страницу.</div>';}
+  catch(e){if(!silent)listEl.innerHTML='<div class="gw-load">Не удалось загрузить. Обновите страницу.</div>';}
 }
 function hoursWord(h){if(h%1!==0)return 'часа';const n=h%100;if(n>=11&&n<=14)return 'часов';const dd=h%10;if(dd===1)return 'час';if(dd>=2&&dd<=4)return 'часа';return 'часов';}
 function dur(g){let h=toH(g.time_end)-toH(g.time_start);if(h<0)h+=24;const s=(h%1===0)?String(h):String(h).replace('.',',');return s+' '+hoursWord(h);}
@@ -47,7 +49,7 @@ function fmtPrice(p){return String(p).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
 function isClosed(g){return g.status && g.status!=='open';}
 function rowHtml(g){
   const kind=g.kind||'game',closed=isClosed(g),full=g.free<=0;
-  const sub=[g.title,g.level].filter(Boolean).join(' • ');
+  const sub=[g.title,lvl(g)].filter(Boolean).join(' • ');
   const tr=(kind==='training'&&g.courts)?'<div class="gw-r-trainer">'+trAvatar(g.courts)+'<span>'+esc(g.courts)+'</span></div>':'';
   const btn=closed?'<span class="gw-rbtn closed">Запись закрыта</span>':'<span class="gw-rbtn">'+(full?'В резерв':'Записаться')+'</span>';
   return '<div class="gw-r'+(closed?' is-closed':'')+'" data-g="'+g.id+'">'
@@ -63,7 +65,7 @@ function campCard(g){
   return '<div class="gw-r gw-campr'+(closed?' is-closed':'')+'" data-g="'+g.id+'">'
     +'<div class="gw-r-mid"><span class="gw-badge camp">Кемп</span><div class="gw-camp-title">'+esc(g.title||'Кемп')+'</div>'
       +(g.level?'<div class="gw-r-sub">'+esc(g.level)+'</div>':'')
-      +(g.location?'<div class="gw-camp-loc">📍 '+esc(g.location)+'</div>':'')+'</div>'
+      +(g.location?'<div class="gw-camp-loc">'+esc(g.location)+'</div>':'')+'</div>'
     +'<div class="gw-r-end">'+price+btn+'</div>'
   +'</div>';
 }
@@ -91,7 +93,7 @@ function renderList(){
 listEl.addEventListener('click',e=>{
   const day=e.target.closest('[data-day]');if(day){selDay=day.getAttribute('data-day');renderList();return;}
   const fl=e.target.closest('[data-filter]');if(fl){filter=fl.getAttribute('data-filter');renderList();return;}
-  const wk=e.target.closest('[data-wk]');if(wk){week=addDays(week,(+wk.getAttribute('data-wk'))*DAYS);selDay=null;loadWeek();}
+  const wk=e.target.closest('[data-wk]');if(wk){week=addDays(week,(+wk.getAttribute('data-wk'))*DAYS);selDay=null;loadWeek(true);}
 });
 async function openGame(id){
   try{const res=await fetch(API+'game&id='+id);const d=await res.json();if(d.error)throw 0;cur=d.game;renderGame(d.game,d.main||[],d.reserve_list||[]);show('game');}
@@ -113,13 +115,14 @@ function renderGame(g,main,reserve){
   ginfo.innerHTML=
     '<div class="gw-gimg '+kind+'">'+(img?'<img src="'+esc(img)+'" alt="">':'<span class="gw-gimg-ph">🏐</span>')+'<span class="gw-gimg-badge '+kind+'">'+kindFull(kind)+'</span></div>'
     +'<h3 class="gw-gtitle">'+esc(g.title||kindFull(kind))+'</h3>'
-    +(g.level?'<p class="gw-gdesc">'+esc(g.level)+'</p>':'')
+    +(lvl(g)?'<p class="gw-gdesc">'+esc(lvl(g))+'</p>':'')
     +'<div class="gw-ginfo-rows">'
-      +(camp?'':irow('📅', shortDate(g.d)))
-      +(camp?'':irow('🕒', g.time_start+' – '+g.time_end+' ('+dur(g)+')'))
-      +(function(){const p=locParts(g.location);return (p[0]?irow('📍', esc(p[0])):'')+(p[1]?irow('🏠', esc(p[1])):'');})()
-      +((kind==='training'&&g.courts)?irow('🧑‍🏫', esc(g.courts)):'')
-      +irow('👥', g.capacity+' мест')
+      +(camp?'':lrow('Дата', shortDate(g.d)))
+      +(camp?'':lrow('Время', g.time_start+' – '+g.time_end+' ('+dur(g)+')'))
+      +(camp&&lvl(g)?lrow('Когда', esc(g.level)):'')
+      +(function(){const p=locParts(g.location);return (p[0]?lrow('Локация', esc(p[0])):'')+(p[1]?lrow('Адрес', esc(p[1])):'');})()
+      +((kind==='training'&&g.courts)?lrow('Тренер', esc(g.courts)):'')
+      +lrow('Мест', g.capacity)
     +'</div>'
     +(g.price>0?'<div class="gw-gprice"><span>Стоимость</span><b>'+fmtPrice(g.price)+' ₽</b></div>':'');
   gros.innerHTML=camp?'':
