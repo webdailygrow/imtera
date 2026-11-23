@@ -121,17 +121,12 @@ function renderGame(g,main,reserve){
 root.querySelector('[data-seat-dec]').addEventListener('click',()=>{if(seatCount>1){seatCount--;seatEl.textContent=seatCount;}});
 root.querySelector('[data-seat-inc]').addEventListener('click',()=>{if(seatCount<5){seatCount++;seatEl.textContent=seatCount;}});
 function authRecap(g){
-  const camp=(g.kind||'')==='camp',p=locParts(g.location);
-  return '<div class="gw-gt">'+kindFull(g.kind)+'</div>'
-    +(camp?'':row('Дата', shortDate(g.d)))
-    +(camp?'':row('Время', g.time_start+' – '+g.time_end))
-    +(camp&&g.level?row('Когда', esc(g.level)):'')
-    +(p[0]?row('Локация', esc(p[0])):'')
-    +(p[1]?row('Адрес', esc(p[1])):'')
-    +((g.kind==='training'&&g.courts)?row('Тренер', esc(g.courts)):'')
-    +(g.price>0?row('Цена', '<b>'+g.price+' ₽</b>'):'')
-    +row('Количество мест', '<b>'+seatCount+'</b>')
-    +(g.description&&g.description!==g.title?row('Описание', esc(g.description)):'');
+  const camp=(g.kind||'')==='camp';
+  const when=camp?(g.level||''):(shortDate(g.d)+' · '+g.time_start+'–'+g.time_end);
+  return '<div class="gw-gt">'+esc(g.title||kindFull(g.kind))+'</div>'
+    +(when?row('Когда', esc(when)):'')
+    +row('Мест', '<b>'+seatCount+'</b>')
+    +(g.price>0?row('Цена', '<b>'+fmtPrice(g.price)+' ₽</b>'):'');
 }
 root.querySelector('[data-join]').addEventListener('click',()=>{
   authInfo.innerHTML=authRecap(cur);
