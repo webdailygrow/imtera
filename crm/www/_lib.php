@@ -160,6 +160,16 @@ function tg_check_initdata(string $initData, string $token): ?array {
     return null;
 }
 
+// Человекочитаемая дата/время тренировки для сообщений (напр. «Пятница, 27 ноября, 17:30–19:00»).
+function ru_when(string $d, string $ts, string $te): string {
+    static $WD = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+    static $MO = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    $t = strtotime($d);
+    if (!$t) return $ts . '–' . $te;
+    $w = $WD[(int)date('w', $t)];
+    return mb_convert_case($w, MB_CASE_TITLE, 'UTF-8') . ', ' . (int)date('j', $t) . ' ' . $MO[(int)date('n', $t) - 1] . ', ' . $ts . '–' . $te;
+}
+
 // Проверка подписи Telegram Login Widget (нужен tg_bot_token в config).
 function tg_check(array $data, string $token): bool {
     if (empty($data['hash']) || $token === '') return false;

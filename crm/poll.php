@@ -18,7 +18,7 @@ $offsetFile = __DIR__ . '/tg_offset.txt';
 $offset   = (int)@file_get_contents($offsetFile);
 $pdo      = db();
 $deadline = time() + 45; // укладываемся в минуту (cron каждую минуту), минимум простоя между запусками
-$allowed  = json_encode(['message']);
+$allowed  = json_encode(['message', 'callback_query']);
 $triedDelete = false;
 
 while (time() < $deadline) {

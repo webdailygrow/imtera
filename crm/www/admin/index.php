@@ -744,8 +744,10 @@ async function openRoster(id){
   try{
     const d=await api('game&id='+id); curG=d.game;
     $('#gr-ttl').textContent=kindRu(d.game.kind)+' · '+fmtDMs(d.game.d)+' · '+d.game.time_start+'–'+d.game.time_end;
-    $('#gr-sub').innerHTML=(d.game.location?esc(d.game.location)+' · ':'')+(d.game.price?d.game.price+' ₽ · ':'')+'основа '+d.game.filled+'/'+d.game.capacity+', резерв '+d.game.reserve+', оплачено '+d.game.paid_seats;
+    $('#gr-sub').innerHTML=(d.game.location?esc(d.game.location)+' · ':'')+(d.game.price?d.game.price+' ₽ · ':'')+'основа '+d.game.filled+'/'+d.game.capacity+', резерв '+d.game.reserve+', оплачено '+d.game.paid_seats
+      +'<div style="margin-top:8px;font-size:13px;color:var(--muted,#888)">Команда для чата: <code style="background:rgba(128,128,128,.15);padding:2px 6px;border-radius:5px">/t'+id+'</code> <button class="btn ghost sm" id="gr-copycmd">Копировать</button> <a href="https://t.me/daily_appbot?start=t_'+id+'" target="_blank" style="margin-left:8px">deep-link</a><div style="margin-top:3px;color:var(--muted,#999)">Отправьте команду в чат с ботом — появится карточка с записью.</div></div>';
     renderRoster(d.game, d.main||[], d.reserve||[]);
+    const cc=$('#gr-copycmd'); if(cc)cc.onclick=()=>{ navigator.clipboard&&navigator.clipboard.writeText('/t'+id); cc.textContent='Скопировано'; setTimeout(()=>cc.textContent='Копировать',1500); };
     const A=$('#gr-actions'); A.innerHTML='';
     const edit=el('button','btn ghost','Изменить игру'); edit.onclick=()=>{ $('#g-ros').classList.add('hidden'); openGameEdit(curG); }; A.appendChild(edit);
     const sp=el('span'); sp.style.flex='1'; A.appendChild(sp);

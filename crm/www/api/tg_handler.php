@@ -3,6 +3,7 @@
 // и вебхуком (tg_webhook.php). Логика одна: апсерт bot_user, /start [slug] → привязка к проекту,
 // обычное сообщение → запись в messages активного проекта. Бот пишет клиенту только после /start.
 declare(strict_types=1);
+require_once __DIR__ . '/tg_events.php';
 
 // Найти/создать клиента проекта по tg_id
 function ensure_client(PDO $pdo, int $projId, int $tgId, ?string $fn, ?string $ln): int {
@@ -21,6 +22,9 @@ function ensure_client(PDO $pdo, int $projId, int $tgId, ?string $fn, ?string $l
 
 // Обработать один апдейт. Возвращает true, если это было сообщение (для статистики поллера).
 function tg_process_update(PDO $pdo, array $u): bool {
+    // нажатие инлайн-кнопки на карточке события
+    if (!empty($u['callback_query'])) { tg_handle_callback($pdo, $u['callback_query']); return true; }
+
     $msg = $u['message'] ?? $u['edited_message'] ?? null;
     if (!$msg || empty($msg['from']['id'])) return false;
 
@@ -30,6 +34,7 @@ function tg_process_update(PDO $pdo, array $u): bool {
     $uname = $from['username'] ?? null;
     $fn    = $from['first_name'] ?? null;
     $ln    = $from['last_name'] ?? null;
+    $chatId = $msg['chat']['id'] ?? $tgId;
 
     // апсерт bot_user (started=1 — юзер написал боту, можно отвечать)
     $pdo->prepare("INSERT INTO bot_users (tg_id, username, first_name, last_name, started)
@@ -38,9 +43,19 @@ function tg_process_update(PDO $pdo, array $u): bool {
                                            last_name=VALUES(last_name), started=1")
         ->execute([$tgId, $uname, $fn, $ln]);
 
-    // /start [slug] — привязка к проекту
+    // команда /t<id> (с опц. @bot) — постим карточку события в этот чат
+    if (preg_match('~^/t_?(\d+)(@\w+)?~', $text, $cm)) {
+        tg_event_post($pdo, $chatId, (int)$cm[1]);
+        return true;
+    }
+
+    // /start [payload] — deep-link на событие (t_<id>) или привязка к проекту (slug)
     if (strpos($text, '/start') === 0) {
         $slug = trim(substr($text, 6));
+        if (preg_match('~^t_?(\d+)$~', $slug, $sm)) {
+            tg_event_post($pdo, $chatId, (int)$sm[1]);
+            return true;
+        }
         $projId = 1;
         if ($slug !== '') {
             $ps = $pdo->prepare("SELECT id FROM projects WHERE slug=?");

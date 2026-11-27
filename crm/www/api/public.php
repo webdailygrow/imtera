@@ -269,16 +269,6 @@ function training_status(PDO $pdo, int $cid, int $gid): ?string {
     return $r ? $r['status'] : null;
 }
 
-// Человекочитаемая дата/время тренировки для сообщений.
-function ru_when(string $d, string $ts, string $te): string {
-    static $WD = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
-    static $MO = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-    $t = strtotime($d);
-    if (!$t) return $ts . '–' . $te;
-    $w = $WD[(int)date('w', $t)];
-    return mb_convert_case($w, MB_CASE_TITLE, 'UTF-8') . ', ' . (int)date('j', $t) . ' ' . $MO[(int)date('n', $t) - 1] . ', ' . $ts . '–' . $te;
-}
-
 // DM-уведомление клиенту о записи на тренировку (о выходе не шлём). Best-effort.
 function miniapp_notify_join(int $tgId, array $g, string $status, int $seats): void {
     if ((cfg()['tg_bot_token'] ?? '') === '') return;
