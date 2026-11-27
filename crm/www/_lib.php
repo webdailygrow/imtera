@@ -140,17 +140,24 @@ function tg_check_initdata(string $initData, string $token): ?array {
     parse_str($initData, $data); // urldecode по парам
     if (empty($data['hash'])) return null;
     $hash = (string)$data['hash'];
-    unset($data['hash'], $data['signature']);
-    $pairs = [];
-    foreach ($data as $k => $v) $pairs[] = "$k=$v";
-    sort($pairs);
-    $check = implode("\n", $pairs);
+    unset($data['hash']);
     $secret = hash_hmac('sha256', $token, 'WebAppData', true);
-    $calc = hash_hmac('sha256', $check, $secret);
-    if (!hash_equals($calc, $hash)) return null;
-    if (time() - (int)($data['auth_date'] ?? 0) > 86400) return null;
-    $user = json_decode($data['user'] ?? '', true);
-    return is_array($user) && !empty($user['id']) ? $user : null;
+    // Telegram Web добавляет поле signature (для Ed25519-валидации) — его нужно исключать из строки
+    // проверки HMAC-hash. Проверяем обе схемы (без signature и с ним) на случай разных клиентов.
+    $variants = [$data];
+    if (isset($data['signature'])) { $d2 = $data; unset($d2['signature']); $variants[] = $d2; }
+    foreach ($variants as $dd) {
+        $pairs = [];
+        foreach ($dd as $k => $v) $pairs[] = "$k=$v";
+        sort($pairs);
+        $calc = hash_hmac('sha256', implode("\n", $pairs), $secret);
+        if (hash_equals($calc, $hash)) {
+            if (time() - (int)($data['auth_date'] ?? 0) > 86400) return null;
+            $user = json_decode($data['user'] ?? '', true);
+            return is_array($user) && !empty($user['id']) ? $user : null;
+        }
+    }
+    return null;
 }
 
 // Проверка подписи Telegram Login Widget (нужен tg_bot_token в config).

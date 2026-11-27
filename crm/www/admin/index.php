@@ -205,7 +205,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
   <div class="shell">
     <aside class="side">
       <nav id="nav">
-        <a class="nav on" data-nav="games">Игры</a>
+        <a class="nav on" data-nav="games">Тренировки</a>
         <a class="nav" data-nav="cli">Клиенты</a>
         <a class="nav" data-nav="set">Настройки</a>
       </nav>
@@ -215,13 +215,13 @@ table.grid{border-collapse:separate;border-spacing:4px}
     <main class="main">
       <!-- ИГРЫ -->
       <section id="v-games">
-        <div class="page-head"><h1 class="h1">Игры</h1><div class="sub">Сборные игры и тренировки. Запись с сайта попадает в состав; «Основа» не больше вместимости, остальные — в «Резерв». Отмечайте оплату — неоплативших можно переводить в резерв.</div></div>
+        <div class="page-head"><h1 class="h1">Тренировки</h1><div class="sub">Запись с сайта и из Telegram попадает в состав; «Основа» не больше вместимости, остальные — в «Резерв». Отмечайте оплату — неоплативших можно переводить в резерв.</div></div>
         <div class="cal-top">
           <div class="cal-nav"><button id="g-prev">‹</button><button class="cal-label" id="g-label"></button><button id="g-next">›</button></div>
           <button class="btn ghost sm" id="g-today">Сегодня</button>
           <div class="seg" id="g-views"><button data-gview="grid" class="on">Сетка</button><button data-gview="list">Список</button></div>
           <span style="flex:1"></span>
-          <button class="btn" id="g-add">＋ Добавить игру</button>
+          <button class="btn" id="g-add">＋ Добавить тренировку</button>
         </div>
         <div id="g-body"></div>
       </section>
@@ -235,7 +235,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
 
       <!-- НАСТРОЙКИ -->
       <section id="v-set" hidden>
-        <div class="page-head"><h1 class="h1">Настройки</h1><div class="sub">Справочники для расписания: площадки (локации игр и тренировок), тренеры и корты аренды.</div></div>
+        <div class="page-head"><h1 class="h1">Настройки</h1><div class="sub">Справочники для тренировок: площадки (локации) и тренеры.</div></div>
         <div class="card" style="margin-bottom:14px">
           <div class="sub-head"><div class="card-t">Площадки</div></div>
           <div class="card-s">Локации для игр и тренировок. Выбираются из списка при создании игры. Клик по названию — переименовать.</div>
@@ -280,10 +280,10 @@ table.grid{border-collapse:separate;border-spacing:4px}
 <div id="g-edit" class="modal-bg hidden">
   <div class="modal">
     <button class="modal-x" id="ge-x">×</button>
-    <h3 id="ge-ttl">Новая игра</h3>
-    <div class="ms">Событие на дату и время. Вместимость — число мест в основе (6 × число кортов для игры).</div>
+    <h3 id="ge-ttl">Новая тренировка</h3>
+    <div class="ms">Тренировка на дату и время. Вместимость — число мест в основе.</div>
     <div class="fgrid">
-      <div><label>Тип</label><select id="ge-kind"><option value="game">Игра</option><option value="training">Тренировка</option></select></div>
+      <div hidden><label>Тип</label><select id="ge-kind"><option value="training">Тренировка</option></select></div>
       <div><label>Дата</label><input type="date" id="ge-date"></div>
       <div><label>Начало</label><input type="time" id="ge-ts"></div>
       <div><label>Конец</label><input type="time" id="ge-te"></div>
@@ -630,7 +630,7 @@ async function loadGames(){
   $('#g-body').innerHTML='<div class="card cal-note">Загрузка…</div>';
   try{
     const d=await api('games&from='+iso(from)+'&to='+iso(to));
-    const items=d.items||[]; G_CACHE={}; items.forEach(g=>G_CACHE[g.id]=g); G_ITEMS=items;
+    const items=(d.items||[]).filter(g=>(g.kind||'')==='training'); G_CACHE={}; items.forEach(g=>G_CACHE[g.id]=g); G_ITEMS=items;
     renderGames(items);
   }catch(e){ $('#g-body').innerHTML='<div class="card cal-note">'+(e.message||'Ошибка')+'</div>'; }
 }
@@ -646,7 +646,7 @@ function renderGamesGrid(byDay){
   days.forEach((d,i)=>{ const ds=iso(d); const list=(byDay[ds]||[]).sort((a,b)=>a.time_start.localeCompare(b.time_start));
     h+='<div class="wk-col"><div class="wk-h'+(ds===today?' today':'')+'"><span class="wd">'+WDF[i]+'</span> '+d.getDate()+' '+MO[d.getMonth()]+'</div>';
     list.forEach(g=>h+=gGridCard(g));
-    h+='<button class="wk-add" data-gadd="'+ds+'">＋ игра</button></div>'; });
+    h+='<button class="wk-add" data-gadd="'+ds+'">＋</button></div>'; });
   return h+'</div>';
 }
 function gPills(g){
@@ -665,7 +665,7 @@ function renderGames(items){
     $('#g-body').querySelectorAll('[data-gadd]').forEach(b=>b.onclick=()=>openGameEdit(null,b.dataset.gadd));
     return;
   }
-  if(!items.length){ $('#g-body').innerHTML='<div class="card cal-note">На этот период игр нет. Нажмите «Добавить игру» или листайте ›.</div>'; return; }
+  if(!items.length){ $('#g-body').innerHTML='<div class="card cal-note">На этот период тренировок нет. Нажмите «Добавить тренировку» или листайте ›.</div>'; return; }
   let h='';
   Object.keys(byDay).sort().forEach(ds=>{
     h+='<div class="gday">'+gDayLabel(ds)+'</div>';
@@ -704,9 +704,9 @@ function geKindToggle(){ $('#ge-tr-wrap').hidden = $('#ge-kind').value!=='traini
 $('#ge-kind').onchange=geKindToggle;
 async function openGameEdit(g){
   $('#ge-err').textContent='';
-  $('#ge-ttl').textContent=g?'Изменить игру':'Новая игра';
+  $('#ge-ttl').textContent=g?'Изменить тренировку':'Новая тренировка';
   const [venues,trainers]=await Promise.all([ensureVenues(),ensureTrainers()]);
-  $('#ge-kind').value=g?g.kind:'game';
+  $('#ge-kind').value='training';
   geKindToggle();
   $('#ge-date').value=g?g.d:(preDate||iso(gWeek));
   $('#ge-ts').value=g?g.time_start:'19:00';
@@ -720,7 +720,7 @@ async function openGameEdit(g){
   $('#ge-deadline').value=g&&g.reg_deadline?String(g.reg_deadline).replace(' ','T').slice(0,16):'';
   const A=$('#ge-actions'); A.innerHTML='';
   const save=el('button','btn','Сохранить'); save.onclick=()=>saveGame(g?g.id:0); A.appendChild(save);
-  if(g){ const del=el('button','btn no','Удалить'); del.onclick=()=>{ if(confirm('Удалить игру вместе со всеми записями?'))gameAct(g.id,'delete'); }; A.appendChild(del); }
+  if(g){ const del=el('button','btn no','Удалить'); del.onclick=()=>{ if(confirm('Удалить тренировку вместе со всеми записями?'))gameAct(g.id,'delete'); }; A.appendChild(del); }
   const sp=el('span'); sp.style.flex='1'; A.appendChild(sp);
   const c=el('button','btn ghost','Отмена'); c.onclick=()=>$('#g-edit').classList.add('hidden'); A.appendChild(c);
   $('#g-edit').classList.remove('hidden');

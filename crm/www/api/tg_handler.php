@@ -11,9 +11,11 @@ function ensure_client(PDO $pdo, int $projId, int $tgId, ?string $fn, ?string $l
     if ($cid) return (int)$cid;
     $name = trim((string)$fn . ' ' . (string)$ln);
     if ($name === '') $name = 'tg' . $tgId;
+    // пустой телефон → NULL: uniq_phone(project_id, phone) не применяется к NULL,
+    // поэтому много Telegram-клиентов без телефона в одном проекте не конфликтуют.
     $pdo->prepare("INSERT INTO clients (project_id, name, phone, tg_id, messenger, messenger_id)
                    VALUES (?,?,?,?,?,?)")
-        ->execute([$projId, $name, '', $tgId, 'telegram', (string)$tgId]);
+        ->execute([$projId, $name, null, $tgId, 'telegram', (string)$tgId]);
     return (int)$pdo->lastInsertId();
 }
 

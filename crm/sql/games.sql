@@ -76,6 +76,11 @@ PREPARE stmi FROM @smi; EXECUTE stmi; DEALLOCATE PREPARE stmi;
 -- бэкфилл из существующего tg_id
 UPDATE clients SET messenger='telegram', messenger_id=tg_id WHERE (messenger IS NULL OR messenger='') AND tg_id IS NOT NULL AND tg_id<>0;
 
+-- телефон → NULLable: uniq_phone(project_id, phone) не применяется к NULL, поэтому много
+-- Telegram-клиентов без телефона в одном проекте не конфликтуют (иначе Duplicate entry '1-').
+ALTER TABLE clients MODIFY phone VARCHAR(20) NULL;
+UPDATE clients SET phone=NULL WHERE phone='';
+
 -- Настройки ЛК: площадки (локации игр/тренировок) и тренеры.
 -- venues.name = строка локации целиком (напр. «MatchPoint · ул.Международная, 20»), пишется в games.location.
 -- trainers.name = ФИ тренера, пишется в games.courts_label (виджет читает как тренера).

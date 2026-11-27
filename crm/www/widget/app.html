@@ -43,6 +43,13 @@
   button.act.leave{background:transparent;color:var(--hint);box-shadow:inset 0 0 0 1.5px var(--hint)}
   button.act.closed{background:transparent;color:var(--hint);box-shadow:inset 0 0 0 1.5px var(--hint);cursor:default}
   button.act:disabled{opacity:.55;cursor:default}
+  .plist{margin:10px 0 0;padding:8px 0 0;list-style:none;font-size:13px;color:var(--hint);
+    border-top:1px solid rgba(128,128,128,.18)}
+  .plist li{padding:2px 0}
+  .pname{color:var(--text)}
+  .px{color:var(--btn);font-weight:600}
+  .pempty{margin:10px 0 0;padding-top:8px;border-top:1px solid rgba(128,128,128,.18);
+    font-size:13px;color:var(--hint)}
   .state{padding:48px 16px;text-align:center;color:var(--hint)}
   .empty{padding:36px 10px;text-align:center;color:var(--hint)}
 </style>
@@ -67,6 +74,13 @@
   function dayLabel(ds){var d=new Date(ds+'T00:00:00');var w=WD[d.getDay()];return w.charAt(0).toUpperCase()+w.slice(1)+', '+d.getDate()+' '+MO[d.getMonth()];}
   function initials(n){return (n||'').trim().split(/\s+/).map(function(w){return w[0]||'';}).slice(0,2).join('').toUpperCase();}
   function trav(n){var img=TRAINER_IMG[(n||'').trim()];return img?'<span class="trav"><img src="'+esc(img)+'" alt=""></span>':'<span class="trav">'+esc(initials(n))+'</span>';}
+  function shortName(n){var p=(n||'').trim().split(/\s+/);var s=p[0]||'';if(p[1])s+=' '+p[1][0].toUpperCase()+'.';return s;}
+  function partList(g){
+    if(!g.participants||!g.participants.length) return '<div class="pempty">Пока никто не записался — будь первым.</div>';
+    var i=0,items=g.participants.map(function(p){i+=1;var ex=p.seats>1?' <span class="px">+'+(p.seats-1)+'</span>':'';
+      return '<li>'+i+'. <span class="pname">'+esc(shortName(p.name))+'</span>'+ex+'</li>';}).join('');
+    return '<ol class="plist">'+items+'</ol>';
+  }
 
   function post(method, body){
     body = body || {}; body.initData = initData;
@@ -92,6 +106,7 @@
       +(sub?'<div class="sub">'+esc(sub)+'</div>':'')
       +trainer
       +'<div class="meta"><span class="'+capCls+'">'+esc(capTxt)+'</span>'+btn+'</div>'
+      +partList(g)
     +'</div>';
   }
   function render(){

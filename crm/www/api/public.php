@@ -112,8 +112,9 @@ function upsert_client(PDO $pdo, string $name, string $phone, ?int $tgId): int {
     if (!$client) {
         $channel   = $tgId ? 'telegram' : 'phone';
         $channelId = $tgId ? (string)$tgId : null;
+        // пустой телефон → NULL (uniq_phone не трогает NULL — много клиентов без телефона ок)
         $pdo->prepare("INSERT INTO clients (name, phone, tg_id, messenger, messenger_id) VALUES (?,?,?,?,?)")
-            ->execute([$name, $phone, $tgId, $channel, $channelId]);
+            ->execute([$name, ($phone !== '' ? $phone : null), $tgId, $channel, $channelId]);
         return (int)$pdo->lastInsertId();
     }
     $cid = (int)$client['id'];
@@ -268,6 +269,29 @@ function training_status(PDO $pdo, int $cid, int $gid): ?string {
     return $r ? $r['status'] : null;
 }
 
+// Человекочитаемая дата/время тренировки для сообщений.
+function ru_when(string $d, string $ts, string $te): string {
+    static $WD = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+    static $MO = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    $t = strtotime($d);
+    if (!$t) return $ts . '–' . $te;
+    $w = $WD[(int)date('w', $t)];
+    return mb_convert_case($w, MB_CASE_TITLE, 'UTF-8') . ', ' . (int)date('j', $t) . ' ' . $MO[(int)date('n', $t) - 1] . ', ' . $ts . '–' . $te;
+}
+
+// DM-уведомление клиенту о записи на тренировку (о выходе не шлём). Best-effort.
+function miniapp_notify_join(int $tgId, array $g, string $status, int $seats): void {
+    if ((cfg()['tg_bot_token'] ?? '') === '') return;
+    $title = trim((string)($g['title'] ?? '')) ?: 'Тренировка';
+    $when  = ru_when($g['d'], $g['time_start'], $g['time_end']);
+    $loc   = trim((string)($g['location'] ?? ''));
+    $seatsTxt = $seats > 1 ? " · мест: {$seats}" : '';
+    $text = $status === 'active'
+        ? "✅ Вы записаны на тренировку\n🏐 {$title}\n🗓 {$when}" . ($loc ? "\n📍 {$loc}" : '') . $seatsTxt
+        : "📝 Вы в резерве на тренировку\n🏐 {$title}\n🗓 {$when}" . ($loc ? "\n📍 {$loc}" : '') . "\nСообщим, если освободится место.";
+    @tg_api('sendMessage', ['chat_id' => (string)$tgId, 'text' => $text]);
+}
+
 if ($r === 'tg_games') {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('method', 'POST only', 405);
     $id = miniapp_identify($pdo);
@@ -284,6 +308,7 @@ if ($r === 'tg_games') {
         if ($startTs < $now) continue; // прошедшие не показываем
         $row['trainer'] = $g['courts_label'];
         $row['joined'] = training_status($pdo, $cid, (int)$g['id']);
+        $row['participants'] = game_people($pdo, (int)$g['id'], 'active'); // кто записался (основа)
         $out[] = $row;
     }
     json_out(['games' => $out, 'user' => ['first_name' => $id['user']['first_name'] ?? '']]);
@@ -306,6 +331,8 @@ if ($r === 'tg_join') {
     $status = ($seats <= $free) ? 'active' : 'reserve';
     $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, seats, status) VALUES (?,?,?,?)")
         ->execute([$gid, $cid, $seats, $status]);
+    // уведомление в личку о записи (о выходе не шлём). best-effort: если юзер не нажимал /start — бот не сможет написать.
+    miniapp_notify_join($id['tg_id'], $g, $status, $seats);
     json_out(['ok' => true, 'status' => $status], 201);
 }
 
