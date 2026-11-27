@@ -244,4 +244,95 @@ if ($r === 'join') {
     json_out(['ok' => true, 'status' => $status, 'message' => $msg], 201);
 }
 
+// ===== Telegram Mini App (тренировки) =====
+// Вход по initData (Telegram WebApp). Всё самое необходимое: список тренировок + запись/отмена в один тап.
+
+// Проверяет initData, апсертит клиента по tg_id, возвращает [user, client_id, tg_id].
+function miniapp_identify(PDO $pdo): array {
+    $in = body_json();
+    $token = cfg()['tg_bot_token'] ?? '';
+    $initData = (string)($in['initData'] ?? '');
+    $user = $token !== '' ? tg_check_initdata($initData, $token) : null;
+    if (!$user) fail('tg_invalid', 'Откройте запись через Telegram', 403);
+    $tgId = (int)$user['id'];
+    $name = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) ?: ('tg' . $tgId);
+    $cid = upsert_client($pdo, $name, '', $tgId);
+    return ['in' => $in, 'user' => $user, 'client_id' => $cid, 'tg_id' => $tgId];
+}
+
+// Запись клиента в тренировку: active|reserve|null (мест нет и резерв не нужен — тут всегда разрешаем резерв).
+function training_status(PDO $pdo, int $cid, int $gid): ?string {
+    $ex = $pdo->prepare("SELECT status FROM game_registrations WHERE game_id=? AND client_id=? AND status IN ('active','reserve')");
+    $ex->execute([$gid, $cid]);
+    $r = $ex->fetch();
+    return $r ? $r['status'] : null;
+}
+
+if ($r === 'tg_games') {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('method', 'POST only', 405);
+    $id = miniapp_identify($pdo);
+    $cid = $id['client_id'];
+    $from = (new DateTime())->format('Y-m-d');
+    $to = (new DateTime())->modify('+21 day')->format('Y-m-d');
+    $st = $pdo->prepare("SELECT * FROM games WHERE kind='training' AND status<>'cancelled' AND d BETWEEN ? AND ? ORDER BY d, time_start");
+    $st->execute([$from, $to]);
+    $out = [];
+    foreach ($st as $g) {
+        $row = game_row($pdo, $g);
+        $now = time();
+        $startTs = strtotime($g['d'] . ' ' . ($g['time_start'] ?: '00:00'));
+        if ($startTs < $now) continue; // прошедшие не показываем
+        $row['trainer'] = $g['courts_label'];
+        $row['joined'] = training_status($pdo, $cid, (int)$g['id']);
+        $out[] = $row;
+    }
+    json_out(['games' => $out, 'user' => ['first_name' => $id['user']['first_name'] ?? '']]);
+}
+
+if ($r === 'tg_join') {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('method', 'POST only', 405);
+    $id = miniapp_identify($pdo);
+    $cid = $id['client_id'];
+    $gid = (int)($id['in']['game_id'] ?? 0);
+    $seats = (int)($id['in']['seats'] ?? 1);
+    if ($seats < 1) $seats = 1; if ($seats > 5) $seats = 5;
+    $st = $pdo->prepare("SELECT * FROM games WHERE id=? AND kind='training'"); $st->execute([$gid]); $g = $st->fetch();
+    if (!$g) fail('not_found', 'Тренировка не найдена', 404);
+    if ($g['status'] !== 'open') fail('closed', 'Запись закрыта', 409);
+    if ($g['reg_deadline'] && strtotime($g['reg_deadline']) < time()) fail('deadline', 'Время записи истекло', 409);
+    if (training_status($pdo, $cid, $gid)) fail('already', 'Вы уже записаны', 409);
+    $filled = game_filled($pdo, $gid, (int)$g['filled_extra']);
+    $free = (int)$g['capacity'] - $filled;
+    $status = ($seats <= $free) ? 'active' : 'reserve';
+    $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, seats, status) VALUES (?,?,?,?)")
+        ->execute([$gid, $cid, $seats, $status]);
+    json_out(['ok' => true, 'status' => $status], 201);
+}
+
+if ($r === 'tg_leave') {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('method', 'POST only', 405);
+    $id = miniapp_identify($pdo);
+    $cid = $id['client_id'];
+    $gid = (int)($id['in']['game_id'] ?? 0);
+    $pdo->prepare("UPDATE game_registrations SET status='cancelled' WHERE game_id=? AND client_id=? AND status IN ('active','reserve')")
+        ->execute([$gid, $cid]);
+    // продвигаем резерв в основу, если освободилось место
+    $st = $pdo->prepare("SELECT * FROM games WHERE id=?"); $st->execute([$gid]); $g = $st->fetch();
+    if ($g) {
+        $free = (int)$g['capacity'] - game_filled($pdo, $gid, (int)$g['filled_extra']);
+        if ($free > 0) {
+            $rs = $pdo->prepare("SELECT id, seats FROM game_registrations WHERE game_id=? AND status='reserve' ORDER BY created_at");
+            $rs->execute([$gid]);
+            foreach ($rs as $res) {
+                if ((int)$res['seats'] <= $free) {
+                    $pdo->prepare("UPDATE game_registrations SET status='active' WHERE id=?")->execute([$res['id']]);
+                    $free -= (int)$res['seats'];
+                }
+                if ($free <= 0) break;
+            }
+        }
+    }
+    json_out(['ok' => true]);
+}
+
 fail('not_found', 'Неизвестный метод', 404);

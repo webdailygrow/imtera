@@ -97,18 +97,24 @@ function tg_api(string $method, array $params): array {
     $url = "https://api.telegram.org/bot{$token}/{$method}";
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
+        $proxy = (string)(cfg()['tg_proxy'] ?? '');
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => http_build_query($params),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 25,
-            // Сервер Hostland не имеет IPv6-маршрута, а часть IPv4 Telegram с него недоступна.
-            // Форсим IPv4 и пинуем единственный доступный IP api.telegram.org (TLS-сертификат всё равно
-            // проверяется по имени хоста). При недоступности — поменять IP в config tg_api_ip.
-            CURLOPT_IPRESOLVE => defined('CURL_IPRESOLVE_V4') ? CURL_IPRESOLVE_V4 : 1,
-            CURLOPT_RESOLVE => ['api.telegram.org:443:' . (cfg()['tg_api_ip'] ?? '149.154.167.220')],
+            CURLOPT_TIMEOUT => 35, // long polling getUpdates: timeout до ~20с + запас
         ]);
+        if ($proxy !== '') {
+            // Hostland блокирует api.telegram.org — ходим через прокси, который дотягивается до Telegram.
+            // Формат: socks5h://user:pass@host:port (DNS на стороне прокси) или http://host:port.
+            curl_setopt($ch, CURLOPT_PROXY, $proxy);
+        } else {
+            // Без прокси: форсим IPv4 и пинуем IP api.telegram.org (TLS проверяется по имени хоста).
+            // Ненадёжно на Hostland (периодическая блокировка Telegram) — задайте tg_proxy в config.
+            curl_setopt($ch, CURLOPT_IPRESOLVE, defined('CURL_IPRESOLVE_V4') ? CURL_IPRESOLVE_V4 : 1);
+            curl_setopt($ch, CURLOPT_RESOLVE, ['api.telegram.org:443:' . (cfg()['tg_api_ip'] ?? '149.154.167.220')]);
+        }
         $res = curl_exec($ch);
         $err = curl_error($ch);
         curl_close($ch);
@@ -125,6 +131,26 @@ function tg_api(string $method, array $params): array {
     }
     $j = json_decode($res, true);
     return is_array($j) ? $j : ['ok' => false, 'description' => 'bad_response'];
+}
+
+// Проверка подписи Telegram Mini App (initData). Схема иная, чем у Login Widget:
+// секрет = HMAC-SHA256(bot_token, key="WebAppData"). Возвращает массив user или null.
+function tg_check_initdata(string $initData, string $token): ?array {
+    if ($initData === '' || $token === '') return null;
+    parse_str($initData, $data); // urldecode по парам
+    if (empty($data['hash'])) return null;
+    $hash = (string)$data['hash'];
+    unset($data['hash'], $data['signature']);
+    $pairs = [];
+    foreach ($data as $k => $v) $pairs[] = "$k=$v";
+    sort($pairs);
+    $check = implode("\n", $pairs);
+    $secret = hash_hmac('sha256', $token, 'WebAppData', true);
+    $calc = hash_hmac('sha256', $check, $secret);
+    if (!hash_equals($calc, $hash)) return null;
+    if (time() - (int)($data['auth_date'] ?? 0) > 86400) return null;
+    $user = json_decode($data['user'] ?? '', true);
+    return is_array($user) && !empty($user['id']) ? $user : null;
 }
 
 // Проверка подписи Telegram Login Widget (нужен tg_bot_token в config).
