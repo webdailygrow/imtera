@@ -25,8 +25,9 @@ function tg_event_card(PDO $pdo, int $gid): ?array {
     $st->execute([$gid]); $g = $st->fetch();
     if (!$g) return null;
 
-    $ps = $pdo->prepare("SELECT cl.name, r.seats FROM game_registrations r
+    $ps = $pdo->prepare("SELECT cl.name, cl.tg_id, bu.username, r.seats FROM game_registrations r
                          JOIN clients cl ON cl.id=r.client_id
+                         LEFT JOIN bot_users bu ON bu.tg_id=cl.tg_id
                          WHERE r.game_id=? AND r.status='active' ORDER BY r.created_at");
     $ps->execute([$gid]); $people = $ps->fetchAll();
 
@@ -45,13 +46,15 @@ function tg_event_card(PDO $pdo, int $gid): ?array {
     // нумерованный список по слотам (seats), затем «занятые без имени» (filled_extra), затем пустые до cap
     $lines = ''; $n = 0;
     foreach ($people as $p) {
-        $seats = max(1, (int)$p['seats']); $nm = tg_short_name((string)$p['name']);
-        for ($i = 0; $i < $seats; $i++) { $n++; $lines .= $n . '. ' . tg_esc($i ? $nm . ' +1' : $nm) . "\n"; }
+        $seats = max(1, (int)$p['seats']);
+        $link = tg_profile_link((string)$p['name'], $p['username'] ?? null, (int)($p['tg_id'] ?? 0));
+        for ($i = 0; $i < $seats; $i++) { $n++; $lines .= $n . '. ' . $link . ($i ? ' +1' : '') . "\n"; }
     }
     for ($i = 0; $i < (int)$g['filled_extra']; $i++) { $n++; $lines .= $n . ". —\n"; }
+    $filled = $n; // реально занято (до добивки пустыми слотами)
     for (; $n < $cap; ) { $n++; $lines .= $n . ".\n"; }
 
-    $text = $head . "\n\n👥 <b>Записано " . min($n, $cap) . "/" . $cap . "</b>\n" . $lines;
+    $text = $head . "\n\n👥 <b>Записано " . $filled . "/" . $cap . "</b>\n" . $lines;
 
     $kb = ['inline_keyboard' => [
         [['text' => '🤝 Я буду', 'callback_data' => "ev:join:$gid"],
@@ -66,12 +69,21 @@ function tg_esc(string $s): string {
     return str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $s);
 }
 
+// Имя как HTML-ссылка на профиль Telegram: по username → t.me/username, иначе tg://user?id=.
+// Без tg_id/username — просто экранированное имя (напр. добавленный вручную в ЛК).
+function tg_profile_link(string $name, ?string $username, int $tgId): string {
+    $safe = tg_esc(tg_short_name($name));
+    if ($username !== null && $username !== '') return '<a href="https://t.me/' . tg_esc($username) . '">' . $safe . '</a>';
+    if ($tgId > 0) return '<a href="tg://user?id=' . $tgId . '">' . $safe . '</a>';
+    return $safe;
+}
+
 // Отправить карточку события в чат.
 function tg_event_post(PDO $pdo, $chatId, int $gid): void {
     $card = tg_event_card($pdo, $gid);
     if (!$card) { tg_api('sendMessage', ['chat_id' => (string)$chatId, 'text' => 'Тренировка не найдена или снята.']); return; }
     tg_api('sendMessage', ['chat_id' => (string)$chatId, 'text' => $card['text'],
-        'parse_mode' => 'HTML', 'reply_markup' => $card['reply_markup']]);
+        'parse_mode' => 'HTML', 'disable_web_page_preview' => 'true', 'reply_markup' => $card['reply_markup']]);
 }
 
 // Применить действие (join/leave/plus/minus) по callback. Возвращает текст тоста.
@@ -144,6 +156,7 @@ function tg_handle_callback(PDO $pdo, array $cq): void {
             'message_id' => (int)$msg['message_id'],
             'text'       => $card['text'],
             'parse_mode' => 'HTML',
+            'disable_web_page_preview' => 'true',
             'reply_markup' => $card['reply_markup'],
         ]);
     }

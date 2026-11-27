@@ -43,9 +43,10 @@ function tg_process_update(PDO $pdo, array $u): bool {
                                            last_name=VALUES(last_name), started=1")
         ->execute([$tgId, $uname, $fn, $ln]);
 
-    // команда /t<id> (с опц. @bot) — постим карточку события в этот чат
+    // команда /t<id> (с опц. @bot) — постим карточку события в этот чат, триггер-сообщение удаляем
     if (preg_match('~^/t_?(\d+)(@\w+)?~', $text, $cm)) {
         tg_event_post($pdo, $chatId, (int)$cm[1]);
+        tg_api('deleteMessage', ['chat_id' => (string)$chatId, 'message_id' => (int)($msg['message_id'] ?? 0)]);
         return true;
     }
 
@@ -54,6 +55,7 @@ function tg_process_update(PDO $pdo, array $u): bool {
         $slug = trim(substr($text, 6));
         if (preg_match('~^t_?(\d+)$~', $slug, $sm)) {
             tg_event_post($pdo, $chatId, (int)$sm[1]);
+            tg_api('deleteMessage', ['chat_id' => (string)$chatId, 'message_id' => (int)($msg['message_id'] ?? 0)]);
             return true;
         }
         $projId = 1;
