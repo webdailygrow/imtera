@@ -150,6 +150,66 @@ if ($r === 'users') {
     fail('method', 'GET/POST', 405);
 }
 
+// Статус интеграций активного проекта (у каждого клиента свои ключи).
+if ($r === 'integrations') {
+    $c = cfg();
+    $tg = channel_settings($pdo, $PROJ, 'telegram');
+    $tgOn = tg_token_for($pdo, $PROJ) !== '';
+    $maxOn = max_configured($pdo, $PROJ);
+    $tgInfo = $tgOn ? (($tg && (string)$tg['bot_url'] !== '') ? (string)$tg['bot_url'] : ('@' . (string)($c['tg_bot'] ?? ''))) : 'Не настроен';
+    json_out(['items' => [
+        ['key' => 'telegram', 'name' => 'Telegram Бот', 'connected' => $tgOn, 'info' => $tgInfo],
+        ['key' => 'max', 'name' => 'Макс', 'connected' => $maxOn, 'info' => $maxOn ? 'GREEN-API подключён' : 'Не настроен'],
+    ]]);
+}
+
+// Настройки одной интеграции активного проекта: чтение и сохранение.
+if ($r === 'integration') {
+    $type = (string)($_GET['type'] ?? (body_json()['type'] ?? ''));
+    if (!in_array($type, ['telegram', 'max'], true)) fail('bad', 'type: telegram|max');
+    if ($method === 'GET') {
+        $st = channel_settings($pdo, $PROJ, $type) ?: [];
+        if ($type === 'telegram') {
+            json_out(['type' => 'telegram', 'bot_url' => (string)($st['bot_url'] ?? ''), 'bot_token' => (string)($st['bot_token'] ?? '')]);
+        }
+        json_out(['type' => 'max', 'id_instance' => (string)($st['id_instance'] ?? ''),
+                  'api_token' => (string)($st['api_token'] ?? ''), 'api_url' => (string)($st['api_url'] ?? '')]);
+    }
+    if ($method === 'POST') {
+        $in = body_json();
+        if ($type === 'telegram') {
+            $pdo->prepare("INSERT INTO channel_settings (project_id, type, bot_url, bot_token) VALUES (?, 'telegram', ?, ?)
+                           ON DUPLICATE KEY UPDATE bot_url=VALUES(bot_url), bot_token=VALUES(bot_token)")
+                ->execute([$PROJ, trim((string)($in['bot_url'] ?? '')), trim((string)($in['bot_token'] ?? ''))]);
+            json_out(['ok' => true]);
+        }
+        // max
+        $idi = trim((string)($in['id_instance'] ?? ''));
+        $tok = trim((string)($in['api_token'] ?? ''));
+        $apiUrl = trim((string)($in['api_url'] ?? '')) ?: 'https://api.green-api.com';
+        $cur = channel_settings($pdo, $PROJ, 'max');
+        $wtok = ($cur && (string)($cur['webhook_token'] ?? '') !== '') ? (string)$cur['webhook_token'] : bin2hex(random_bytes(16));
+        $pdo->prepare("INSERT INTO channel_settings (project_id, type, id_instance, api_token, api_url, webhook_token) VALUES (?, 'max', ?, ?, ?, ?)
+                       ON DUPLICATE KEY UPDATE id_instance=VALUES(id_instance), api_token=VALUES(api_token), api_url=VALUES(api_url), webhook_token=VALUES(webhook_token)")
+            ->execute([$PROJ, $idi, $tok, $apiUrl, $wtok]);
+        // Регистрация вебхука в green-api (не критично при ошибке).
+        $hook = null;
+        if ($idi !== '' && $tok !== '') {
+            $host = (string)($_SERVER['HTTP_HOST'] ?? 'crm.imtera.ru');
+            $set = green_call($pdo, $PROJ, 'setSettings', [
+                'webhookUrl' => 'https://' . $host . '/api/green_webhook.php',
+                'webhookUrlToken' => $wtok,
+                'incomingWebhook' => 'yes',
+                'outgoingMessageWebhook' => 'yes',
+                'stateWebhook' => 'yes',
+            ]);
+            $hook = !empty($set['ok']);
+        }
+        json_out(['ok' => true, 'webhook_registered' => $hook]);
+    }
+    fail('method', 'GET/POST', 405);
+}
+
 if ($PROJ === 0) fail('no_project', 'Проект не выбран', 409);
 
 if ($r === 'slots') {
@@ -542,7 +602,7 @@ if ($r === 'messages') {
                        VALUES (?,?,?,?,?, 'out', 'chat', ?, ?, 'pending')")
             ->execute([$proj, $chId, $convId, $cid, $channel === 'telegram' ? $cl['tg_id'] : null, $text, (int)$me['id']]);
         $mid = (int)$pdo->lastInsertId();
-        $res = channel_send($pdo, $cl, $text);
+        $res = channel_send($pdo, $cl, $text, $proj);
         if (!empty($res['ok'])) {
             $extId = (string)($res['ext_id'] ?? '');
             $tgmid = $channel === 'telegram' ? ((int)$extId ?: null) : null;

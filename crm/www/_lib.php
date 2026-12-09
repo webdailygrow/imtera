@@ -91,8 +91,8 @@ function admin_require(): array {
 }
 
 // Вызов Telegram Bot API (нужен tg_bot_token). Возвращает декодированный ответ ['ok'=>..].
-function tg_api(string $method, array $params): array {
-    $token = cfg()['tg_bot_token'] ?? '';
+function tg_api(string $method, array $params, ?string $token = null): array {
+    $token = $token ?? (cfg()['tg_bot_token'] ?? '');
     if ($token === '') return ['ok' => false, 'description' => 'no_token'];
     $url = "https://api.telegram.org/bot{$token}/{$method}";
     if (function_exists('curl_init')) {

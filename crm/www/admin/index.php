@@ -148,6 +148,12 @@ table.grid{border-collapse:separate;border-spacing:4px}
 .gstatus{font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600}
 .gs-open{background:#e6f4ea;color:#2e7d32}.gs-closed{background:#fff7e6;color:#b45309}.gs-cancelled{background:#f3f3f5;color:#9a9aa2}
 .gcols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px}
+.set-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.integ{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #f0f0f2}
+.integ:last-child{border-bottom:0}
+.integ .in-n{font-weight:600}.integ .in-i{font-size:12px;color:var(--mut);margin-top:2px}
+.in-st{font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+.in-st.on{background:#e6f4ea;color:#2e7d32}.in-st.off{background:#f3f3f5;color:#9a9aa2}
 .gcol-t{font-weight:700;font-size:14px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
 .gp{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #f0f0f2}
 .gp:last-child{border-bottom:0}
@@ -185,7 +191,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
   .side{width:auto;flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line);padding:10px}
   .brand{padding:4px 8px}.side-sec{display:none}.nav{margin:0}.side-foot{margin:0 0 0 auto;border-top:0;padding:0}
   .main{padding:16px}
-  .wk{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}.gcols{grid-template-columns:1fr}
+  .wk{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}.gcols{grid-template-columns:1fr}.set-cols{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -218,6 +224,10 @@ table.grid{border-collapse:separate;border-spacing:4px}
 <div id="app" class="hidden">
   <div class="shell">
     <aside class="side">
+      <div id="proj-wrap" class="hidden" style="padding:4px 8px 10px">
+        <label style="display:block;margin-bottom:4px">Проект</label>
+        <select id="proj-sel" style="width:100%"></select>
+      </div>
       <nav id="nav">
         <a class="nav on" data-nav="games">Записи</a>
         <a class="nav" data-nav="cli">Клиенты</a>
@@ -249,18 +259,29 @@ table.grid{border-collapse:separate;border-spacing:4px}
 
       <!-- НАСТРОЙКИ -->
       <section id="v-set" hidden>
-        <div class="page-head"><h1 class="h1">Настройки</h1><div class="sub">Справочники для тренировок: площадки (локации) и тренеры.</div></div>
-        <div class="card" style="margin-bottom:14px">
-          <div class="sub-head"><div class="card-t">Площадки</div></div>
-          <div class="card-s">Локации для игр и тренировок. Выбираются из списка при создании игры. Клик по названию — переименовать.</div>
-          <div id="venues_list"></div>
-          <div style="margin-top:12px"><a id="venue_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить площадку</a></div>
-        </div>
-        <div class="card" style="margin-bottom:14px">
-          <div class="sub-head"><div class="card-t">Тренеры</div></div>
-          <div class="card-s">Для тренировок: кто проводит. Выбирается из списка, когда тип события — «Тренировка». Клик по имени — переименовать.</div>
-          <div id="trainers_list"></div>
-          <div style="margin-top:12px"><a id="trainer_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить тренера</a></div>
+        <div class="page-head"><h1 class="h1">Настройки</h1><div class="sub">Справочники проекта и подключённые интеграции.</div></div>
+        <div class="set-cols">
+          <div class="set-col">
+            <div class="card">
+              <div class="sub-head"><div class="card-t">Интеграции</div></div>
+              <div class="card-s">Подключённые каналы. Клик — настроить.</div>
+              <div id="integr_list"></div>
+            </div>
+          </div>
+          <div class="set-col">
+            <div class="card" style="margin-bottom:14px">
+              <div class="sub-head"><div class="card-t">Локации</div></div>
+              <div class="card-s">Места оказания услуги. Выбираются при создании записи. Клик по названию — переименовать.</div>
+              <div id="venues_list"></div>
+              <div style="margin-top:12px"><a id="venue_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить локацию</a></div>
+            </div>
+            <div class="card">
+              <div class="sub-head"><div class="card-t">Специалисты</div></div>
+              <div class="card-s">Кто оказывает услугу. Выбирается при создании записи. Клик по имени — переименовать.</div>
+              <div id="trainers_list"></div>
+              <div style="margin-top:12px"><a id="trainer_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить специалиста</a></div>
+            </div>
+          </div>
         </div>
         <div class="card" id="users_card" hidden>
           <div class="sub-head"><div class="card-t">Доступ в кабинет</div></div>
@@ -319,6 +340,26 @@ table.grid{border-collapse:separate;border-spacing:4px}
   </div>
 </div>
 
+<!-- модалка настроек интеграции -->
+<div id="int-modal" class="modal-bg hidden">
+  <div class="modal">
+    <button class="modal-x" id="int-x">×</button>
+    <h3 id="int-ttl">Настройки</h3>
+    <div class="ms" id="int-sub"></div>
+    <div id="int-tg" class="hidden">
+      <div style="margin-bottom:12px"><label>Ссылка на бота</label><input id="int-tg-url" placeholder="https://t.me/your_bot" autocomplete="off"></div>
+      <div><label>Токен бота</label><input id="int-tg-token" placeholder="123456:AA..." autocomplete="off"></div>
+    </div>
+    <div id="int-max" class="hidden">
+      <div style="margin-bottom:12px"><label>idInstance</label><input id="int-max-id" placeholder="1101234567" autocomplete="off"></div>
+      <div style="margin-bottom:12px"><label>apiTokenInstance</label><input id="int-max-token" placeholder="abcdef0123..." autocomplete="off"></div>
+      <div><label>apiUrl (необязательно)</label><input id="int-max-url" placeholder="https://api.green-api.com" autocomplete="off"></div>
+    </div>
+    <div class="err" id="int-err"></div>
+    <div class="ev-foot"><button class="btn ok" id="int-save">Сохранить</button></div>
+  </div>
+</div>
+
 <!-- модалка составов игры -->
 <div id="g-ros" class="modal-bg hidden">
   <div class="modal" style="width:680px">
@@ -374,7 +415,7 @@ async function boot(){
 }
 $('#l_btn').onclick = async ()=>{
   $('#l_err').textContent='';
-  try{ const d = await api('login',{method:'POST',body:JSON.stringify({login:$('#l_login').value,password:$('#l_pass').value})}); showApp(d.user); }
+  try{ await api('login',{method:'POST',body:JSON.stringify({login:$('#l_login').value,password:$('#l_pass').value})}); const m=await api('me'); showApp(m.user); }
   catch(e){ $('#l_err').textContent = e.message||'Ошибка входа'; }
 };
 $('#l_pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#l_btn').click();});
@@ -395,11 +436,29 @@ $('#r_btn').onclick = async ()=>{
   }catch(e){ $('#r_err').textContent=e.message||'Ошибка'; }
 };
 
-let ME=null;
+let ME=null, PROJECTS=[];
 function showApp(user){
   ME=user;
   $('#login').classList.add('hidden'); $('#reg').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#who').textContent = user.name+' · '+user.role;
+  const roleRu = {superadmin:'супер-админ', admin:'админ', manager:'менеджер'}[user.role] || user.role;
+  $('#who').textContent = user.name+' · '+roleRu+(user.active_project_name?(' · '+user.active_project_name):'');
+  if(user.is_super){ initProjectSwitcher(user.active_project); } else { loadGames(); }
+}
+
+// Переключатель проектов (только суперадмин)
+async function initProjectSwitcher(active){
+  try{ const d=await api('projects'); PROJECTS=d.items||[]; }catch(e){ PROJECTS=[]; }
+  const wrap=$('#proj-wrap'), sel=$('#proj-sel');
+  wrap.classList.remove('hidden');
+  sel.innerHTML=PROJECTS.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+  if(active) sel.value=active;
+  sel.onchange=async ()=>{
+    try{ await api('projects',{method:'POST',body:JSON.stringify({action:'switch',project_id:+sel.value})});
+      const p=PROJECTS.find(x=>String(x.id)===sel.value);
+      if(p){ const roleRu='супер-админ'; $('#who').textContent=ME.name+' · '+roleRu+' · '+p.name; }
+      loadGames();
+    }catch(e){ alert(e.message||'Ошибка'); }
+  };
   loadGames();
 }
 
@@ -592,51 +651,99 @@ async function loadClients(){
 
 // =================== НАСТРОЙКИ (площадки, тренеры, корты) ===================
 let VENUES_CACHE=[], TRAINERS_CACHE=[];
-function loadSettings(){ loadVenues(); loadTrainers(); loadUsers(); }
+function loadSettings(){ loadVenues(); loadTrainers(); loadIntegrations(); loadUsers(); }
 
-// ---- доступ в кабинет: подтверждение регистраций (только админ) ----
+// ---- интеграции (статус каналов/сервисов) ----
+async function loadIntegrations(){
+  const box=$('#integr_list');
+  try{
+    const d=await api('integrations'); const items=d.items||[];
+    box.innerHTML=items.map(it=>
+      '<div class="integ" data-key="'+it.key+'" style="cursor:pointer"><span style="min-width:0"><div class="in-n">'+esc(it.name)+'</div><div class="in-i">'+esc(it.info||'')+'</div></span>'
+      +'<span class="in-st '+(it.connected?'on':'off')+'">'+(it.connected?'Подключено':'Не подключено')+'</span></div>'
+    ).join('');
+    box.querySelectorAll('.integ').forEach(r=>r.onclick=()=>openInt(r.getAttribute('data-key')));
+  }catch(e){ box.innerHTML='<div class="muted">'+(e.message||'Ошибка')+'</div>'; }
+}
+let INT_TYPE=null;
+async function openInt(type){
+  INT_TYPE=type; $('#int-err').textContent='';
+  const isTg=type==='telegram';
+  $('#int-ttl').textContent=isTg?'Telegram Бот':'Макс';
+  $('#int-sub').textContent=isTg?'Ссылка на бота и токен для этого проекта.':'Данные инстанса GREEN-API: idInstance и apiTokenInstance.';
+  $('#int-tg').classList.toggle('hidden',!isTg);
+  $('#int-max').classList.toggle('hidden',isTg);
+  try{
+    const d=await api('integration?type='+type);
+    if(isTg){ $('#int-tg-url').value=d.bot_url||''; $('#int-tg-token').value=d.bot_token||''; }
+    else{ $('#int-max-id').value=d.id_instance||''; $('#int-max-token').value=d.api_token||''; $('#int-max-url').value=d.api_url||''; }
+  }catch(e){}
+  $('#int-modal').classList.remove('hidden');
+}
+$('#int-x').onclick=()=>$('#int-modal').classList.add('hidden');
+$('#int-modal').onclick=(e)=>{ if(e.target===$('#int-modal'))$('#int-modal').classList.add('hidden'); };
+$('#int-save').onclick=async ()=>{
+  $('#int-err').textContent='';
+  let body={type:INT_TYPE};
+  if(INT_TYPE==='telegram'){ body.bot_url=$('#int-tg-url').value.trim(); body.bot_token=$('#int-tg-token').value.trim(); }
+  else{ body.id_instance=$('#int-max-id').value.trim(); body.api_token=$('#int-max-token').value.trim(); body.api_url=$('#int-max-url').value.trim(); }
+  try{
+    const r=await api('integration',{method:'POST',body:JSON.stringify(body)});
+    $('#int-modal').classList.add('hidden');
+    if(INT_TYPE==='max' && r && r.webhook_registered===false) alert('Сохранено, но вебхук green-api не зарегистрировался — проверь ключи.');
+    loadIntegrations();
+  }catch(e){ $('#int-err').textContent=e.message||'Ошибка'; }
+};
+
+// ---- доступ в кабинет: подтверждение регистраций и проекты (только суперадмин) ----
 async function loadUsers(){
   const card=$('#users_card');
-  if(!ME || ME.role!=='admin'){ card.hidden=true; return; }
+  if(!ME || !ME.is_super){ card.hidden=true; return; }
   card.hidden=false;
+  if(!PROJECTS.length){ try{ const d=await api('projects'); PROJECTS=d.items||[]; }catch(e){} }
   let items=[];
   try{ const d=await api('users'); items=d.items||[]; }
   catch(e){ $('#users_list').innerHTML='<div class="muted">'+(e.message||'Ошибка')+'</div>'; return; }
   if(!items.length){ $('#users_list').innerHTML='<div class="muted">Пользователей нет</div>'; return; }
+  const projOpts=(sel)=>PROJECTS.map(p=>'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(p.name)+'</option>').join('');
   const box=$('#users_list'); box.innerHTML='';
   items.forEach(u=>{
     const row=el('div','svcrow');
     const left=el('span'); left.style.minWidth='0';
     const pend=u.status==='pending';
-    left.innerHTML='<b>'+esc(u.name||u.login)+'</b> <span class="muted" style="font-size:12px">'+esc(u.login)+' · '+(u.role==='admin'?'админ':'менеджер')+'</span>'
-      +(pend?' <span class="badge b-new">ждёт подтверждения</span>':' <span class="badge b-confirmed">активен</span>');
+    const roleRu={superadmin:'супер-админ',admin:'админ',manager:'менеджер'}[u.role]||u.role;
+    left.innerHTML='<b>'+esc(u.name||u.login)+'</b> <span class="muted" style="font-size:12px">'+esc(u.login)+' · '+roleRu+'</span>'
+      +(pend?' <span class="badge b-new">ждёт подтверждения</span>':' <span class="badge b-confirmed">'+(u.project_name?esc(u.project_name):'активен')+'</span>');
     const right=el('span','row');
-    if(u.id!==ME.id){
+    if(u.id!==ME.id && u.role!=='superadmin'){
       if(pend){
-        const ok=el('button','btn ok sm','Подтвердить'); ok.onclick=()=>userAct(u.id,'approve');
+        const psel=el('select'); psel.style.padding='6px'; psel.innerHTML='<option value="">— проект —</option>'+projOpts(0);
+        const ok=el('button','btn ok sm','Подтвердить'); ok.onclick=()=>{ if(!psel.value){alert('Выберите проект');return;} userAct(u.id,'approve',{project_id:+psel.value}); };
         const no=el('button','btn no sm','Отклонить'); no.onclick=()=>{ if(confirm('Отклонить заявку «'+(u.name||u.login)+'»?'))userAct(u.id,'reject'); };
-        right.appendChild(ok); right.appendChild(no);
+        right.appendChild(psel); right.appendChild(ok); right.appendChild(no);
       } else {
+        const psel=el('select'); psel.style.padding='6px'; psel.innerHTML=projOpts(u.project_id);
+        psel.onchange=()=>userAct(u.id,'setproject',{project_id:+psel.value});
         const bl=el('button','btn ghost sm','Заблокировать'); bl.onclick=()=>{ if(confirm('Закрыть доступ «'+(u.name||u.login)+'»?'))userAct(u.id,'block'); };
-        right.appendChild(bl);
+        right.appendChild(psel); right.appendChild(bl);
       }
     }
     row.appendChild(left); row.appendChild(right); box.appendChild(row);
   });
 }
-async function userAct(id,action){ try{ await api('users',{method:'POST',body:JSON.stringify({id,action})}); loadUsers(); }catch(e){ alert(e.message||'Ошибка'); } }
+async function userAct(id,action,extra){ try{ await api('users',{method:'POST',body:JSON.stringify(Object.assign({id,action},extra||{}))}); loadUsers(); }catch(e){ alert(e.message||'Ошибка'); } }
 
 // ---- площадки ----
 async function ensureVenues(){ if(!VENUES_CACHE.length){ try{const d=await api('venues');VENUES_CACHE=d.items||[];}catch(e){} } return VENUES_CACHE; }
 async function loadVenues(){
   const d=await api('venues&all=1'); VENUES_CACHE=(d.items||[]).filter(v=>v.active);
-  renderSettingList('#venues_list','venues', d.items||[], 'Площадок нет');
+  renderSettingList('#venues_list','venues', d.items||[], 'Локаций нет');
 }
 // ---- тренеры ----
 async function ensureTrainers(){ if(!TRAINERS_CACHE.length){ try{const d=await api('trainers');TRAINERS_CACHE=d.items||[];}catch(e){} } return TRAINERS_CACHE; }
 async function loadTrainers(){
   const d=await api('trainers&all=1'); TRAINERS_CACHE=(d.items||[]).filter(t=>t.active);
-  renderSettingList('#trainers_list','trainers', d.items||[], 'Тренеров нет');
+  renderSettingList('#trainers_list','trainers', d.items||[], 'Специалистов нет');
 }
 function renderSettingList(sel, res, items, empty){
   const box=$(sel); box.innerHTML='';
@@ -658,9 +765,9 @@ function renderSettingList(sel, res, items, empty){
   });
 }
 function invalidateSettings(res){ if(res==='venues')VENUES_CACHE=[]; if(res==='trainers')TRAINERS_CACHE=[]; if(res==='courts')COURTS_CACHE=[]; }
-$('#venue_add').onclick=async ()=>{ const v=prompt('Название площадки (напр. «MatchPoint · ул.Международная, 20»):'); if(v===null)return; const nm=v.trim(); if(!nm)return;
+$('#venue_add').onclick=async ()=>{ const v=prompt('Название локации (напр. «Салон на ул.Ленина, 20»):'); if(v===null)return; const nm=v.trim(); if(!nm)return;
   try{ await api('venues',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); VENUES_CACHE=[]; loadVenues(); }catch(e){alert(e.message||'Ошибка');} };
-$('#trainer_add').onclick=async ()=>{ const v=prompt('ФИ тренера:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
+$('#trainer_add').onclick=async ()=>{ const v=prompt('Имя специалиста:'); if(v===null)return; const nm=v.trim(); if(!nm)return;
   try{ await api('trainers',{method:'POST',body:JSON.stringify({action:'add',name:nm})}); TRAINERS_CACHE=[]; loadTrainers(); }catch(e){alert(e.message||'Ошибка');} };
 
 // ---- корты аренды ----

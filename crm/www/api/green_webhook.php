@@ -7,15 +7,19 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/_lib.php';
 require dirname(__DIR__) . '/_channels.php';
 
+$u = body_json();
+$type = (string)($u['typeWebhook'] ?? '');
+$idInstance = (string)($u['instanceData']['idInstance'] ?? '');
+
+// Проект и секрет вебхука определяем по idInstance инстанса (у каждого проекта свой MAX).
+[$projId, $projToken] = green_project_for_instance(db(), $idInstance);
 $cfgToken = (string)(cfg()['green_webhook_token'] ?? '');
+$expected = $projToken !== '' ? $projToken : $cfgToken;
+
 $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
 $bearer = (stripos($auth, 'Bearer ') === 0) ? substr($auth, 7) : '';
 $got = $bearer !== '' ? $bearer : (string)($_GET['token'] ?? '');
-if ($cfgToken === '' || !hash_equals($cfgToken, $got)) { http_response_code(403); echo 'forbidden'; exit; }
-
-$u = body_json();
-$type = (string)($u['typeWebhook'] ?? '');
-$projId = 1; // пилот: один проект
+if ($expected === '' || !hash_equals($expected, $got)) { http_response_code(403); echo 'forbidden'; exit; }
 
 try {
     if ($type === 'incomingMessageReceived') {
@@ -28,6 +32,19 @@ try {
     // не роняем доставку — green-api иначе будет ретраить
 }
 json_out(['ok' => true]);
+
+// По idInstance найти проект и его webhook_token. Если не найден — пилотный проект 1.
+function green_project_for_instance(PDO $pdo, string $idInstance): array {
+    if ($idInstance !== '') {
+        try {
+            $s = $pdo->prepare("SELECT project_id, webhook_token FROM channel_settings WHERE type='max' AND id_instance=? LIMIT 1");
+            $s->execute([$idInstance]);
+            $row = $s->fetch();
+            if ($row) return [(int)$row['project_id'], (string)($row['webhook_token'] ?? '')];
+        } catch (Throwable $e) { /* таблицы может не быть — fallback ниже */ }
+    }
+    return [1, ''];
+}
 
 // Входящее сообщение MAX → клиент + диалог + messages(in).
 function max_handle_incoming(PDO $pdo, array $u, int $projId): void {
