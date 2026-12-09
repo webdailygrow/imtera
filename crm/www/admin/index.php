@@ -108,7 +108,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
 .tbl tr:last-child td{border-bottom:0}
 .av{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--brand600);color:#fff;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-right:9px;vertical-align:middle}
 .chip{font-size:11px;padding:2px 8px;border-radius:20px;background:#eef0f3;color:var(--mut)}
-.chip.tg{background:#e5f3fd;color:#2b9fe0}
+.chip.tg{background:#e5f3fd;color:#2b9fe0}.chip.max{background:#eae7fd;color:#6b4ee0}
 /* services */
 .svcrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .svcrow:last-child{border-bottom:0}.svcrow b{color:var(--ink)}
@@ -197,7 +197,21 @@ table.grid{border-collapse:separate;border-spacing:4px}
     <input id="l_login" placeholder="Логин" autocomplete="username">
     <input id="l_pass" type="password" placeholder="Пароль" autocomplete="current-password">
     <button class="btn dark" id="l_btn" style="margin-top:12px">Войти</button>
+    <button class="btn ghost" id="l_reg" style="margin-top:10px">Регистрация</button>
     <div class="err" id="l_err"></div>
+  </div>
+</div>
+
+<div id="reg" class="login hidden">
+  <div class="card">
+    <div class="muted" style="font-size:13px">Регистрация менеджера</div>
+    <input id="r_login" placeholder="E-mail (логин)" autocomplete="username">
+    <input id="r_name" placeholder="Имя" autocomplete="name">
+    <input id="r_pass" type="password" placeholder="Пароль (мин. 8 символов)" autocomplete="new-password">
+    <button class="btn dark" id="r_btn" style="margin-top:12px">Отправить заявку</button>
+    <div class="err" id="r_err"></div>
+    <div class="muted" id="r_ok" style="font-size:13px;margin-top:8px"></div>
+    <a id="r_back" style="display:inline-block;margin-top:12px;font-size:13px;color:var(--brand);cursor:pointer">← Назад ко входу</a>
   </div>
 </div>
 
@@ -205,7 +219,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
   <div class="shell">
     <aside class="side">
       <nav id="nav">
-        <a class="nav on" data-nav="games">Тренировки</a>
+        <a class="nav on" data-nav="games">Записи</a>
         <a class="nav" data-nav="cli">Клиенты</a>
         <a class="nav" data-nav="set">Настройки</a>
       </nav>
@@ -215,13 +229,13 @@ table.grid{border-collapse:separate;border-spacing:4px}
     <main class="main">
       <!-- ИГРЫ -->
       <section id="v-games">
-        <div class="page-head"><h1 class="h1">Тренировки</h1><div class="sub">Запись с сайта и из Telegram попадает в состав; «Основа» не больше вместимости, остальные — в «Резерв». Отмечайте оплату — неоплативших можно переводить в резерв.</div></div>
+        <div class="page-head"><h1 class="h1">Записи</h1><div class="sub">Запись из мессенджеров и с сайта попадает в состав; «Основа» не больше вместимости, остальные — в «Резерв». Отмечайте оплату — неоплативших можно переводить в резерв.</div></div>
         <div class="cal-top">
           <div class="cal-nav"><button id="g-prev">‹</button><button class="cal-label" id="g-label"></button><button id="g-next">›</button></div>
           <button class="btn ghost sm" id="g-today">Сегодня</button>
           <div class="seg" id="g-views"><button data-gview="grid" class="on">Сетка</button><button data-gview="list">Список</button></div>
           <span style="flex:1"></span>
-          <button class="btn" id="g-add">＋ Добавить тренировку</button>
+          <button class="btn" id="g-add">＋ Добавить запись</button>
         </div>
         <div id="g-body"></div>
       </section>
@@ -247,6 +261,11 @@ table.grid{border-collapse:separate;border-spacing:4px}
           <div class="card-s">Для тренировок: кто проводит. Выбирается из списка, когда тип события — «Тренировка». Клик по имени — переименовать.</div>
           <div id="trainers_list"></div>
           <div style="margin-top:12px"><a id="trainer_add" style="font-size:13px;color:var(--brand);cursor:pointer">＋ Добавить тренера</a></div>
+        </div>
+        <div class="card" id="users_card" hidden>
+          <div class="sub-head"><div class="card-t">Доступ в кабинет</div></div>
+          <div class="card-s">Менеджеры регистрируются сами на экране входа. Вход открывается только после вашего подтверждения.</div>
+          <div id="users_list"></div>
         </div>
       </section>
     </main>
@@ -280,8 +299,8 @@ table.grid{border-collapse:separate;border-spacing:4px}
 <div id="g-edit" class="modal-bg hidden">
   <div class="modal">
     <button class="modal-x" id="ge-x">×</button>
-    <h3 id="ge-ttl">Новая тренировка</h3>
-    <div class="ms">Тренировка на дату и время. Вместимость — число мест в основе.</div>
+    <h3 id="ge-ttl">Новая запись</h3>
+    <div class="ms">Запись на дату и время. Вместимость — число мест в основе.</div>
     <div class="fgrid">
       <div hidden><label>Тип</label><select id="ge-kind"><option value="training">Тренировка</option></select></div>
       <div><label>Дата</label><input type="date" id="ge-date"></div>
@@ -361,8 +380,25 @@ $('#l_btn').onclick = async ()=>{
 $('#l_pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#l_btn').click();});
 $('#logout').onclick = async ()=>{ await api('logout',{method:'POST'}); location.reload(); };
 
+// ---- регистрация (заявка, вход после подтверждения) ----
+$('#l_reg').onclick = ()=>{ $('#login').classList.add('hidden'); $('#reg').classList.remove('hidden'); $('#r_err').textContent=''; $('#r_ok').textContent=''; };
+$('#r_back').onclick = ()=>{ $('#reg').classList.add('hidden'); $('#login').classList.remove('hidden'); };
+$('#r_btn').onclick = async ()=>{
+  $('#r_err').textContent=''; $('#r_ok').textContent='';
+  const login=$('#r_login').value.trim(), name=$('#r_name').value.trim(), password=$('#r_pass').value;
+  if(login.length<3){ $('#r_err').textContent='Укажите логин (e-mail)'; return; }
+  if(password.length<8){ $('#r_err').textContent='Пароль минимум 8 символов'; return; }
+  try{
+    const d=await api('register',{method:'POST',body:JSON.stringify({login,name,password})});
+    $('#r_login').value=''; $('#r_name').value=''; $('#r_pass').value='';
+    $('#r_ok').textContent=d.message||'Заявка отправлена. Дождитесь подтверждения.';
+  }catch(e){ $('#r_err').textContent=e.message||'Ошибка'; }
+};
+
+let ME=null;
 function showApp(user){
-  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  ME=user;
+  $('#login').classList.add('hidden'); $('#reg').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = user.name+' · '+user.role;
   loadGames();
 }
@@ -548,7 +584,7 @@ async function loadClients(){
     const badge=c.unread>0?'<span class="unread">'+c.unread+'</span>':'';
     h+='<tr><td><span class="av">'+((c.name||'?')[0]||'?')+'</span><b>'+esc(c.name||'—')+'</b></td>'
       +'<td class="muted">'+(c.phone||'—')+'</td><td>'+c.active+(c.total>c.active?(' <span class="muted">/ '+c.total+'</span>'):'')+'</td>'
-      +'<td>'+nx+'</td><td>'+(c.tg_id?'<span class="chip tg">Telegram</span>':'<span class="chip">Сайт</span>')+'</td>'
+      +'<td>'+nx+'</td><td>'+(c.src==='max'?'<span class="chip max">MAX</span>':(c.src==='telegram'?'<span class="chip tg">Telegram</span>':'<span class="chip">Сайт</span>'))+'</td>'
       +'<td><button class="btn ghost sm chatbtn" data-chat="'+c.id+'" data-name="'+esc(c.name||'')+'">✉'+badge+'</button></td></tr>'; });
   h+='</tbody></table>'; $('#cli_list').innerHTML=h;
   $('#cli_list').querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openChat(+b.dataset.chat,b.dataset.name));
@@ -556,7 +592,39 @@ async function loadClients(){
 
 // =================== НАСТРОЙКИ (площадки, тренеры, корты) ===================
 let VENUES_CACHE=[], TRAINERS_CACHE=[];
-function loadSettings(){ loadVenues(); loadTrainers(); }
+function loadSettings(){ loadVenues(); loadTrainers(); loadUsers(); }
+
+// ---- доступ в кабинет: подтверждение регистраций (только админ) ----
+async function loadUsers(){
+  const card=$('#users_card');
+  if(!ME || ME.role!=='admin'){ card.hidden=true; return; }
+  card.hidden=false;
+  let items=[];
+  try{ const d=await api('users'); items=d.items||[]; }
+  catch(e){ $('#users_list').innerHTML='<div class="muted">'+(e.message||'Ошибка')+'</div>'; return; }
+  if(!items.length){ $('#users_list').innerHTML='<div class="muted">Пользователей нет</div>'; return; }
+  const box=$('#users_list'); box.innerHTML='';
+  items.forEach(u=>{
+    const row=el('div','svcrow');
+    const left=el('span'); left.style.minWidth='0';
+    const pend=u.status==='pending';
+    left.innerHTML='<b>'+esc(u.name||u.login)+'</b> <span class="muted" style="font-size:12px">'+esc(u.login)+' · '+(u.role==='admin'?'админ':'менеджер')+'</span>'
+      +(pend?' <span class="badge b-new">ждёт подтверждения</span>':' <span class="badge b-confirmed">активен</span>');
+    const right=el('span','row');
+    if(u.id!==ME.id){
+      if(pend){
+        const ok=el('button','btn ok sm','Подтвердить'); ok.onclick=()=>userAct(u.id,'approve');
+        const no=el('button','btn no sm','Отклонить'); no.onclick=()=>{ if(confirm('Отклонить заявку «'+(u.name||u.login)+'»?'))userAct(u.id,'reject'); };
+        right.appendChild(ok); right.appendChild(no);
+      } else {
+        const bl=el('button','btn ghost sm','Заблокировать'); bl.onclick=()=>{ if(confirm('Закрыть доступ «'+(u.name||u.login)+'»?'))userAct(u.id,'block'); };
+        right.appendChild(bl);
+      }
+    }
+    row.appendChild(left); row.appendChild(right); box.appendChild(row);
+  });
+}
+async function userAct(id,action){ try{ await api('users',{method:'POST',body:JSON.stringify({id,action})}); loadUsers(); }catch(e){ alert(e.message||'Ошибка'); } }
 
 // ---- площадки ----
 async function ensureVenues(){ if(!VENUES_CACHE.length){ try{const d=await api('venues');VENUES_CACHE=d.items||[];}catch(e){} } return VENUES_CACHE; }
@@ -665,7 +733,7 @@ function renderGames(items){
     $('#g-body').querySelectorAll('[data-gadd]').forEach(b=>b.onclick=()=>openGameEdit(null,b.dataset.gadd));
     return;
   }
-  if(!items.length){ $('#g-body').innerHTML='<div class="card cal-note">На этот период тренировок нет. Нажмите «Добавить тренировку» или листайте ›.</div>'; return; }
+  if(!items.length){ $('#g-body').innerHTML='<div class="card cal-note">На этот период записей нет. Нажмите «Добавить запись» или листайте ›.</div>'; return; }
   let h='';
   Object.keys(byDay).sort().forEach(ds=>{
     h+='<div class="gday">'+gDayLabel(ds)+'</div>';
@@ -704,7 +772,7 @@ function geKindToggle(){ $('#ge-tr-wrap').hidden = $('#ge-kind').value!=='traini
 $('#ge-kind').onchange=geKindToggle;
 async function openGameEdit(g){
   $('#ge-err').textContent='';
-  $('#ge-ttl').textContent=g?'Изменить тренировку':'Новая тренировка';
+  $('#ge-ttl').textContent=g?'Изменить запись':'Новая запись';
   const [venues,trainers]=await Promise.all([ensureVenues(),ensureTrainers()]);
   $('#ge-kind').value='training';
   geKindToggle();
@@ -807,12 +875,15 @@ async function chatLoad(silent){
   try{
     const d=await api('messages&client_id='+chatCid);
     chatCan=!!d.client.can_message;
-    $('#chat-sub').textContent=(d.client.phone||'без телефона')+(d.client.tg_id?' · Telegram':' · нет Telegram');
+    const ch=d.client.channel||'', lbl=d.client.channel_label||'';
+    $('#chat-sub').textContent=(d.client.phone||'без телефона')+(lbl?(' · '+lbl):' · нет мессенджера');
     chatRender(d.messages||[]);
     const note=$('#chat-note');
-    if(!d.client.tg_id){ note.className='chat-note warn'; note.textContent='У клиента не привязан Telegram — написать через бота нельзя.'; $('#chat-send').disabled=true; $('#chat-text').disabled=true; }
-    else if(!chatCan){ note.className='chat-note warn'; note.textContent='Клиент ещё не открывал бота. Бот не может написать первым — клиент должен нажать «Старт» в @daily_appbot.'; $('#chat-send').disabled=true; $('#chat-text').disabled=true; }
-    else { note.className='chat-note'; note.textContent='Сообщение уйдёт клиенту в Telegram.'; $('#chat-send').disabled=false; $('#chat-text').disabled=false; }
+    const off=()=>{$('#chat-send').disabled=true;$('#chat-text').disabled=true;};
+    const on=()=>{$('#chat-send').disabled=false;$('#chat-text').disabled=false;};
+    if(!ch){ note.className='chat-note warn'; note.textContent='У клиента нет подключённого мессенджера — написать нельзя.'; off(); }
+    else if(!chatCan){ note.className='chat-note warn'; note.textContent=ch==='telegram'?'Клиент ещё не открывал бота. Нельзя написать первым — клиент должен нажать «Старт» в боте.':'Нельзя начать диалог с этим клиентом.'; off(); }
+    else { note.className='chat-note'; note.textContent='Сообщение уйдёт клиенту в '+lbl+'.'; on(); }
   }catch(e){ if(!silent)$('#chat-log').innerHTML='<div class="chat-empty">'+(e.message||'Ошибка')+'</div>'; }
 }
 function chatRender(items){

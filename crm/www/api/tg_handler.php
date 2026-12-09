@@ -4,6 +4,7 @@
 // обычное сообщение → запись в messages активного проекта. Бот пишет клиенту только после /start.
 declare(strict_types=1);
 require_once __DIR__ . '/tg_events.php';
+require_once dirname(__DIR__) . '/_channels.php';
 
 // Найти/создать клиента проекта по tg_id
 function ensure_client(PDO $pdo, int $projId, int $tgId, ?string $fn, ?string $ln): int {
@@ -78,9 +79,12 @@ function tg_process_update(PDO $pdo, array $u): bool {
     $cid = ensure_client($pdo, $projId, $tgId, $fn, $ln);
 
     if ($text !== '') {
-        $pdo->prepare("INSERT INTO messages (project_id, client_id, tg_id, direction, kind, text, tg_message_id, status)
-                       VALUES (?,?,?, 'in', 'chat', ?, ?, 'received')")
-            ->execute([$projId, $cid, $tgId, $text, (int)($msg['message_id'] ?? 0) ?: null]);
+        $chId = channel_id_by_type($pdo, $projId, 'telegram');
+        $convId = conversation_upsert($pdo, $projId, $chId, $cid, (string)$tgId);
+        $pdo->prepare("INSERT INTO messages (project_id, channel_id, conversation_id, client_id, tg_id, direction, kind, text, tg_message_id, ext_message_id, status)
+                       VALUES (?,?,?,?,?, 'in', 'chat', ?, ?, ?, 'received')")
+            ->execute([$projId, $chId, $convId, $cid, $tgId, $text, (int)($msg['message_id'] ?? 0) ?: null, (string)($msg['message_id'] ?? '') ?: null]);
+        conversation_touch($pdo, $convId, 'in');
     }
     return true;
 }

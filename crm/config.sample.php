@@ -24,4 +24,22 @@ return [
     // (общий интернет с сервера работает). Формат: socks5h://user:pass@host:port или http://host:port.
     // Пусто = ходить напрямую по пинованному IP (ненадёжно). Нужен для long polling (poll.php) и отправки.
     'tg_proxy'          => '',
+
+    // ===== MAX через GREEN-API v3 =====
+    // Значения из личного кабинета console.green-api.com (инстанс авторизован QR на номер MAX).
+    // Оставить пустым id_instance — канал MAX считается выключенным.
+    'max_green' => [
+        'id_instance'   => '',                          // напр. 3100000000
+        'api_token'     => '',                          // apiTokenInstance
+        'api_url'       => 'https://api.green-api.com',  // apiUrl инстанса (может быть поддоменом, напр. https://3100.api.green-api.com)
+    ],
+    // Секрет для проверки входящего вебхука green-api (мы сами задаём его в SetSettings как webhookUrlToken).
+    'green_webhook_token' => '',
+
+    // ===== YClients (только чтение на пилоте) =====
+    'yclients' => [
+        'partner_token' => '',   // токен приложения-интеграции
+        'user_token'    => '',   // токен авторизованного пользователя
+        'company_id'    => 0,    // id филиала
+    ],
 ];
