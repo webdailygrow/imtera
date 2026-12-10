@@ -1,0 +1,220 @@
+<div class="page-head">
+  <div><div class="page-title">Аналитика</div></div>
+  <div class="update-note" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink4)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+    Последнее обновление: сегодня, 14:32
+  </div>
+</div>
+
+<!-- ===== БАЗА: дашборд отзывов (перенос из dailygrow_v4.html), scoped .rvd ===== -->
+<div class="rvd">
+  <div class="section-lbl">Отзывы</div>
+
+  <!-- Фильтры -->
+  <div class="filter-bar">
+    <div class="pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      1 сент. — 30 сент. 2026
+    </div>
+    <button class="date-btn">7 дней</button>
+    <button class="date-btn active">30 дней</button>
+    <button class="date-btn">90 дней</button>
+    <button class="date-btn">180 дней</button>
+    <button class="date-btn">1 год</button>
+    <div class="filter-spacer"></div>
+    <select class="group-sel" id="fil-sel"></select>
+    <div class="pill">
+      Все площадки
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <button class="btn-outline">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Скачать отчет
+    </button>
+  </div>
+
+  <!-- Карточки метрик -->
+  <div class="stat-cards" id="stat-cards">
+    <div class="stat-card">
+      <div class="stat-head">
+        <span class="stat-name">Всего отзывов</span>
+      </div>
+      <div class="stat-val">326 <span class="stat-delta pos">↑ 18%</span></div>
+      <div class="stat-sub">276 → 326</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-head">
+        <span class="stat-name">Средний рейтинг</span>
+      </div>
+      <div class="stat-val">4.48 <span class="stat-delta pos">↑ 0.12</span></div>
+      <div class="stat-sub">4.36 → 4.48</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-head">
+        <span class="stat-name">Новые отзывы</span>
+      </div>
+      <div class="stat-val">86 <span class="stat-delta pos">↑ 24%</span></div>
+      <div class="stat-sub">69 → 86</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-head">
+        <span class="stat-name">Ответы на отзывы</span>
+      </div>
+      <div class="stat-val">324 <span class="stat-delta pos">96%</span></div>
+      <div class="stat-sub">310 → 324</div>
+    </div>
+    <!-- Перехваченный негатив — всегда виден -->
+    <div class="stat-card" id="intercept-card">
+      <div class="stat-head">
+        <span class="stat-name">Перехвачено негатива</span>
+      </div>
+      <div class="stat-val">18 <span class="stat-delta pos">↑ 12%</span></div>
+      <div class="stat-sub">Не попало на площадки</div>
+    </div>
+  </div>
+
+  <!-- Виджеты данных карточек (перенесены под виджеты отзывов) -->
+  <div class="stat-cards cols5" id="data-stats"></div>
+
+  <!-- График + распределение + площадки -->
+  <div class="mid-row">
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title">Динамика среднего рейтинга по площадкам</div>
+        <div class="chart-legend">
+          <span class="legend-item" data-line="ya"><span class="legend-dot" style="background:#ef4444"></span>Яндекс</span>
+          <span class="legend-item" data-line="gis"><span class="legend-dot" style="background:#22c55e"></span>2ГИС</span>
+          <span class="legend-item" data-line="go"><span class="legend-dot" style="background:#3b82f6"></span>Google</span>
+        </div>
+      </div>
+      <svg id="trend-chart" viewBox="0 0 780 240" style="width:100%;height:auto;"></svg>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Распределение оценок</div>
+      <div class="dist-big">4.48</div>
+      <div class="dist-count">3 218 отзывов</div>
+      <div class="dist-row"><span class="dist-star">5<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></span><span class="dist-track"><span class="dist-fill" style="width:68%;background:#22c55e"></span></span><span class="dist-pct">68%</span></div>
+      <div class="dist-row"><span class="dist-star">4<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></span><span class="dist-track"><span class="dist-fill" style="width:14%;background:#a3e635"></span></span><span class="dist-pct">14%</span></div>
+      <div class="dist-row"><span class="dist-star">3<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></span><span class="dist-track"><span class="dist-fill" style="width:6%;background:#facc15"></span></span><span class="dist-pct">6%</span></div>
+      <div class="dist-row"><span class="dist-star">2<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></span><span class="dist-track"><span class="dist-fill" style="width:5%;background:#fb923c"></span></span><span class="dist-pct">5%</span></div>
+      <div class="dist-row"><span class="dist-star">1<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/></svg></span><span class="dist-track"><span class="dist-fill" style="width:7%;background:#f87171"></span></span><span class="dist-pct">7%</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Площадки</div>
+      <div class="plat-row">
+        <img class="plat-ico-img" src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="Яндекс">
+        <div class="plat-name">Яндекс</div>
+        <div class="plat-rating">4.32</div>
+        <div class="plat-count">1 248 отзывов</div>
+        <svg class="plat-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="plat-row">
+        <img class="plat-ico-img" src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="2ГИС">
+        <div class="plat-name">2ГИС</div>
+        <div class="plat-rating">4.76</div>
+        <div class="plat-count">862 отзыва</div>
+        <svg class="plat-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="plat-row">
+        <img class="plat-ico-img" src="https://raw.githubusercontent.com/webdailygrow/icons/main/gmaps.webp" alt="Google">
+        <div class="plat-name">Google</div>
+        <div class="plat-rating">4.48</div>
+        <div class="plat-count">832 отзыва</div>
+        <svg class="plat-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Нижний ряд: таблица филиалов + боковая колонка -->
+  <div class="bottom-row">
+    <div class="main-col">
+      <div class="block">
+        <div class="block-head">
+          <div class="block-title">Филиалы</div>
+          <div class="seg" id="fil-toggle">
+            <button class="seg-btn active" data-mode="reviews">Отзывы</button>
+            <button class="seg-btn" data-mode="data">Данные</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="fil-table"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <div class="block-title">Последние отзывы</div>
+          <div class="tbl-tools">
+            <div class="pill" style="padding:6px 10px;font-size:12px;">Все филиалы <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+            <div class="pill" style="padding:6px 10px;font-size:12px;">Все площадки <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+            <div class="pill" style="padding:6px 10px;font-size:12px;">Все оценки <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+            <div class="search-box">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Поиск по отзывам…
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Дата</th><th>Филиал</th><th>Площадка</th><th>Оценка</th><th>Отзывы</th></tr>
+            </thead>
+            <tbody id="reviews-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="block">
+        <div class="block-head">
+          <div class="block-title">Тональность</div>
+          <span class="ai-badge">AI</span>
+        </div>
+        <div class="tone-tiles">
+          <div class="tone-tile pos"><div class="tone-tile-pct">82%</div><div class="tone-tile-lbl">позитив</div></div>
+          <div class="tone-tile neu"><div class="tone-tile-pct">1%</div><div class="tone-tile-lbl">нейтраль</div></div>
+          <div class="tone-tile neg"><div class="tone-tile-pct">17%</div><div class="tone-tile-lbl">негатив</div></div>
+        </div>
+        <div class="tags-title">AI ТЕГИ</div>
+        <div id="tags-body"></div>
+        <div class="tone-note">👏 <b>парковка — 100% позитива</b> лучший показатель среди тем: об этом пишут с благодарностью чаще всего</div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <div class="block-title">Удаление негатива</div>
+          <span class="ai-badge">AI</span>
+        </div>
+        <div class="rm-tiles">
+          <div class="rm-tile"><div class="rm-tile-num">8</div><div class="rm-tile-lbl">Всего жалоб</div></div>
+          <div class="rm-tile neu"><div class="rm-tile-num">3</div><div class="rm-tile-lbl">На рассмотрении</div></div>
+          <div class="rm-tile pos"><div class="rm-tile-num">2</div><div class="rm-tile-lbl">Удалено</div></div>
+          <div class="rm-tile"><div class="rm-tile-num">0</div><div class="rm-tile-lbl">Отклонено</div></div>
+          <div class="rm-tile"><div class="rm-tile-num">3</div><div class="rm-tile-lbl">Истёк срок</div></div>
+          <div class="rm-tile neg"><div class="rm-tile-num">0</div><div class="rm-tile-lbl">Ошибка отправки</div></div>
+        </div>
+        <div class="rm-conv-lbl"><span>Конверсия в удаление</span><b>100%</b></div>
+        <div class="rm-conv-track"><div class="rm-conv-fill" style="width:100%"></div></div>
+        <div class="rm-line"><span>Ср. время удаления</span><b>5.9 дней</b></div>
+        <div class="rm-line"><span>Ожидают жалобы</span><span class="warn">27 подозр. / 342 негатив</span></div>
+        <div class="rm-reasons-title">ТОП ПРИЧИН</div>
+        <div class="rm-reason"><span class="rm-reason-name">Отзыв без конкретики</span><span class="rm-reason-bar"></span><span class="rm-reason-num">5</span></div>
+        <div class="rm-reason"><span class="rm-reason-name">Содержание противоречит фактам</span><span class="rm-reason-bar" style="width:32px"></span><span class="rm-reason-num">1</span></div>
+        <button class="rm-btn">Перейти к жалобам →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка критичных проблем -->
+<div id="crit-modal" class="dg-overlay" hidden>
+  <div class="dg-modal">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b style="font-size:16px">Критичные проблемы карточек</b>
+      <button class="btn" id="crit-close" style="padding:5px 12px">✕</button>
+    </div>
+    <div style="color:var(--ink4);font-size:13px;margin-bottom:14px">Требуют исправления в карточках на картах</div>
+    <div id="crit-list"></div>
+  </div>
+</div>

@@ -1,0 +1,43 @@
+<div class="page-head">
+  <div><div class="page-title">Виджет мессенджеров</div>
+  <div class="page-sub">Кнопка на сайте с переходом в Max, Telegram и WhatsApp в один клик.</div></div>
+</div>
+
+<div class="wg-plan">
+  <div class="wg-plan-l">
+    <span class="wg-badge-free">Бесплатно</span>
+    <div>
+      <div class="wg-plan-t">Виджет мессенджеров входит в бесплатный тариф</div>
+      <div class="wg-plan-s">Подключите каналы, настройте вид и поставьте код на сайт. Без ограничений по сроку.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <label style="display:block;font-size:12.5px;color:var(--ink3);margin-bottom:6px;font-weight:600">Код виджета</label>
+  <div class="row" style="gap:8px"><input type="text" readonly value='<script src="https://cdn.daily-grow.com/m/messenger-widget.js" data-widget="m-4b71"></script>'><button class="btn" id="m-copy">Копировать</button></div>
+</div>
+
+<div class="grid cols3" style="align-items:start;margin-bottom:16px">
+  <div class="card"><div class="card-title">Каналы</div><div id="m-chan"></div>
+    <button class="btn btn-out" style="margin-top:10px;width:100%">+ Добавить канал</button>
+  </div>
+  <div class="card"><div class="card-title">Внешний вид</div>
+    <div class="field"><label>Положение кнопки</label><select><option>Справа внизу</option><option>Слева внизу</option></select></div>
+    <div class="field"><label>Форма</label><select><option>Круглая</option><option>С подписью</option></select></div>
+    <div class="row" style="gap:10px"><div class="field" style="flex:1"><label>Цвет кнопки</label><input type="text" value="#1D5BD4"></div>
+      <div class="field" style="flex:1"><label>Иконка</label><select><option>Чат</option><option>Поддержка</option></select></div></div>
+    <div class="field"><label>Текст-приглашение</label><input type="text" value="Напишите нам"></div>
+  </div>
+  <div class="card"><div class="card-title">Поведение</div><div id="m-beh"></div></div>
+</div>
+<button class="btn btn-pri" style="margin-bottom:22px">Сохранить</button>
+
+<div class="card">
+  <div class="card-title">Предпросмотр</div>
+  <div class="wg-mprev">
+    <div class="wg-mprev-site">Сайт клиента</div>
+    <div class="wg-mprev-panel" id="m-prev"></div>
+    <button class="wg-mprev-btn" title="Написать в мессенджер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-4-1L3 20l1-5a8.4 8.4 0 0 1-1-4 8.5 8.5 0 0 1 17 0z"/></svg></button>
+  </div>
+</div>

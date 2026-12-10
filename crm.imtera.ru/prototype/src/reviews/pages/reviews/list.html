@@ -1,0 +1,51 @@
+<div class="page-head">
+  <div><div class="page-title">Отзывы</div></div>
+</div>
+
+<!-- Фильтры -->
+<div class="rv-filters">
+  <label class="rv-f"><span>Период</span>
+    <select class="group-sel"><option>За всё время</option><option>30 дней</option><option>90 дней</option><option>Год</option></select></label>
+  <label class="rv-f"><span>Сортировка</span>
+    <select class="group-sel"><option>По новизне</option><option>Сначала старые</option><option>Сначала низкие оценки</option><option>Сначала высокие</option></select></label>
+  <label class="rv-f"><span>Рейтинг</span>
+    <select class="group-sel"><option>Все</option><option>5 ★</option><option>4 ★</option><option>3 ★</option><option>2 ★</option><option>1 ★</option></select></label>
+  <label class="rv-f"><span>Филиалы</span>
+    <select class="group-sel" id="rv-branch"></select></label>
+  <label class="rv-f"><span>Ответы</span>
+    <select class="group-sel"><option>Все</option><option>С ответом</option><option>Без ответа</option></select></label>
+  <label class="rv-f"><span>Избранные</span>
+    <select class="group-sel"><option>Все</option><option>Только избранные</option></select></label>
+  <span class="spacer"></span>
+  <button class="btn" style="align-self:flex-end">Настроить шаблоны</button>
+  <button class="rv-info" title="Как работают ответы и жалобы" style="align-self:flex-end">i</button>
+  <button class="btn btn-out" style="align-self:flex-end">Скачать отчёт</button>
+</div>
+
+<!-- Вкладки + площадки -->
+<div class="rv-tabs">
+  <button class="rv-tab on" data-view="all">Все отзывы</button>
+  <button class="rv-tab rv-tab-neg" data-view="removal"><span class="rv-new">NEW</span>Удаление негатива <b>26</b></button>
+  <span class="rv-tabs-sep"></span>
+  <button class="rv-src on" data-src="ya"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс.Карты</button>
+  <button class="rv-src on" data-src="gis"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС</button>
+  <button class="rv-src on" data-src="go"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/gmaps.webp" alt="">Google</button>
+  <button class="rv-src on" data-src="dg">DailyGrow</button>
+  <button class="rv-src on" data-src="pd">ПроДокторов</button>
+</div>
+
+<div class="grid cols2" style="grid-template-columns:1fr 340px;align-items:start;gap:16px">
+  <div>
+    <!-- Все отзывы -->
+    <div id="rv-view-all"><div id="rv-feed"></div></div>
+    <!-- Удаление негатива -->
+    <div id="rv-view-removal" hidden>
+      <div class="card rv-rmflt">
+        <div class="rv-fltrow"><span class="rv-fltlbl">Статус</span><div id="rv-status" class="rv-chips"></div></div>
+        <div class="rv-fltrow"><span class="rv-fltlbl">Причина</span><div id="rv-reason" class="rv-chips"></div></div>
+      </div>
+      <div id="rv-complaints"></div>
+    </div>
+  </div>
+  <div id="rv-aside" class="grid" style="gap:16px"></div>
+</div>

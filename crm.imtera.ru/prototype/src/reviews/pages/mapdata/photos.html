@@ -1,0 +1,85 @@
+<div class="page-head">
+  <div><div class="page-title">Фото и видео</div></div>
+</div>
+
+<!-- Обзор по сети: список филиалов и количество фото/видео на площадках -->
+<div id="ph-overview">
+  <div class="row" style="gap:10px;margin-bottom:14px;align-items:center">
+    <input type="text" id="ph-ov-search" placeholder="Поиск по адресу или названию" style="max-width:440px;width:100%;height:42px;border:1px solid #d1d5db;border-radius:var(--r-sm);padding:0 14px;font:inherit;font-size:13.5px;color:var(--ink);background:#fff">
+    <span class="spacer"></span>
+    <span class="page-sub" style="margin:0">Прирост фото — за последние 30 дней</span>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="fbt-wrap">
+      <table class="fbt">
+        <thead><tr>
+          <th>Филиал</th>
+          <th class="c"><span class="fbt-ph"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс</span></th>
+          <th class="c"><span class="fbt-ph"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС</span></th>
+          <th class="c"><span class="fbt-ph"><svg viewBox="0 0 24 24" fill="none" stroke="#9aa3b2" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Google</span></th>
+        </tr></thead>
+        <tbody id="ph-ov-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Детальная карточка филиала: редактор фото/видео/историй -->
+<div id="ph-detail" hidden>
+<button class="fbt-back" id="ph-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>Все филиалы</button>
+
+<!-- Единая строка: филиал · площадки · вкладки · действия -->
+<div class="ph-topbar" id="ph-topbar">
+  <div class="ph-combo" id="ph-combo">
+    <svg class="ph-combo-pin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <input type="text" id="ph-branch-input" placeholder="Поиск по названию или адресу…" autocomplete="off">
+    <svg class="ph-combo-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    <div class="ph-combo-list" id="ph-combo-list" hidden></div>
+  </div>
+  <div class="ph-tabsgrp">
+    <button class="ph-tab on" data-tab="photos">Фотографии</button>
+    <button class="ph-tab" data-tab="stories">Истории</button>
+    <button class="ph-tab" data-tab="log">Изменения</button>
+  </div>
+  <div class="ph-platgrp" id="ph-platgrp">
+    <button class="ph-platb on" data-plat="ya"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/ymaps.webp" alt="">Яндекс <b id="ph-cnt-ya">50</b></button>
+    <button class="ph-platb" data-plat="gis"><img src="https://raw.githubusercontent.com/webdailygrow/icons/main/2gis.webp" alt="">2ГИС <b id="ph-cnt-gis">22</b></button>
+  </div>
+  <span class="spacer"></span>
+  <button class="btn" id="ph-save">Сохранить</button>
+  <button class="btn btn-pri" id="ph-update">Обновить</button>
+</div>
+
+<!-- Фотографии -->
+<div class="ph-panel" data-panel="photos">
+  <div class="card">
+    <div class="card-title-row">
+      <div class="ph-typeflt" id="ph-type">
+        <button class="date-btn active" data-type="all">Все <b id="ph-t-all">0</b></button>
+        <button class="date-btn" data-type="photo">Фото <b id="ph-t-photo">0</b></button>
+        <button class="date-btn" data-type="video">Видео <b id="ph-t-video">0</b></button>
+      </div>
+      <div class="ph-sync" id="ph-sync">Обновлено 2 дня назад · ждут отправки: <b id="ph-pending">3</b></div>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:12px" id="ph-grid"></div>
+  </div>
+</div>
+
+<!-- Истории -->
+<div class="ph-panel" data-panel="stories" hidden>
+  <div class="card">
+    <div class="card-title-row"><div class="card-title">Истории на площадках</div></div>
+    <div class="page-sub" style="margin-bottom:14px">Короткие вертикальные истории для важных новостей, акций и примеров работ. Публикуются в Яндекс Картах. Перетащите, чтобы изменить порядок.</div>
+    <div class="ph-stories" id="stories-grid"></div>
+  </div>
+</div>
+
+<!-- История изменений -->
+<div class="ph-panel" data-panel="log" hidden>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:4px">На модерации</div>
+    <div class="page-sub" style="margin-bottom:14px">Заявки на изменение фото и данных, отправленные на площадки.</div>
+    <div id="log-list"></div>
+  </div>
+</div>
+</div><!-- /ph-detail -->

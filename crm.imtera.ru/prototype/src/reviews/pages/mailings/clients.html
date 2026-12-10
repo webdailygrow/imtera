@@ -1,0 +1,17 @@
+<div class="page-head">
+  <div><div class="page-title">Клиенты</div>
+  <div class="page-sub">База для рассылок: данные из CRM и модуля Записей, объединены по телефону</div></div>
+  <div class="row" style="gap:8px"><button class="btn" id="cl-seg">⚙ Автосегменты</button><button class="btn btn-pri">+ Добавить клиента</button></div>
+</div>
+<div class="filter-bar">
+  <select id="cl-f-seg" style="width:auto"><option value="all">Все сегменты</option></select>
+  <select id="cl-f-src" style="width:auto"><option value="all">Все источники</option><option>Записи</option><option>CRM</option><option>Совпадения</option></select>
+  <select id="cl-f-con" style="width:auto"><option value="all">Согласие: все</option><option>Есть</option><option>Нет</option></select>
+  <span class="spacer"></span>
+  <button class="btn btn-out">Экспорт</button>
+</div>
+<div class="grid cols4" id="cl-metrics" style="margin-bottom:16px"></div>
+<div class="card"><div style="overflow-x:auto"><table class="tbl">
+  <thead><tr><th>Клиент</th><th>Каналы</th><th>Источник</th><th>Сегмент</th><th>Последняя активность</th><th>Согласие</th></tr></thead>
+  <tbody id="cl-rows"></tbody>
+</table></div></div>

@@ -1,0 +1,27 @@
+<div class="dlg-msgr">
+  <!-- Левая панель: список чатов -->
+  <aside class="dlg-left">
+    <button class="btn btn-pri dlg-write"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Написать первым</button>
+    <div class="dlg-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg><input type="text" placeholder="Поиск по чатам" id="dlg-search"></div>
+    <div class="dlg-lfilters">
+      <select class="group-sel" id="dlg-f-man"></select>
+      <select class="group-sel" id="dlg-f-stage"><option value="">Все этапы</option><option>Знакомство</option><option>Выбор</option><option>Решение</option><option>Оформление</option></select>
+    </div>
+    <div class="dlg-ltabs" id="dlg-ltabs"></div>
+    <div class="dlg-chatlist" id="dlg-chatlist"></div>
+  </aside>
+
+  <!-- Центр: переписка -->
+  <section class="dlg-center">
+    <div class="dlg-chat-head" id="dlg-chat-head"></div>
+    <div class="dlg-chat-body" id="dlg-chat-body"></div>
+    <div class="dlg-composer">
+      <button class="dlg-attach" title="Вложение"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a5 5 0 0 1-7.07-7.07l9.19-9.19a3 3 0 0 1 4.24 4.24l-9.2 9.19a1 1 0 0 1-1.41-1.41l8.49-8.49"/></svg></button>
+      <input type="text" class="dlg-input" placeholder="Напишите сообщение..." id="dlg-input">
+      <button class="dlg-send" id="dlg-send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+    </div>
+  </section>
+
+  <!-- Правая панель: AI + CRM -->
+  <aside class="dlg-right" id="dlg-right"></aside>
+</div>
