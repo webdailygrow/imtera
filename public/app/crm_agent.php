@@ -446,7 +446,339 @@ if ($a === 'state' && !$isPost) {
     list($st) = ag_state($STATE_FILE, function (&$st) use ($data) { ag_seed($st, $data['drafts']); return null; });
     ag_out(ag_public($st, $mailOk, $mail, $DAY_LIMIT, $login));
 }
+
+// Ручные отметки менеджера по домену воронки: архив или удаление.
+function kb_status_schema() {
+    static $done = false; if ($done) return; $done = true;
+    db()->exec("CREATE TABLE IF NOT EXISTS audit_kb_status (domain VARCHAR(190) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'active', updated_at DATETIME NOT NULL, PRIMARY KEY(domain)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function kb_status_map() {
+    try { kb_status_schema(); $m = array();
+        foreach (db()->query("SELECT domain, status FROM audit_kb_status WHERE status <> 'active'")->fetchAll(PDO::FETCH_ASSOC) as $r) $m[(string)$r['domain']] = (string)$r['status'];
+        return $m;
+    } catch (Exception $e) { return array(); }
+}
+function kb_status_set($domain, $status) {
+    kb_status_schema();
+    $st = db()->prepare("INSERT INTO audit_kb_status (domain, status, updated_at) VALUES (?,?,NOW()) ON DUPLICATE KEY UPDATE status = VALUES(status), updated_at = NOW()");
+    $st->execute(array($domain, $status));
+}
+
+// Канбан воронки аудита: один контакт на домен со стадией (аудит / письмо / ответ / заявка / отказ)
+// и перепиской. Вселенная — аудиты с почтой из leads_log; стадии из audit_chain + audit_unlock_log + переписки.
+if ($a === 'kanban' && !$isPost) {
+    require_once __DIR__ . '/../lib/db.php';
+    list($st) = ag_state($STATE_FILE, function (&$st) { return null; });
+    $threads = isset($st['threads']) && is_array($st['threads']) ? $st['threads'] : array();
+    $CB = 900000000;   // база ключа переписки (= CHAIN_ID_BASE)
+    // Фильтр по источнику аудита: '' = все, 'seo' = аудиты сайта, 'geo' = аудиты карточек (домен geo:...)
+    $srcFilter = isset($_GET['src']) ? (string)$_GET['src'] : '';
+    if (!in_array($srcFilter, array('seo', 'geo'), true)) $srcFilter = '';
+    $items = array();
+    // Сводка по отправкам для виджетов: письма и домены по исходам.
+    $agg = array('sent' => 0, 'bouncedLetters' => 0, 'opened' => 0, 'replies' => 0, 'sentDomains' => 0, 'bounced' => 0);
+    try {
+        $pdo = db();
+        // Миграция: колонки источника/названия/ссылки (на старой базе их может не быть). Безопасно при повторе.
+        try { $pdo->exec("ALTER TABLE leads_log ADD COLUMN source VARCHAR(8) NOT NULL DEFAULT 'seo'"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE leads_log ADD COLUMN name VARCHAR(190) NULL"); } catch (Exception $e) {}
+        try { $pdo->exec("ALTER TABLE leads_log ADD COLUMN url VARCHAR(500) NULL"); } catch (Exception $e) {}
+        // Вселенная: SEO-аудиты с почтой + ВСЕ GEO-аудиты (карточки показываем даже без почты).
+        // is_geo: хотя бы одна запись домена помечена как аудит карточки (source='geo'). name/url — для GEO-карточек.
+        $uni = $pdo->query("SELECT domain, MAX(created_at) AS last_at, MIN(created_at) AS first_at,
+                 SUBSTRING_INDEX(MAX(emails),',',1) AS email, SUBSTRING_INDEX(MAX(phones),',',1) AS phone,
+                 MAX(source = 'geo') AS is_geo, MAX(name) AS gname, MAX(url) AS gurl
+                 FROM leads_log WHERE (emails IS NOT NULL AND emails <> '') OR source = 'geo' GROUP BY domain")->fetchAll(PDO::FETCH_ASSOC);
+        // Цепочки писем по домену
+        $chains = array();
+        foreach ($pdo->query("SELECT id, domain, email, b24_id, step, status, stop_reason, start_at, last_sent_at FROM audit_chain")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $chains[$r['domain']] = $r;
+        }
+        // Домены, оставившие заявку (unlock)
+        $zay = array();
+        try { foreach ($pdo->query("SELECT DISTINCT domain FROM audit_unlock_log")->fetchAll(PDO::FETCH_COLUMN) as $d) { $zay[(string)$d] = 1; } } catch (Exception $e) {}
+        // Архив/удалённые домены (ручные отметки менеджера)
+        $kbStatus = kb_status_map();
+
+        foreach ($uni as $u) {
+            $dom = (string)$u['domain'];
+            // Источник аудита: метка source='geo' или legacy-домен geo:источник:id — аудит карточки, иначе SEO.
+            $srcItem = (!empty($u['is_geo']) || strpos($dom, 'geo:') === 0) ? 'geo' : 'seo';
+            if ($srcFilter !== '' && $srcItem !== $srcFilter) continue;
+            $ch = isset($chains[$dom]) ? $chains[$dom] : null;
+            // Ключ переписки: цепочка пишет по id строки, ручной агент — по b24_id. Собираем сообщения из обоих,
+            // чтобы ничего не потерять. Для отправки (key) берём ключ, где зарегистрирован контакт (CB+id строки).
+            $th = null; $key = ''; $allMsgs = array();
+            if ($ch) {
+                $cand = array();
+                if (!empty($ch['b24_id'])) $cand[] = (string)($CB + (int)$ch['b24_id']);
+                $cand[] = (string)($CB + (int)$ch['id']);
+                foreach ($cand as $kk) {
+                    if (!isset($threads[$kk])) continue;
+                    if ($th === null) $th = $threads[$kk];
+                    elseif (empty($th['status']) && !empty($threads[$kk]['status'])) $th = $threads[$kk] + $th;
+                    if (isset($threads[$kk]['msgs']) && is_array($threads[$kk]['msgs'])) {
+                        foreach ($threads[$kk]['msgs'] as $mm) $allMsgs[] = $mm;
+                    }
+                }
+                $key = (string)($CB + (int)$ch['id']);
+                if (!isset($threads[$key])) { foreach ($cand as $kk) { if (isset($threads[$kk])) { $key = $kk; break; } } }
+            }
+            $thStatus = ($th && isset($th['status'])) ? (string)$th['status'] : '';
+            $bounce   = ($th && !empty($th['bounce']));
+            $sr       = $ch ? (string)$ch['stop_reason'] : '';
+            $refusedSr = in_array($sr, array('отказ', 'не писать', 'адрес в стоп-листе', 'письмо не доставлено', 'адрес не принят'), true);
+
+            // Переписка: показываем всё — и отправленные, и черновики (с датой). Считаем отправленные и ответы отдельно.
+            $msgs = array(); $out = 0; $inc = 0; $drafts = 0; $lastTs = 0; $opened = 0;
+            if ($allMsgs) {
+                usort($allMsgs, function ($x, $y) { return (isset($x['ts']) ? (int)$x['ts'] : 0) - (isset($y['ts']) ? (int)$y['ts'] : 0); });
+                foreach ($allMsgs as $m) {
+                    $dir = isset($m['dir']) ? $m['dir'] : '';
+                    $state = isset($m['state']) ? $m['state'] : '';
+                    $isDraft = ($dir === 'out' && $state !== 'sent');
+                    $ts = isset($m['ts']) ? (int)$m['ts'] : 0;
+                    $wasOpened = !empty($m['opened_at']);
+                    $msgs[] = array('dir' => $dir, 'state' => $state, 'draft' => $isDraft,
+                        'subject' => isset($m['subject']) ? (string)$m['subject'] : '',
+                        'body' => isset($m['body']) ? mb_substr((string)$m['body'], 0, 4000) : '',
+                        'ts' => $ts, 'opened' => $wasOpened);
+                    if ($dir === 'out' && !$isDraft) { $out++; if ($wasOpened) $opened++; }
+                    elseif ($dir === 'in') $inc++;
+                    elseif ($isDraft) $drafts++;
+                    if ($ts > $lastTs) $lastTs = $ts;
+                }
+            }
+
+            // Письма цепочки в состояние не писались, но реально уходили: считаем по audit_chain
+            // (step при наличии last_sent_at = сколько писем отправлено). Берём максимум из сохранённого и цепочки.
+            $chainSent = ($ch && !empty($ch['last_sent_at']) && (int)$ch['step'] > 0) ? (int)$ch['step'] : 0;
+            $sentCount = max($out, $chainSent);
+            if ($chainSent > 0) { $lst = strtotime((string)$ch['last_sent_at']); if ($lst && $lst > $lastTs) $lastTs = $lst; }
+
+            // Стадия по фактам: заявка > отказ > ответ > письмо реально отправлено > аудит.
+            if (isset($zay[$dom]) || $sr === 'оставил заявку')                         $stage = 'zayavka';
+            elseif ($thStatus === 'refused' || $thStatus === 'stop' || $bounce || $refusedSr) $stage = 'refused';
+            elseif ($thStatus === 'replied' || $sr === 'ответил' || $inc > 0)          $stage = 'reply';
+            elseif ($sentCount > 0)                                                     $stage = 'pismo';
+            else                                                                        $stage = 'audit';
+
+            // Тип «отказа»: письмо не дошло (отскок), клиент отписался или настоящий отказ.
+            // Это разные вещи: отскок — адрес не существует, а не решение клиента.
+            $isBounce = $bounce || in_array($sr, array('адрес не принят', 'письмо не доставлено'), true);
+            $refKind = '';
+            if ($stage === 'refused') {
+                if ($isBounce)                                                   $refKind = 'bounce';
+                elseif (in_array($sr, array('не писать', 'адрес в стоп-листе'), true)) $refKind = 'stop';
+                else                                                              $refKind = 'decline';
+            }
+
+            // Сводка по отправкам (только по письмам, которые реально ушли)
+            if ($sentCount > 0) {
+                $agg['sent'] += $sentCount;
+                $agg['opened'] += $opened;
+                if ($isBounce) { $agg['bounced']++; $agg['bouncedLetters'] += $sentCount; }
+                else { $agg['sentDomains']++; if ($inc > 0) $agg['replies']++; }
+            }
+
+            // Ручная отметка менеджера: удалённые не показываем, архивные помечаем
+            $kst = isset($kbStatus[$dom]) ? $kbStatus[$dom] : '';
+            if ($kst === 'deleted') continue;
+
+            $items[] = array(
+                'domain' => $dom, 'email' => (string)$u['email'], 'phone' => (string)$u['phone'], 'name' => $dom,
+                'src' => $srcItem,
+                // Для GEO-карточки показываем название организации и ссылку на карточку (у сайта — домен).
+                'title' => ($srcItem === 'geo' && !empty($u['gname'])) ? (string)$u['gname'] : $dom,
+                'link'  => ($srcItem === 'geo' && !empty($u['gurl']))  ? (string)$u['gurl']  : ('https://' . $dom),
+                'date' => (string)$u['last_at'], 'stage' => $stage, 'refKind' => $refKind, 'key' => $key,
+                'out' => $sentCount, 'in' => $inc, 'drafts' => $drafts, 'opened' => $opened, 'b24' => $ch ? (int)$ch['b24_id'] : 0,
+                'archived' => ($kst === 'archived') ? 1 : 0,
+                'last_ts' => $lastTs,
+            );
+        }
+    } catch (Exception $e) { ag_out(array('ok' => false, 'error' => 'db')); }
+
+    // Свежие сверху: по дате последней активности (письмо/ответ), иначе по дате аудита.
+    usort($items, function ($a, $b) {
+        $ax = $a['last_ts'] ?: strtotime($a['date']); $bx = $b['last_ts'] ?: strtotime($b['date']);
+        return $bx - $ax;
+    });
+    $delivered = max(0, $agg['sent'] - $agg['bouncedLetters']);
+    $stats = array(
+        'sent'      => $agg['sent'],                                   // отправлено писем
+        'delivered' => $delivered,                                    // доставлено (отправлено минус отскоки)
+        'opened'    => $agg['opened'],                                // прочитано (по пикселю)
+        'bounced'   => $agg['bouncedLetters'],                        // не доставлено (адрес не принят)
+        'replies'   => $agg['replies'],                              // домены, ответившие хотя бы раз
+        'sentDomains' => $agg['sentDomains'],                        // домены, которым доставлено письмо
+        'convPct'   => $agg['sentDomains'] ? round($agg['replies'] * 100 / $agg['sentDomains']) : 0,
+    );
+    ag_out(array('ok' => true, 'items' => $items, 'stats' => $stats, 'ts' => time()));
+}
+
+// Таймлайн одного домена: аудит, отправленные письма (с восстановленным текстом), открытия, ответ, заявка, отказ.
+if ($a === 'thread' && !$isPost) {
+    require_once __DIR__ . '/../lib/db.php';
+    require_once __DIR__ . '/../lib/audit_chain.php';
+    $dom = isset($_GET['domain']) ? preg_replace('/^www\./i', '', mb_strtolower(trim((string)$_GET['domain']))) : '';
+    if ($dom === '') ag_out(array('ok' => false, 'error' => 'no_domain'), 400);
+    $CB = 900000000;
+    $ev = array();
+    try {
+        $pdo = db();
+        // Аудит: первая и последняя проверка домена
+        $st = $pdo->prepare("SELECT MIN(created_at) first_at, MAX(created_at) last_at, SUBSTRING_INDEX(MAX(emails),',',1) email, SUBSTRING_INDEX(MAX(phones),',',1) phone FROM leads_log WHERE domain = ?");
+        $st->execute(array($dom));
+        $u = $st->fetch(PDO::FETCH_ASSOC) ?: array();
+        if (!empty($u['first_at'])) $ev[] = array('type' => 'audit', 'ts' => strtotime($u['first_at']),
+            'title' => 'Сделал аудит сайта ' . $dom, 'url' => 'https://imtera.ru/seo-audit/?u=' . rawurlencode($dom), 'urlLabel' => 'imtera.ru/seo-audit/?u=' . $dom);
+
+        $st = $pdo->prepare("SELECT id, b24_id, step, status, stop_reason, start_at, last_sent_at FROM audit_chain WHERE domain = ? ORDER BY id DESC LIMIT 1");
+        $st->execute(array($dom));
+        $ch = $st->fetch(PDO::FETCH_ASSOC);
+        $steps = $ch ? (int)$ch['step'] : 0;
+
+        // Сохранённая переписка: письма цепочки, ручные письма, ответы по IMAP, открытия.
+        list($state) = ag_state($STATE_FILE, function (&$s) { return null; });
+        $threads = isset($state['threads']) ? $state['threads'] : array();
+        $keys = array();
+        if ($ch) { if (!empty($ch['b24_id'])) $keys[] = (string)($CB + (int)$ch['b24_id']); $keys[] = (string)($CB + (int)$ch['id']); }
+        $storedChain = array();   // какие шаги цепочки уже сохранены (tpl chainN)
+        $thBounce = false; $thStatus = ''; $lastSentTs = 0;   // исход переписки из состояния (для события «не дошло»)
+        foreach ($keys as $k) {
+            if (!empty($threads[$k]['bounce'])) $thBounce = true;
+            if (!empty($threads[$k]['status']) && $thStatus === '') $thStatus = (string)$threads[$k]['status'];
+            if (!isset($threads[$k]['msgs'])) continue;
+            foreach ($threads[$k]['msgs'] as $m) {
+                if (($m['dir'] ?? '') === 'out' && ($m['state'] ?? '') === 'sent') { $mt = (int)($m['ts'] ?? 0); if ($mt > $lastSentTs) $lastSentTs = $mt; }
+                $dir = $m['dir'] ?? ''; $state2 = $m['state'] ?? ''; $ts = (int)($m['ts'] ?? 0); $src = $m['src'] ?? '';
+                if ($dir === 'in') {
+                    $ev[] = array('type' => 'reply', 'ts' => $ts, 'title' => 'Ответ от клиента', 'subject' => (string)($m['subject'] ?? ''), 'body' => mb_substr((string)($m['body'] ?? ''), 0, 4000));
+                } elseif ($dir === 'out' && $state2 === 'sent') {
+                    if ($src === 'chain' && isset($m['tpl'])) $storedChain[$m['tpl']] = true;
+                    $ev[] = array('type' => 'sent', 'ts' => $ts, 'title' => $src === 'chain' ? 'Получил письмо от нас' : 'Отправили письмо',
+                        'subject' => (string)($m['subject'] ?? ''), 'body' => mb_substr((string)($m['body'] ?? ''), 0, 4000));
+                } elseif ($dir === 'out' && $state2 !== 'sent') {
+                    $ev[] = array('type' => 'draft', 'ts' => $ts, 'title' => 'Черновик письма', 'subject' => (string)($m['subject'] ?? ''), 'body' => mb_substr((string)($m['body'] ?? ''), 0, 4000), 'mid' => (string)($m['mid'] ?? ''));
+                }
+                if (!empty($m['opened_at'])) $ev[] = array('type' => 'opened', 'ts' => (int)$m['opened_at'], 'title' => 'Письмо прочитано');
+            }
+        }
+        // Письма цепочки, которых нет в сохранённой переписке — восстанавливаем текст из генератора.
+        if ($steps > 0) {
+            $a2 = chain_audit($dom);
+            $gap = defined('CHAIN_GAP_DAYS') ? CHAIN_GAP_DAYS : 7;
+            $start = strtotime((string)$ch['start_at']); $last = strtotime((string)$ch['last_sent_at']);
+            for ($i = 1; $i <= $steps; $i++) {
+                if (!empty($storedChain['chain' . $i])) continue;
+                $letter = $a2 ? chain_letter($i, $dom, $a2) : null;
+                $ts = ($i === $steps && $last) ? $last : ($start ? $start + ($i - 1) * $gap * 86400 : $last);
+                $ev[] = array('type' => 'sent', 'ts' => $ts, 'title' => 'Получил письмо от нас',
+                    'subject' => $letter ? $letter[0] : 'Отчёт по аудиту сайта ' . $dom,
+                    'body' => $letter ? $letter[1] : '(текст письма не сохранился)');
+            }
+        }
+        // План будущих писем: ещё не отправленные шаги активной цепочки — с датой и готовым текстом.
+        if ($ch && $ch['status'] === 'active') {
+            $set2 = chain_settings();
+            $gapP = (int)$set2['gap_days'];
+            $maxSteps = defined('CHAIN_STEPS') ? CHAIN_STEPS : 5;
+            if (!isset($a2)) $a2 = chain_audit($dom);
+            $startP = strtotime((string)$ch['start_at']); if (!$startP) $startP = time();
+            for ($i = $steps + 1; $i <= $maxSteps; $i++) {
+                $sc = isset($set2['steps'][$i]) ? $set2['steps'][$i] : (isset($set2['steps'][(string)$i]) ? $set2['steps'][(string)$i] : null);
+                if (is_array($sc) && isset($sc['enabled']) && !$sc['enabled']) continue;
+                $letter = $a2 ? chain_letter($i, $dom, $a2) : null;
+                if (!$letter) continue;
+                $ev[] = array('type' => 'planned', 'ts' => $startP + ($i - 1) * $gapP * 86400,
+                    'title' => 'Запланировано письмо ' . $i, 'subject' => $letter[0], 'body' => $letter[1]);
+            }
+        }
+
+        // Заявка (unlock)
+        try {
+            $st = $pdo->prepare("SELECT created_at, email FROM audit_unlock_log WHERE domain = ? ORDER BY id ASC");
+            $st->execute(array($dom));
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $z) $ev[] = array('type' => 'zayavka', 'ts' => strtotime($z['created_at']), 'title' => 'Оставил заявку на сайте', 'body' => 'Почта: ' . $z['email']);
+        } catch (Exception $e) {}
+
+        // Отказ / стоп
+        if ($ch && $ch['stop_reason']) {
+            $sr = (string)$ch['stop_reason'];
+            $map = array('ответил' => 'Клиент ответил на письмо', 'отказ' => 'Клиент отказался', 'не писать' => 'Клиент попросил не писать',
+                'оставил заявку' => 'Оставил заявку', 'письмо не доставлено' => 'Письмо не доставлено', 'адрес не принят' => 'Адрес почты не принят сервером',
+                'адрес в стоп-листе' => 'Адрес в стоп-листе');
+            if ($sr !== 'оставил заявку') {
+                $ts = $ch['last_sent_at'] ? strtotime($ch['last_sent_at']) : (isset($ev[0]['ts']) ? $ev[0]['ts'] : time());
+                $ev[] = array('type' => ($sr === 'ответил' ? 'reply' : 'stop'), 'ts' => $ts + 1, 'title' => isset($map[$sr]) ? $map[$sr] : $sr);
+            }
+        }
+        // Отскок из состояния переписки: письмо не доставлено (адреса из цепочки тут нет).
+        // Показываем явно, чтобы не путать с отказом клиента — ответа от клиента в таких случаях нет.
+        $hasStopEv = false; foreach ($ev as $e) { if ($e['type'] === 'stop') { $hasStopEv = true; break; } }
+        if (!$hasStopEv && ($thBounce || $thStatus === 'stop')) {
+            $ev[] = array('type' => 'stop', 'ts' => ($lastSentTs ?: time()) + 1,
+                'title' => 'Письмо не доставлено',
+                'body' => 'Почтовый сервер получателя не принял письмо — скорее всего, такого адреса не существует. Это не отказ клиента: ответа не было, цепочка остановлена.');
+        }
+    } catch (Exception $e) { ag_out(array('ok' => false, 'error' => 'db')); }
+
+    usort($ev, function ($x, $y) { return ($x['ts'] ?: 0) - ($y['ts'] ?: 0); });
+    ag_out(array('ok' => true, 'domain' => $dom, 'events' => $ev, 'key' => ($ch ? (string)($CB + (int)$ch['id']) : ''), 'b24' => $ch ? (int)$ch['b24_id'] : 0, 'ts' => time()));
+}
+
+// Настройки рассылки аудита: пауза, лимит, свои тексты писем с переменными.
+if ($a === 'chainsettings' && !$isPost) {
+    require_once __DIR__ . '/../lib/audit_chain.php';
+    $set = chain_settings();
+    $def = chain_default_templates();
+    $titles = array(1 => 'Письмо 1: результаты аудита', 2 => 'Письмо 2: с чего начать', 3 => 'Письмо 3: нейросети', 4 => 'Письмо 4: исправим за вас', 5 => 'Письмо 5: последнее');
+    $steps = array();
+    for ($i = 1; $i <= 5; $i++) {
+        $s = isset($set['steps'][$i]) ? $set['steps'][$i] : (isset($set['steps'][(string)$i]) ? $set['steps'][(string)$i] : array());
+        $cbody = isset($s['body']) ? (string)$s['body'] : '';
+        $csubj = isset($s['subject']) ? (string)$s['subject'] : '';
+        // если своего текста нет — показываем текущий скрипт (шаблон по умолчанию) как основу для правки
+        $steps[] = array('n' => $i, 'title' => $titles[$i],
+            'enabled' => !(isset($s['enabled']) && !$s['enabled']),
+            'subject' => $csubj !== '' ? $csubj : $def[$i]['subject'],
+            'body' => trim($cbody) !== '' ? $cbody : $def[$i]['body'],
+            'custom' => (trim($cbody) !== ''));
+    }
+    ag_out(array('ok' => true, 'gap_days' => (int)$set['gap_days'], 'day_limit' => (int)$set['day_limit'], 'steps' => $steps,
+        'vars' => array('{domain}' => 'адрес сайта', '{score}' => 'оценка аудита (0-100)', '{err}' => 'число критичных ошибок', '{warn}' => 'число предупреждений', '{link}' => 'ссылка на отчёт', '{sign}' => 'подпись Ирины')));
+}
+
 if (!$isPost) ag_out(array('ok' => false, 'error' => 'bad_request'), 400);
+
+// Сохранить настройки рассылки.
+if ($a === 'chainsettings') {
+    require_once __DIR__ . '/../lib/audit_chain.php';
+    $gap = isset($in['gap_days']) ? max(1, min(60, (int)$in['gap_days'])) : 7;
+    $lim = isset($in['day_limit']) ? max(1, min(500, (int)$in['day_limit'])) : 40;
+    $steps = array();
+    if (isset($in['steps']) && is_array($in['steps'])) {
+        foreach ($in['steps'] as $s) {
+            $n = isset($s['n']) ? (int)$s['n'] : 0; if ($n < 1 || $n > 5) continue;
+            $steps[$n] = array('enabled' => !empty($s['enabled']),
+                'subject' => mb_substr(trim((string)($s['subject'] ?? '')), 0, 300),
+                'body' => mb_substr((string)($s['body'] ?? ''), 0, 8000));
+        }
+    }
+    $ok = chain_settings_save(array('gap_days' => $gap, 'day_limit' => $lim, 'steps' => $steps));
+    ag_out(array('ok' => $ok, 'saved' => $ok));
+}
+
+// Архив или удаление домена воронки (ручная отметка менеджера).
+if ($a === 'kbstatus') {
+    require_once __DIR__ . '/../lib/db.php';
+    $dom = isset($in['domain']) ? preg_replace('/^www\./i', '', mb_strtolower(trim((string)$in['domain']))) : '';
+    $status = isset($in['status']) ? (string)$in['status'] : '';
+    if ($dom === '' || !in_array($status, array('active', 'archived', 'deleted'), true)) ag_out(array('ok' => false, 'error' => 'bad_request'), 400);
+    try { kb_status_set($dom, $status); } catch (Exception $e) { ag_out(array('ok' => false, 'error' => 'db'), 500); }
+    ag_out(array('ok' => true, 'domain' => $dom, 'status' => $status));
+}
 
 // Написать вручную: добавить произвольного адресата (для теста или разового письма) и открыть ему черновик.
 if ($a === 'manual') {

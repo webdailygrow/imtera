@@ -26,6 +26,7 @@ $phone   = isset($body['phone'])   ? trim((string)$body['phone'])   : '';
 $comment = isset($body['comment']) ? trim((string)$body['comment']) : '';
 $site    = isset($body['site'])    ? trim((string)$body['site'])    : '';
 $report  = isset($body['report'])  ? trim((string)$body['report'])  : '';
+$page    = isset($body['page'])    ? trim((string)$body['page'])    : ''; // URL страницы, с которой оставили заявку
 $cap     = isset($body['cap'])     ? (string)$body['cap']           : '';
 $hp      = isset($body['hp'])      ? (string)$body['hp']            : '';
 
@@ -60,10 +61,10 @@ if ($leadDomain === '' && $site !== '') $leadDomain = contact_report_domain($sit
 $existingId = contact_find_recent_lead($leadDomain, client_ip());
 
 if ($existingId) {
-    $res = contact_update_b24($cfg, $existingId, $name, $phone, $comment, $site, $utmStr);
+    $res = contact_update_b24($cfg, $existingId, $name, $phone, $comment, $site, $utmStr, $utm, $page);
 } else {
     // Нового лида создаём со ссылкой на отчёт (без парсинга сайта — ссылку даёт фронт).
-    $res = contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr, $report);
+    $res = contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr, $report, $utm, $page);
 }
 
 if (!empty($res['ok'])) {
@@ -113,11 +114,50 @@ function contact_hook_base($hook) {
     return preg_replace('~crm\.lead\.[a-z]+\.json/?$~i', '', rtrim($hook, '/')) ;
 }
 
+// --- Человекочитаемое название страницы-источника по её URL ---
+//     Нужно, чтобы по названию лида было видно, с какой страницы пришла заявка.
+function contact_page_label($url) {
+    $url = trim((string)$url);
+    if ($url === '') return '';
+    $path = parse_url($url, PHP_URL_HOST) ? parse_url($url, PHP_URL_PATH) : $url;
+    $slug = trim((string)$path, '/');
+    $map = array(
+        ''                          => 'Главная',
+        'uslugi'                    => 'Услуги',
+        'uslugi/seo-prodvizhenie'   => 'SEO и GEO продвижение',
+        'uslugi/yandex-karty-2gis'  => 'Яндекс Карты и 2ГИС',
+        'seo-audit'                 => 'SEO аудит',
+        'geo-audit'                 => 'GEO аудит',
+        'audity'                    => 'Аудиты',
+        'politika'                  => 'Политика',
+    );
+    if (isset($map[$slug])) return $map[$slug];
+    return $slug !== '' ? $slug : 'Главная'; // незнакомая страница — отдаём её путь
+}
+
+// --- UTM в отдельные пользовательские поля лида Б24 (а не в текст комментария) ---
+//     ID полей совпадают с фолбэк-вебхуком в main.js.
+function contact_utm_fields($utm) {
+    $map = array(
+        'utm_source'   => 'UF_CRM_1724340450',
+        'utm_medium'   => 'UF_CRM_1724340474',
+        'utm_campaign' => 'UF_CRM_1724340512',
+        'utm_content'  => 'UF_CRM_1724340535',
+        'utm_term'     => 'UF_CRM_1724340563',
+    );
+    $out = array();
+    if (!is_array($utm)) return $out;
+    foreach ($map as $k => $uf) {
+        if (!empty($utm[$k])) $out[$uf] = substr((string)$utm[$k], 0, 190);
+    }
+    return $out;
+}
+
 // --- дописать данные формы в уже существующий лид (crm.lead.get + crm.lead.update) ---
-function contact_update_b24($cfg, $leadId, $name, $phone, $comment, $site, $utmStr) {
+function contact_update_b24($cfg, $leadId, $name, $phone, $comment, $site, $utmStr, $utm = array(), $page = '') {
     $hook = !empty($cfg['B24_LEAD_WEBHOOK'])
         ? $cfg['B24_LEAD_WEBHOOK']
-        : 'https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json';
+        : 'https://imtera.bitrix24.ru/rest/1/pmnchoqswsrncele/crm.lead.add.json';
     $base = contact_hook_base($hook); // .../rest/1/TOKEN/
 
     // Текущие комментарии лида, чтобы дописать, а не затереть.
@@ -129,6 +169,7 @@ function contact_update_b24($cfg, $leadId, $name, $phone, $comment, $site, $utmS
     if ($phone !== '')   $add .= "Телефон: " . $phone . "\n";
     if ($site !== '')    $add .= "Сайт: " . $site . "\n";
     if ($comment !== '') $add .= "Задача: " . $comment . "\n";
+    if ($page !== '')    $add .= "Источник: " . $page . "\n";
     if ($utmStr !== '')  $add .= "UTM: " . $utmStr . "\n";
 
     $fields = array(
@@ -136,6 +177,8 @@ function contact_update_b24($cfg, $leadId, $name, $phone, $comment, $site, $utmS
         'PHONE'    => array(array('VALUE' => $phone, 'VALUE_TYPE' => 'WORK')),
     );
     if ($name !== '') $fields['NAME'] = $name;
+    // UTM — в отдельные поля, а не в текст комментария
+    foreach (contact_utm_fields($utm) as $uf => $v) $fields[$uf] = $v;
 
     $upd = contact_b24_call($base . 'crm.lead.update.json', array(
         'id'     => $leadId,
@@ -166,23 +209,26 @@ function contact_b24_call($url, $payload) {
 }
 
 // --- создание лида в Б24 ---
-function contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr, $report = '') {
+function contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr, $report = '', $utm = array(), $page = '') {
     // Вебхук и ответственный — не секреты (вебхук и так открыт в клиентском JS),
     // поэтому значения по умолчанию зашиты тут; config может переопределить.
     $hook = !empty($cfg['B24_LEAD_WEBHOOK'])
         ? $cfg['B24_LEAD_WEBHOOK']
-        : 'https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json';
+        : 'https://imtera.bitrix24.ru/rest/1/pmnchoqswsrncele/crm.lead.add.json';
     if (!$hook || strpos($hook, 'your-portal') !== false) {
         return array('ok'=>false, 'error'=>'webhook_not_configured');
     }
     $assigned = !empty($cfg['B24_LEAD_ASSIGNED']) ? $cfg['B24_LEAD_ASSIGNED'] : 621;
 
-    $title = 'imtera.ru - заявка - ' . ($name !== '' ? $name : 'без имени');
+    $pageLabel = contact_page_label($page);
+    $title = 'imtera.ru - заявка - ' . ($name !== '' ? $name : 'без имени')
+           . ($pageLabel !== '' ? ' · ' . $pageLabel : '');
 
     $c  = "Заявка с сайта imtera.ru\n";
     if ($name !== '')    $c .= "Имя: " . $name . "\n";
     if ($site !== '')    $c .= "Сайт: " . $site . "\n";
     if ($comment !== '') $c .= "Задача: " . $comment . "\n";
+    if ($page !== '')    $c .= "Источник: " . $page . "\n";
     if ($report !== '')  $c .= "Отчёт по аудиту: " . $report . "\n";
     if ($utmStr !== '')  $c .= "UTM: " . $utmStr . "\n";
 
@@ -196,6 +242,8 @@ function contact_push_b24($cfg, $name, $phone, $comment, $site, $utmStr, $report
         'PHONE'              => array(array('VALUE'=>$phone, 'VALUE_TYPE'=>'WORK')),
     );
     $fields = array_filter($fields, function($v){ return $v !== null; });
+    // UTM — в отдельные поля, а не в текст комментария
+    foreach (contact_utm_fields($utm) as $uf => $v) $fields[$uf] = $v;
 
     $payload = array('fields'=>$fields, 'params'=>array('REGISTER_SONET_EVENT'=>'Y'));
     $url = rtrim($hook, '/'); // вебхук уже .../crm.lead.add.json

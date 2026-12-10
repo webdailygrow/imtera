@@ -62,6 +62,35 @@ if ($isLead) {
         echo json_encode(array('ok'=>false,'error'=>'Похоже, это не сайт компании. Введите адрес вашего сайта.'), JSON_UNESCAPED_UNICODE);
         exit;
     }
+    // Анти-абуз: ограничиваем число бесплатных проверок с одного IP в сутки.
+    // Работает даже при TESTING_NO_LIMIT (тот снимает лимиты тарифа, но не защиту лендинга от накрутки).
+    $ipCap = isset($cfg['LEAD_IP_DAY_LIMIT']) ? (int) $cfg['LEAD_IP_DAY_LIMIT'] : 10;
+    if ($ipCap > 0) {
+        require_once __DIR__ . '/../lib/db.php';
+        $st = db()->prepare('SELECT COUNT(*) FROM audits WHERE user_id IS NULL AND ip = ? AND created_at > NOW() - INTERVAL 1 DAY');
+        $st->execute(array(client_ip()));
+        if ((int) $st->fetchColumn() >= $ipCap) {
+            http_response_code(429);
+            echo json_encode(array('ok'=>false, 'limit'=>true,
+                'error'=>'Вы уже проверили сегодня максимум сайтов с этого адреса. Приходите завтра или напишите нам - разберём ваш сайт вручную.'), JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+    // Анти-накрутка: ограничиваем число проверок ОДНОГО домена в сутки (с любых IP),
+    // чтобы один сайт не гоняли десятки раз (например strike-game.ru с 60+ проверками).
+    $domCap = isset($cfg['LEAD_DOMAIN_DAY_LIMIT']) ? (int) $cfg['LEAD_DOMAIN_DAY_LIMIT'] : 15;
+    if ($domCap > 0 && $hostChk) {
+        require_once __DIR__ . '/../lib/db.php';
+        $dom = preg_replace('/^www\./i', '', strtolower($hostChk));
+        $st = db()->prepare('SELECT COUNT(*) FROM audits WHERE user_id IS NULL AND domain = ? AND created_at > NOW() - INTERVAL 1 DAY');
+        $st->execute(array($dom));
+        if ((int) $st->fetchColumn() >= $domCap) {
+            http_response_code(429);
+            echo json_encode(array('ok'=>false, 'limit'=>true,
+                'error'=>'Этот сайт сегодня уже проверяли максимальное число раз. Загляните завтра или напишите нам — разберём вручную.'), JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
 }
 
 // Проверка лимита тарифа

@@ -308,16 +308,29 @@ function pos_list($project_id) {
 // Матрица позиций: строки — отслеживаемые запросы, столбцы — даты съёмов (последние $limit,
 // новые первыми). В ячейке — лучшая (минимальная) позиция за день и дельта к предыдущему съёму
 // запроса (>0 — рост, позиция уменьшилась). Формат как в Топвизоре.
-function pos_matrix($project_id, $limit = 8) {
+function pos_matrix($project_id, $limit = 8, $from = null, $to = null) {
     positions_ensure_schema();
     $region = pos_get_region($project_id);
-    $limit = max(1, min(30, (int)$limit));
-    // Даты съёмов по дню, новые первыми
-    $dSt = db()->prepare('SELECT DISTINCT DATE(checked_at) d FROM positions WHERE project_id=? AND region=? ORDER BY d DESC LIMIT ' . $limit);
-    $dSt->execute(array($project_id, $region));
+    $limit = max(1, min(60, (int)$limit));
+    // Даты съёмов по дню, новые первыми; при заданном диапазоне ограничиваем датами периода
+    $sql = 'SELECT DISTINCT DATE(checked_at) d FROM positions WHERE project_id=? AND region=?';
+    $args = array($project_id, $region);
+    if ($from) { $sql .= ' AND DATE(checked_at) >= ?'; $args[] = $from; }
+    if ($to)   { $sql .= ' AND DATE(checked_at) <= ?'; $args[] = $to; }
+    $sql .= ' ORDER BY d DESC LIMIT ' . $limit;
+    $dSt = db()->prepare($sql);
+    $dSt->execute($args);
     $dates = array();
     foreach ($dSt->fetchAll() as $r) $dates[] = $r['d'];
     $tracked = pos_tracked($project_id);
+    // Последний известный URL (страница сайта) по каждому запросу — показываем рядом с запросом.
+    $urlMap = array();
+    $uSt = db()->prepare('SELECT p.query, p.url FROM positions p
+                          JOIN (SELECT query, MAX(id) mid FROM positions
+                                WHERE project_id=? AND region=? AND url IS NOT NULL AND url <> ""
+                                GROUP BY query) m ON m.mid = p.id');
+    $uSt->execute(array($project_id, $region));
+    foreach ($uSt->fetchAll() as $r) $urlMap[$r['query']] = $r['url'];
     $posSt = db()->prepare('SELECT DATE(checked_at) d, MIN(pos) pos FROM positions
                             WHERE project_id=? AND region=? AND query=? AND pos IS NOT NULL
                             GROUP BY DATE(checked_at)');
@@ -335,8 +348,18 @@ function pos_matrix($project_id, $limit = 8) {
             $delta = ($pos !== null && $prev !== null) ? ($prev - $pos) : null;
             $cells[] = array('pos' => $pos, 'delta' => $delta);
         }
-        $rows[] = array('query' => $t['query'], 'cells' => $cells);
+        $rows[] = array('query' => $t['query'], 'cells' => $cells,
+                        'url' => isset($urlMap[$t['query']]) ? $urlMap[$t['query']] : null);
     }
+    // Сортируем по последней известной позиции (лучшие — выше), запросы без позиции — в конец.
+    usort($rows, function($a, $b) {
+        $pa = null; foreach ($a['cells'] as $c) { if ($c['pos'] !== null) { $pa = $c['pos']; break; } }
+        $pb = null; foreach ($b['cells'] as $c) { if ($c['pos'] !== null) { $pb = $c['pos']; break; } }
+        if ($pa === null && $pb === null) return 0;
+        if ($pa === null) return 1;
+        if ($pb === null) return -1;
+        return $pa - $pb;
+    });
     return array('dates' => $dates, 'rows' => $rows);
 }
 
@@ -382,18 +405,56 @@ function pos_buckets($items) {
     return array('cur'=>$c, 'prev'=>$p);
 }
 
+// Количество запросов в каждом бакете на КОНКРЕТНУЮ дату съёма (учитываем только запросы,
+// реально снятые в этот день; лучшая позиция за день). Это то, что просил пользователь —
+// виджеты по последнему обновлению, а не по любому снимку за период.
+function pos_bucket_counts_on_date($project_id, $region, $date) {
+    $st = db()->prepare('SELECT query, MIN(pos) pos FROM positions
+                         WHERE project_id=? AND region=? AND DATE(checked_at)=? AND pos IS NOT NULL
+                         GROUP BY query');
+    $st->execute(array($project_id, $region, $date));
+    $c = array('t3'=>0,'t10'=>0,'t50'=>0,'t100'=>0);
+    foreach ($st->fetchAll() as $r) {
+        $p = (int)$r['pos'];
+        if ($p<=3)   $c['t3']++;
+        if ($p<=10)  $c['t10']++;
+        if ($p<=50)  $c['t50']++;
+        if ($p<=100) $c['t100']++;
+    }
+    return $c;
+}
+
+// Сводка по бакетам: текущее значение — по ПОСЛЕДНЕМУ съёму в периоде, сравнение — с предыдущим съёмом.
+function pos_buckets_range($project_id, $from, $to) {
+    positions_ensure_schema();
+    $region = pos_get_region($project_id);
+    $st = db()->prepare('SELECT DISTINCT DATE(checked_at) d FROM positions
+                         WHERE project_id=? AND region=? AND DATE(checked_at)>=? AND DATE(checked_at)<=?
+                         ORDER BY d DESC LIMIT 2');
+    $st->execute(array($project_id, $region, $from, $to));
+    $dates = array();
+    foreach ($st->fetchAll() as $r) $dates[] = $r['d'];
+    $empty = array('t3'=>0,'t10'=>0,'t50'=>0,'t100'=>0);
+    $cur  = isset($dates[0]) ? pos_bucket_counts_on_date($project_id, $region, $dates[0]) : $empty;
+    $prev = isset($dates[1]) ? pos_bucket_counts_on_date($project_id, $region, $dates[1]) : null;
+    return array('cur'=>$cur, 'prev'=>$prev,
+                 'latest'=>isset($dates[0])?$dates[0]:null, 'prevDate'=>isset($dates[1])?$dates[1]:null);
+}
+
 // Ряды динамики по датам съёма: сколько запросов в Топ-3/10/50/100 и средняя позиция.
-// Возвращает последние $limit дат (по возрастанию) для графика.
-function pos_history_series($project_id, $limit = 12) {
+// Возвращает последние $limit дат (по возрастанию) для графика; при заданном диапазоне — только даты периода.
+function pos_history_series($project_id, $limit = 12, $from = null, $to = null) {
     positions_ensure_schema();
     $region = pos_get_region($project_id);
     // На каждую дату и запрос берём лучшую (минимальную) позицию за день.
-    $st = db()->prepare(
-        'SELECT DATE(checked_at) d, query, MIN(pos) pos
-         FROM positions WHERE project_id = ? AND region = ? AND pos IS NOT NULL
-         GROUP BY d, query ORDER BY d'
-    );
-    $st->execute(array($project_id, $region));
+    $sql = 'SELECT DATE(checked_at) d, query, MIN(pos) pos
+         FROM positions WHERE project_id = ? AND region = ? AND pos IS NOT NULL';
+    $args = array($project_id, $region);
+    if ($from) { $sql .= ' AND DATE(checked_at) >= ?'; $args[] = $from; }
+    if ($to)   { $sql .= ' AND DATE(checked_at) <= ?'; $args[] = $to; }
+    $sql .= ' GROUP BY d, query ORDER BY d';
+    $st = db()->prepare($sql);
+    $st->execute($args);
     $byDate = array();
     foreach ($st->fetchAll() as $r) {
         $d = $r['d'];

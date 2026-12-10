@@ -23,6 +23,12 @@ function lead_ensure_schema() {
             KEY k_created (created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+    // Источник аудита: 'seo' (аудит сайта) или 'geo' (аудит карточки на картах).
+    // name/url — для GEO-записей: название организации и ссылка на карточку (у сайта берутся из домена).
+    // Миграция безопасна при повторном вызове — на существующей колонке ALTER бросает исключение, глушим.
+    try { db()->exec("ALTER TABLE leads_log ADD COLUMN source VARCHAR(8) NOT NULL DEFAULT 'seo'"); } catch (Exception $e) {}
+    try { db()->exec("ALTER TABLE leads_log ADD COLUMN name VARCHAR(190) NULL"); } catch (Exception $e) {}
+    try { db()->exec("ALTER TABLE leads_log ADD COLUMN url VARCHAR(500) NULL"); } catch (Exception $e) {}
 }
 
 // Город по IP (ip-api.com, бесплатно, без ключа). Пусто если не определился.
@@ -307,18 +313,17 @@ function lead_create_from_url($url, $cfg, $meta) {
         return array('ok' => false, 'error' => 'no_email', 'phones' => count($contacts['phones']), 'emails' => 0);
     }
 
-    $res = lead_push_b24($cfg, $domain, $contacts, $meta);
-
-    // Дописываем бронь результатом (один ряд на попытку, без второй вставки).
-    $st = db()->prepare("UPDATE leads_log SET b24_id = ?, phones = ?, emails = ? WHERE id = ?");
+    // Лид в Б24 на самой проверке больше НЕ создаём (воронка «Аудит» засорялась авто-лидами).
+    // Лид появляется только по реальной заявке с модалки (aa_lead) или по ответу на письмо
+    // цепочки (его ловит ИИ-агент в crm_agent.php -> ag_lead). Здесь только лог + контакты для цепочки.
+    $st = db()->prepare("UPDATE leads_log SET phones = ?, emails = ? WHERE id = ?");
     $st->execute(array(
-        !empty($res['ok']) && isset($res['id']) ? $res['id'] : null,
         $contacts['phones'] ? implode(',', $contacts['phones']) : null,
         $contacts['emails'] ? implode(',', $contacts['emails']) : null,
         $rowId,
     ));
 
-    return array('ok' => !empty($res['ok']), 'id' => isset($res['id']) ? $res['id'] : null,
+    return array('ok' => true, 'id' => null,
                  'phones' => count($contacts['phones']), 'emails' => count($contacts['emails']),
                  'domain' => $domain, 'email' => reset($contacts['emails']));
 }
@@ -326,6 +331,11 @@ function lead_create_from_url($url, $cfg, $meta) {
 // ── GEO-лид: по результату аудита карточки создаём лид на этапе «Аудит» ──
 // $res — результат geo_audit_run (source, name, rating, score, total), $url — ссылка на карточку.
 function geo_lead_create($url, $cfg, $res, $meta) {
+    // GEO-проверка карточки больше НЕ заводит лид в воронку «Аудит» (как и SEO-проверка).
+    // Контактов для письма у карты нет, поэтому и цепочки тут нет. Оставлено на случай
+    // возврата поведения; сейчас просто выходим.
+    return array('ok' => false, 'error' => 'auto_lead_disabled');
+    // --- старое поведение ниже (не выполняется) ---
     lead_ensure_schema();
     $source = isset($res['source']) ? $res['source'] : '';
     // Ключ дедупа по карточке (площадка + числовой id из ссылки)
@@ -364,10 +374,95 @@ function geo_lead_create($url, $cfg, $res, $meta) {
     return array('ok' => !empty($push['ok']), 'id' => isset($push['id']) ? $push['id'] : null);
 }
 
+// Поиск сайта организации по странице карточки (best-effort).
+// API отзывов Яндекса/2ГИС сайт не отдаёт, поэтому читаем HTML карточки и ищем внешний домен,
+// который не относится к самим площадкам, соцсетям, картам и инфраструктуре. Берём самый частый.
+// Для Яндекса страница часто рендерится JS — тогда сайт не найдётся, это нормально (вернём '').
+function geo_discover_site($url) {
+    $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+    $r = fetch_page($url, $ua, 12000);
+    $html = isset($r['body']) ? $r['body'] : '';
+    if ($html === '') return '';
+    // Площадки, соцсети, карты, CDN и инфраструктура — это не сайт клиента.
+    $block = '~(^|\.)(yandex\.[a-z]+|ya\.ru|2gis\.[a-z]+|gis\.[a-z]+|google\.[a-z]+|gstatic\.com|googleapis\.com|googletagmanager\.com|google-analytics\.com|'
+           . 'vk\.com|vk\.ru|vk\.company|userapi\.com|t\.me|telegram\.org|telegram\.me|wa\.me|whatsapp\.com|instagram\.com|facebook\.com|fb\.com|'
+           . 'youtube\.com|youtu\.be|ok\.ru|dzen\.ru|zen\.yandex\.ru|avito\.ru|zoon\.ru|yell\.ru|flamp\.ru|otello\.ru|tripadvisor\.|booking\.com|'
+           . 'gosuslugi\.ru|mos\.ru|w3\.org|schema\.org|jsdelivr\.net|cloudflare\.|cdnjs\.|bootstrapcdn\.|jquery\.com|fonts\.|'
+           . 'apple\.com|microsoft\.com|mail\.ru|'
+           // анти-бот/инфраструктура/реклама/аналитика — часто единственное, что есть в заглушке карточки
+           . 'opera\.com|rambler\.ru|sber\.ru|sberbank\.ru|id\.sber\.ru|sberdevices\.ru|'
+           . 'criteo\.|adfox\.|adriver\.|doubleclick\.|mradar\.|weborama\.|mytarget\.|'
+           . 'tns-counter\.ru|top100\.rambler\.ru|bootstrap\.com|cdn\.|static\.)$~i';
+    if (!preg_match_all('~https?://([a-z0-9.\-]+\.[a-z]{2,})~i', $html, $m)) return '';
+    $counts = array();
+    foreach ($m[1] as $host) {
+        $host = strtolower(preg_replace('/^www\./', '', $host));
+        if (strpos($host, '.') === false) continue;
+        if (preg_match($block, $host)) continue;
+        $counts[$host] = isset($counts[$host]) ? $counts[$host] + 1 : 1;
+    }
+    if (!$counts) return '';
+    arsort($counts);
+    return key($counts);
+}
+
+// GEO-аудит -> воронка. Создаём запись ВСЕГДА, с тем, что есть от карточки (название, ссылка, площадка),
+// в колонку «Аудит». Писем по GEO-записям не шлём (цепочку не запускаем). Если удалось определить сайт
+// карточки и забрать почту — сохраняем, но это не обязательно (у 2ГИС/Яндекса сайт обычно скрыт за JS/анти-ботом).
+function geo_funnel_lead($url, $cfg, $res, $meta) {
+    lead_ensure_schema();
+    $source = isset($res['source']) ? (string)$res['source'] : '';
+    $name   = isset($res['name']) ? (string)$res['name'] : '';
+    // Стабильный ключ карточки: площадка + числовой id из ссылки (для анти-дубля).
+    $id = '';
+    if (preg_match('~/firm/(\d+)~', (string)$url, $m)) $id = $m[1];
+    elseif (preg_match('~/org/[^/]*/(\d+)~', (string)$url, $m)) $id = $m[1];
+    elseif (preg_match('~(\d{6,})~', (string)$url, $m)) $id = $m[1];
+    $key = 'geo:' . ($source !== '' ? $source : 'card') . ':' . ($id !== '' ? $id : substr(md5((string)$url), 0, 12));
+    $ip = isset($meta['ip']) ? $meta['ip'] : '';
+
+    // Лимит по IP: не больше 20 GEO-лидов в час (анти-флуд Б24).
+    if ($ip) {
+        $st = db()->prepare("SELECT COUNT(*) FROM leads_log WHERE ip = ? AND created_at > (NOW() - INTERVAL 1 HOUR)");
+        $st->execute(array($ip));
+        if ((int)$st->fetchColumn() >= 20) return array('ok' => false, 'error' => 'rate_limited');
+    }
+
+    // Анти-дубль: одна запись на карточку в сутки.
+    $st = db()->prepare("SELECT id FROM leads_log WHERE domain = ? AND created_at > NOW() - INTERVAL 24 HOUR LIMIT 1");
+    $st->execute(array($key));
+    if ($st->fetchColumn()) return array('ok' => true, 'dedup' => true);
+
+    // Best-effort: вдруг сайт карточки виден в HTML — тогда заберём почту/телефоны. Обычно пусто.
+    $email = null; $phones = null;
+    $site = geo_discover_site($url);
+    if ($site !== '' && strpos($site, '.') !== false) {
+        require_once __DIR__ . '/net_guard.php';
+        if (!ng_is_non_client($site)) {
+            $contacts = lead_scrape_contacts('http://' . preg_replace('/^www\./i', '', strtolower($site)));
+            if (!empty($contacts['emails'])) $email  = implode(',', $contacts['emails']);
+            if (!empty($contacts['phones'])) $phones = implode(',', $contacts['phones']);
+        }
+    }
+
+    // Город по IP для карточки лида.
+    if ($ip && empty($meta['city'])) $meta['city'] = lead_geo_city($ip);
+
+    // Создаём лид в Bitrix24 на этапе «Аудит» (по каждому новому GEO-аудиту).
+    $push = geo_push_b24($cfg, $res, $url, $meta);
+    $b24  = (!empty($push['ok']) && isset($push['id'])) ? (int)$push['id'] : null;
+
+    $st = db()->prepare("INSERT INTO leads_log (domain, source, name, url, ip, b24_id, phones, emails, created_at)
+                         VALUES (?, 'geo', ?, ?, ?, ?, ?, ?, NOW())");
+    $st->execute(array($key, $name !== '' ? $name : null, (string)$url, $ip ?: null, $b24, $phones, $email));
+
+    return array('ok' => true, 'domain' => $key, 'name' => $name, 'email' => $email, 'b24_id' => $b24);
+}
+
 // Создание GEO-лида в Bitrix24 на этапе «Аудит».
 function geo_push_b24($cfg, $res, $url, $meta) {
     $hook = !empty($cfg['B24_LEAD_WEBHOOK']) ? $cfg['B24_LEAD_WEBHOOK']
-          : 'https://imtera.bitrix24.ru/rest/1/msjhrpsy3n1vjlt2/crm.lead.add.json';
+          : 'https://imtera.bitrix24.ru/rest/1/pmnchoqswsrncele/crm.lead.add.json';
     if (!$hook || strpos($hook, 'your-portal') !== false) {
         return array('ok' => false, 'error' => 'webhook_not_configured');
     }
@@ -398,6 +493,16 @@ function geo_push_b24($cfg, $res, $url, $meta) {
         'ASSIGNED_BY_ID'     => $assigned,
     );
     if (!empty($meta['city'])) $fields['ADDRESS_CITY'] = $meta['city'];
+    // UTM-метки в стандартные поля лида (если пришли с геоаудита): сначала уже
+    // разобранные ключи meta['utm_source'], иначе разбираем строку meta['utm'].
+    $utm_src = array();
+    foreach (array('utm_source','utm_medium','utm_campaign','utm_content','utm_term') as $k) {
+        if (!empty($meta[$k])) $utm_src[$k] = $meta[$k];
+    }
+    if (!$utm_src && !empty($meta['utm'])) { parse_str((string)$meta['utm'], $uu); $utm_src = is_array($uu) ? $uu : array(); }
+    foreach (array('utm_source','utm_medium','utm_campaign','utm_content','utm_term') as $k) {
+        if (!empty($utm_src[$k])) $fields[strtoupper($k)] = substr((string)$utm_src[$k], 0, 190);
+    }
     $fields = array_filter($fields, function ($v) { return $v !== null; });
 
     $payload = array('fields' => $fields, 'params' => array('REGISTER_SONET_EVENT' => 'Y'));
@@ -419,4 +524,57 @@ function geo_push_b24($cfg, $res, $url, $meta) {
         return array('ok' => true, 'id' => (int)$j['result']);
     }
     return array('ok' => false, 'error' => $err ?: (isset($j['error_description']) ? $j['error_description'] : 'b24_error'));
+}
+
+// Заявка «Исправить» с GEO-аудита: человек сам оставил контакты в модалке.
+// В отличие от проверки карточки, это настоящая заявка -> лид на этапе «Аудит» с контактами в полях.
+function geo_request_lead($cfg, $p, $meta) {
+    $hook = !empty($cfg['B24_LEAD_WEBHOOK']) ? $cfg['B24_LEAD_WEBHOOK']
+          : 'https://imtera.bitrix24.ru/rest/1/pmnchoqswsrncele/crm.lead.add.json';
+    if (!$hook || strpos($hook, 'your-portal') !== false) return array('ok' => false, 'error' => 'webhook_not_configured');
+    $status   = !empty($cfg['B24_AUDIT_STATUS_ID']) ? $cfg['B24_AUDIT_STATUS_ID'] : 'UC_VC74PA';
+    $assigned = !empty($cfg['B24_LEAD_ASSIGNED']) ? $cfg['B24_LEAD_ASSIGNED'] : null;
+    $name = $p['name'] !== '' ? $p['name'] : ($p['card'] !== '' ? $p['card'] : 'заявка');
+
+    $c  = "ЗАЯВКА с GEO-аудита: посетитель просит исправить карточку.\n";
+    $c .= "Имя: " . ($p['name'] !== '' ? $p['name'] : 'не указано') . "\n";
+    $c .= "Телефон: " . ($p['phone'] !== '' ? $p['phone'] : 'не указан') . "\n";
+    $c .= "Почта: " . ($p['email'] !== '' ? $p['email'] : 'не указана') . "\n";
+    if ($p['card'] !== '') $c .= "Карточка: " . $p['card'] . "\n";
+    if ($p['url'] !== '')  $c .= "Ссылка на карточку: " . $p['url'] . "\n";
+    if (!empty($meta['utm'])) $c .= "UTM: " . $meta['utm'] . "\n";
+
+    $fields = array(
+        'TITLE'              => 'GEO-аудит (заявка): ' . $name,
+        'NAME'               => $name,
+        'STATUS_ID'          => $status,
+        'SOURCE_ID'          => 'WEB',
+        'SOURCE_DESCRIPTION' => 'Заявка с GEO-аудита (imtera.ru/geo-audit)',
+        'COMMENTS'           => $c,
+    );
+    if ($p['email'] !== '') $fields['EMAIL'] = array(array('VALUE' => $p['email'], 'VALUE_TYPE' => 'WORK'));
+    $ph = preg_replace('/\D+/', '', (string) $p['phone']);
+    if (strlen($ph) === 10) $ph = '7' . $ph;
+    $fields['PHONE'] = (strlen($ph) === 11) ? array(array('VALUE' => '+' . $ph, 'VALUE_TYPE' => 'WORK')) : null;
+    if ($assigned) $fields['ASSIGNED_BY_ID'] = $assigned;
+    // UTM-метки в стандартные поля лида (если пришли с модалки).
+    if (!empty($meta['utm'])) {
+        parse_str((string)$meta['utm'], $uu);
+        foreach (array('utm_source','utm_medium','utm_campaign','utm_content','utm_term') as $k) {
+            if (!empty($uu[$k])) $fields[strtoupper($k)] = substr((string)$uu[$k], 0, 190);
+        }
+    }
+    $fields = array_filter($fields, function ($v) { return $v !== null; });
+
+    $payload = array('fields' => $fields, 'params' => array('REGISTER_SONET_EVENT' => 'Y'));
+    $ch = curl_init();
+    curl_setopt_array($ch, array(
+        CURLOPT_URL => rtrim($hook, '/'), CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => http_build_query($payload),
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 10,
+    ));
+    $resp = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE); unset($ch);
+    $j = json_decode((string) $resp, true);
+    if ($code >= 200 && $code < 300 && isset($j['result'])) return array('ok' => true, 'id' => (int) $j['result']);
+    return array('ok' => false, 'error' => (is_array($j) && isset($j['error_description'])) ? $j['error_description'] : 'b24_error');
 }

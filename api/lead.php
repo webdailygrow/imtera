@@ -68,8 +68,9 @@ if ($leadAllowed) {
     // заодно отправляем письма других цепочек, которым подошёл срок. Ошибки здесь аудиту не мешают.
     try {
         require_once __DIR__ . '/../lib/audit_chain.php';
-        if (is_array($lr) && !empty($lr['ok']) && !empty($lr['id']) && !empty($lr['email'])) {
-            chain_enqueue($lr['domain'], $lr['email'], $lr['id']);
+        // Лид на проверке не создаём, поэтому в цепочку ставим по наличию почты (без b24-id).
+        if (is_array($lr) && !empty($lr['ok']) && !empty($lr['email'])) {
+            chain_enqueue($lr['domain'], $lr['email'], null);
         }
         chain_run(3);
     } catch (Throwable $e) {

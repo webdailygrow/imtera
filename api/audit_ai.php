@@ -66,6 +66,11 @@ function aa_schema() {
             KEY k_email (email)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     );
+    // kind: 'fix' (нажал «Исправить»), 'pdf' (нажал «Скачать отчёт»), иначе — открыл исправления.
+    // name/phone — контакты из формы (для блока «Все заявки» в админке). Миграция безопасна при повторе.
+    try { db()->exec("ALTER TABLE audit_unlock_log ADD COLUMN kind VARCHAR(16) NULL"); } catch (Exception $e) {}
+    try { db()->exec("ALTER TABLE audit_unlock_log ADD COLUMN name VARCHAR(190) NULL"); } catch (Exception $e) {}
+    try { db()->exec("ALTER TABLE audit_unlock_log ADD COLUMN phone VARCHAR(40) NULL"); } catch (Exception $e) {}
 }
 
 // Найти аудит: по id, иначе последний по домену.
@@ -276,7 +281,7 @@ function aa_b24($cfg, $method, $params) {
 function aa_lead($cfg, $audit, $p) {
     $domain = preg_replace('/^www\./i', '', mb_strtolower($audit['domain']));
     $what = $p['kind'] === 'fix' ? 'просит исправить ошибки на сайте'
-          : ($p['kind'] === 'pdf' ? 'запросил отчёт по аудиту' : 'открыл готовые исправления');
+          : (($p['kind'] === 'pdf' || $p['kind'] === 'download') ? 'запросил отчёт по аудиту (отправить вручную)' : 'открыл готовые исправления');
     $line = "ЗАЯВКА с аудита: посетитель " . $what . ".\n"
           . "Имя: " . ($p['name'] !== '' ? $p['name'] : 'не указано') . "\n"
           . "Телефон: " . ($p['phone'] !== '' ? $p['phone'] : 'не указан') . "\n"
@@ -308,7 +313,7 @@ function aa_lead($cfg, $audit, $p) {
 
     $comment = $line
         . "Проверяемый сайт: " . $domain . "\n"
-        . "Отчёт по аудиту: https://imtera.ru/seo-audit/?u=" . rawurlencode($domain) . "\n"
+        . "Отчёт по аудиту (откроется и сразу предложит сохранить в PDF): https://imtera.ru/seo-audit/?u=" . rawurlencode($domain) . "&pdf=1\n"
         . ($p['utm'] !== '' ? "UTM: " . $p['utm'] . "\n" : '');
     $fields = array(
         'TITLE' => 'SEO-аудит (заявка): ' . $domain,
@@ -320,6 +325,13 @@ function aa_lead($cfg, $audit, $p) {
         'COMMENTS' => $comment,
     );
     $fields = $contactFields + $fields;
+    // UTM-метки в стандартные поля лида (если пришли) — для источников/аналитики Б24.
+    if ($p['utm'] !== '') {
+        parse_str($p['utm'], $uu);
+        foreach (array('utm_source','utm_medium','utm_campaign','utm_content','utm_term') as $k) {
+            if (!empty($uu[$k])) $fields[strtoupper($k)] = substr((string)$uu[$k], 0, 190);
+        }
+    }
     if (isset($cfg['B24_LEAD_ASSIGNED']) && $cfg['B24_LEAD_ASSIGNED']) $fields['ASSIGNED_BY_ID'] = $cfg['B24_LEAD_ASSIGNED'];
     $add = aa_b24($cfg, 'crm.lead.add', array('fields' => $fields, 'params' => array('REGISTER_SONET_EVENT' => 'Y')));
     return ($add && !empty($add['result'])) ? (int) $add['result'] : 0;
@@ -365,12 +377,16 @@ function aa_report_html($audit, $d, $name) {
                 $n++;
                 $fix = isset($it['fix']) && is_array($it['fix']) ? $it['fix'] : array();
                 $rec = !empty($fix['desc']) ? $fix['desc'] : (!empty($fix['title']) ? $fix['title'] : '');
+                // Готовый код из рекомендации (разметка Schema.org и т.п.) - раньше нигде не выводился, текст обрывался.
+                $code = !empty($fix['code']) && is_string($fix['code']) ? $fix['code'] : '';
+                $pre  = 'white-space:pre-wrap;word-break:break-word;background:#f5f7fb;border:1px solid #e3e8f0;border-radius:8px;padding:9px 11px;font-size:11px;line-height:1.5;margin:6px 0 0;font-family:Consolas,monospace';
                 $prob .= '<div style="' . $box . '">'
                     . '<div style="font-size:11px;font-weight:bold;text-transform:uppercase;color:' . $names[$lvl][1] . '">' . $n . '. ' . $names[$lvl][0] . ' · ' . $e(isset($s['title']) ? $s['title'] : '') . '</div>'
                     . '<div style="font-size:15px;font-weight:bold;margin:3px 0 5px">' . $e(isset($it['title']) ? $it['title'] : '') . '</div>'
                     . (!empty($it['desc']) && is_string($it['desc']) ? '<div style="color:#44506b;margin-bottom:5px">' . $e($it['desc']) . '</div>' : '')
                     . (!empty($it['impact']) && is_string($it['impact']) ? '<div><b>Влияние:</b> ' . $e($it['impact']) . '</div>' : '')
                     . (is_string($rec) && $rec !== '' ? '<div><b>Что сделать:</b> ' . $e($rec) . '</div>' : '')
+                    . ($code !== '' ? '<pre style="' . $pre . '">' . $e($code) . '</pre>' : '')
                     . '</div>';
             }
         }
@@ -493,16 +509,19 @@ try {
 
         $b24 = 0;
         try { $b24 = aa_lead($cfg, $audit, $p); } catch (Exception $e) { error_log('audit_ai lead: ' . $e->getMessage()); }
-        $st = db()->prepare("INSERT INTO audit_unlock_log (audit_id, domain, email, ip, b24_id, created_at) VALUES (?,?,?,?,?,NOW())");
-        $st->execute(array($audit['id'], $audit['domain'], $email, $ip ?: null, $b24 ?: null));
+        $st = db()->prepare("INSERT INTO audit_unlock_log (audit_id, domain, email, ip, b24_id, kind, name, phone, created_at) VALUES (?,?,?,?,?,?,?,?,NOW())");
+        $st->execute(array($audit['id'], $audit['domain'], $email, $ip ?: null, $b24 ?: null,
+            $p['kind'] !== '' ? $p['kind'] : null, $p['name'] !== '' ? $p['name'] : null, $p['phone'] !== '' ? $p['phone'] : null));
         try {
             $st = db()->prepare("UPDATE audit_ai SET email = ? WHERE audit_id = ?");
             $st->execute(array($email, $audit['id']));
         } catch (Exception $e) {}
 
         // Отчёт письмом с ящика Ирины. Если ящик недоступен, шлём обычной почтой сервера.
+        // Для кнопки «Скачать отчёт» (kind=download) письмо клиенту НЕ шлём: отчёт отправит менеджер вручную,
+        // в лиде есть ссылка на аудит с автосохранением в PDF.
         $mailed = false;
-        if ($seen < 3) {
+        if ($seen < 3 && $p['kind'] !== 'download') {
             $dom = preg_replace('/^www\./i', '', $audit['domain']);
             $subj = 'Отчёт по аудиту сайта ' . $dom;
             $html = aa_report_html($audit, $d, $p['name']);

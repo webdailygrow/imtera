@@ -305,8 +305,17 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .int-ico{width:20px;height:20px;border-radius:6px;object-fit:contain;flex:none}
 /* Вкладка «Статистика»: дерево источников трафика */
 .st-tbl{border-top:1px solid var(--line);margin-top:6px}
-.st-row{display:grid;grid-template-columns:1fr 230px 80px 96px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
-.st-tbl.st-ng .st-row{grid-template-columns:1fr 280px}
+.st-row{display:grid;grid-template-columns:1fr 128px 112px 108px 96px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.st-tbl.st-ng .st-row{grid-template-columns:1fr 200px 110px}
+/* С колонкой «Доход» (электронная коммерция) добавляем столбец справа */
+.st-tbl.st-rev .st-row{grid-template-columns:1fr 108px 102px 98px 132px 92px}
+.st-tbl.st-rev.st-ng .st-row{grid-template-columns:1fr 170px 150px 110px}
+.st-rev-c{text-align:left;font-variant-numeric:tabular-nums}
+.st-brc{display:flex;align-items:center}
+.st-br-c{text-align:left;font-variant-numeric:tabular-nums}
+/* Кликабельные заголовки-сортировка */
+.st-th{cursor:pointer;user-select:none;white-space:nowrap}
+.st-th:hover{color:var(--brand)}
 .st-row.st-head{font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--ink-soft)}
 .st-row.st-head span:not(.st-name),.st-cn,.st-cr{text-align:left}
 .st-total{font-weight:700;background:var(--bg-soft);box-shadow:inset 0 0 0 1px var(--line);border-radius:7px}
@@ -329,7 +338,13 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .st-pill.st-neg{background:rgba(239,68,68,.14);color:#dc2626}
 .st-pill.st-pz{background:var(--bg-soft);color:var(--ink-soft)}
 .st-vnum{min-width:52px;text-align:left;font-weight:600}
-@media(max-width:560px){.st-row{grid-template-columns:1fr 140px 56px;gap:6px}.st-row .st-cr,.st-row.st-head span:nth-child(4){display:none}}
+@media(max-width:560px){.st-row{grid-template-columns:1fr 92px 60px;gap:6px}.st-row .st-cr,.st-row.st-head span:nth-child(4){display:none}
+  /* На мобильном дельты-плашки и доход не помещаются — показываем только числа */
+  .st-vis .st-pill{display:none}
+  .st-tbl.st-rev .st-row,.st-tbl.st-rev.st-ng .st-row{grid-template-columns:1fr 92px 60px}
+  .st-rev-c,.st-tbl.st-rev .st-row.st-head span:last-child{display:none}
+  /* Отказы на мобильном скрываем, чтобы таблица не переносилась */
+  .st-brc,.st-br-c,.st-th[data-col="bounce"]{display:none}}
 /* Индикатор обновления данных аналитики (текстовый, без полосы) */
 .an-updated{font-size:12px;color:var(--ink-soft);margin-left:8px;white-space:nowrap}
 .an-updated.sync{color:var(--brand)}
@@ -671,6 +686,8 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .pos-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .pos-kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;transition:.12s}
 .pos-kpi:hover{border-color:var(--brand)}
+.pos-kpi-stat{cursor:default}
+.pos-kpi-stat:hover{border-color:var(--line)}
 .pos-kpi.active{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
 .pos-kpi .klbl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft)}
 .pos-kpi .kval{font-size:24px;font-weight:600;margin-top:3px;line-height:1}
@@ -741,7 +758,9 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 @media(max-width:560px){.aiv-row{grid-template-columns:1fr 80px 48px}}
 /* Реклама (Директ) */
 .camp-tbl{border-top:1px solid var(--line);margin-top:8px;overflow-x:auto}
-.camp-row{display:grid;grid-template-columns:2fr 90px 80px 70px 56px 66px 64px 56px 72px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:720px}
+.camp-row{display:grid;grid-template-columns:2fr 90px 80px 70px 56px 66px 64px 56px 72px 66px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:788px}
+/* С колонкой «Доход» (электронная коммерция) добавляем столбец справа */
+.camp-tbl.camp-rev .camp-row{grid-template-columns:2fr 90px 80px 70px 56px 66px 64px 56px 72px 66px 96px;min-width:884px}
 .camp-row span:not(.camp-name){text-align:left}
 .camp-row.camp-head{color:var(--ink-soft);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
 .camp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
@@ -784,8 +803,20 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .pos-mx th,.pos-mx td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .pos-mx thead th{color:var(--ink-soft);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;text-align:center}
 .pos-mx thead th.q{text-align:left}
-.pos-mx td.q{text-align:left;max-width:360px}
+.pos-mx td.q{text-align:left;max-width:460px;padding-left:16px}
 .pos-mx td.c{text-align:center;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+/* Позиция и дельта на одной линии, числа ровно друг под другом (фиксированная ширина) */
+.pos-mx td.c .pv{display:inline-block;min-width:20px;text-align:right}
+.pos-mx td.c .pd{display:inline-block;min-width:30px;text-align:left;font-size:10px;font-weight:700;margin-left:4px;vertical-align:baseline}
+.pos-mx td.c .pd.mup{color:var(--good)}
+.pos-mx td.c .pd.mdn{color:#e5484d}
+/* Запрос + адрес страницы в одну строку */
+.pos-mx .qmeta{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden}
+.pos-mx .qmeta .pos-q{flex:none;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos-mx .pos-page{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft);font-size:11.5px;text-decoration:none}
+.pos-mx .pos-page:hover{color:var(--brand);text-decoration:underline}
+.pos-mx .pos-freq{flex:none;margin-left:8px;font-size:11px;color:var(--ink-soft);white-space:nowrap;background:var(--surface-2);border-radius:5px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.pos-mx .pos-freq-wait{opacity:.5}
 .pos-mx td.c:first-of-type,.pos-mx th:nth-child(2){background:rgba(63,106,255,.05)}
 .pos-mx .mdl{font-size:10px;font-weight:700;margin-left:2px;vertical-align:super}
 .pos-mx .mup{color:var(--good)}
@@ -836,6 +867,38 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .camp-grow:hover{background:var(--bg-soft2,rgba(127,127,127,.09))}
 .camp-arow{background:var(--bg-soft,rgba(127,127,127,.03));font-size:12px;color:var(--ink-soft)}
 .camp-arow .camp-name{white-space:normal}
+/* Подвкладки внутри «Товары» (Товары/Фид) */
+.subnav{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.subnav .subtab{appearance:none;border:1px solid var(--line,#e2e5ea);background:transparent;color:var(--ink-soft,#5b6472);
+  padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.subnav .subtab:hover{color:var(--brand)}
+.subnav .subtab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+/* Строки категорий и товаров во вкладке «Товары» */
+.prod-cat{background:var(--bg-soft,rgba(127,127,127,.05))}
+.prod-cat:hover{background:var(--bg-soft2,rgba(127,127,127,.09))}
+.prod-caret{display:inline-block;width:14px;color:var(--ink-soft)}
+.prod-item{font-size:12.5px}
+.prod-item .camp-name{white-space:normal}
+/* Компактные ячейки таблицы товаров, чтобы длинная выручка не переносилась */
+.prod-tbl .st-vis{gap:6px}
+.prod-tbl .st-vnum{white-space:nowrap;min-width:0}
+.prod-tbl .st-pill{min-width:0;padding:2px 6px;font-size:10.5px}
+/* Бейджи Фид/Директ: да/нет */
+.pf-yes{display:inline-block;padding:2px 8px;border-radius:5px;font-size:12px;font-weight:600;
+  background:rgba(34,197,94,.14);color:#15a34a;text-decoration:none}
+a.pf-yes:hover{text-decoration:underline}
+.pf-no{display:inline-block;padding:2px 8px;border-radius:5px;font-size:12px;font-weight:600;
+  background:var(--bg-soft);color:var(--ink-soft)}
+/* Таблица Гео: без горизонтальной прокрутки, тянется по ширине */
+.geo-tbl{width:100%}
+.geo-row{display:grid;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.geo-row>span{text-align:left;white-space:nowrap}
+.geo-head{color:var(--ink-soft);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.geo-th{cursor:pointer;user-select:none;white-space:nowrap}
+.geo-th:hover{color:var(--brand)}
+.geo-total{font-weight:700}
+.geo-share{display:flex;align-items:center;gap:6px;justify-content:flex-start}
+.geo-bar{display:inline-block;height:6px;max-width:44px;border-radius:3px;background:var(--brand);opacity:.5}
 .camp-toolrow{padding:8px 0 8px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:720px}
 .camp-loading{min-width:720px}
 .camp-ad-l{text-decoration:none;color:var(--brand)}
@@ -1195,3 +1258,20 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(10,14,23,.72);backdr
 .sa-oklist{padding:4px 16px 14px}
 .sa-okrow{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:13.5px;color:var(--ink-soft);border-top:1px solid var(--line)}
 .btn.mini{padding:7px 14px;font-size:13px}
+
+/* Модалка выбора запросов (импорт из Вебмастера) */
+.pm-ov{position:fixed;inset:0;background:rgba(5,8,14,.62);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+.pm-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:560px;max-width:100%;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.pm-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-size:15px}
+.pm-x{background:none;border:none;color:var(--ink-soft);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
+.pm-x:hover{color:var(--ink)}
+.pm-tools{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--line)}
+.pm-all{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-soft);cursor:pointer}
+.pm-list{overflow-y:auto;padding:6px 10px;flex:1}
+.pm-row{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:8px;cursor:pointer}
+.pm-row:hover{background:var(--surface-2)}
+.pm-row-off{opacity:.55}
+.pm-cb{flex:none;width:16px;height:16px;cursor:pointer}
+.pm-q{flex:1;font-size:13.5px;color:var(--ink);word-break:break-word}
+.pm-meta{flex:none;font-size:12px;color:var(--ink-soft);white-space:nowrap}
+.pm-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}

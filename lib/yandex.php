@@ -179,6 +179,59 @@ function yandex_api_get($url, $token) {
     return is_array($data) ? $data : array('error' => 'bad_response');
 }
 
+// POST к API Яндекса (нужен для query-analytics Вебмастера). Один повтор при временном сбое.
+function yandex_api_post($url, $token, $body) {
+    $transient = array(429, 500, 502, 503, 504);
+    $resp = false; $http = 0; $cerr = '';
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, array(
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode($body, JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => array('Content-Type: application/json', 'Authorization: OAuth ' . $token),
+            CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 7,
+        ));
+        $resp = curl_exec($ch);
+        $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $cerr = curl_error($ch);
+        unset($ch);
+        $isTransient = ($resp === false || $http === 0 || in_array($http, $transient, true));
+        if (!$isTransient || $attempt === 1) break;
+        usleep(400000);
+    }
+    if ($resp === false || $http === 0) return array('error' => 'unreachable', 'detail' => $cerr);
+    $d = json_decode($resp, true);
+    if ($http >= 400) return array('error' => 'http_' . $http, 'body' => $d);
+    return is_array($d) ? $d : array('error' => 'bad_response');
+}
+
+// Запросы из «Мониторинга запросов» Вебмастера (query-analytics) — то, что пользователь видит и ведёт
+// в кабинете. В отличие от «популярных запросов», этот список есть даже у сайтов с малым трафиком.
+// Возвращает [{query, shows, clicks}] (суммы показов/кликов за доступный период).
+function yandex_webmaster_monitored_queries($token, $user_id, $host_id, $limit = 100) {
+    $url = 'https://api.webmaster.yandex.net/v4/user/' . $user_id . '/hosts/' . rawurlencode($host_id) . '/query-analytics/list';
+    $r = yandex_api_post($url, $token, array(
+        'offset' => 0,
+        'limit'  => max(1, min(500, (int)$limit)),
+        'device_type_indicator' => 'ALL',
+        'text_indicator' => 'QUERY',
+    ));
+    if (isset($r['error'])) return array('error' => $r['error']);
+    $out = array();
+    foreach (isset($r['text_indicator_to_statistics']) ? $r['text_indicator_to_statistics'] : array() as $it) {
+        $q = isset($it['text_indicator']['value']) ? $it['text_indicator']['value'] : '';
+        if ($q === '') continue;
+        $shows = 0; $clicks = 0; $hasShows = false; $hasClicks = false;
+        foreach (isset($it['statistics']) ? $it['statistics'] : array() as $s) {
+            if (!isset($s['field'])) continue;
+            if ($s['field'] === 'IMPRESSIONS') { $shows  += (int)round($s['value']); $hasShows = true; }
+            elseif ($s['field'] === 'CLICKS')   { $clicks += (int)round($s['value']); $hasClicks = true; }
+        }
+        $out[] = array('query' => $q, 'shows' => $hasShows ? $shows : null, 'clicks' => $hasClicks ? $clicks : null);
+    }
+    return array('queries' => $out);
+}
+
 // ─── Метрика ───────────────────────────────────────────────────────────────
 
 // Список счётчиков пользователя.
@@ -271,6 +324,21 @@ function metrika_goal_metrics($goals) {
     return $m;
 }
 
+// Заявки (сумма достижений выбранных целей) за период с произвольным фильтром Метрики.
+// $filter — строка фильтра Reporting API (напр. "ym:s:UTMSource=='yandex_business'"), либо null.
+// Возвращает int, либо null при ошибке/отсутствии целей.
+function yandex_metrika_goal_leads($token, $counter_id, $date1, $date2, $goals = array(), $filter = null) {
+    $gm = metrika_goal_metrics($goals);
+    if (!$gm) return null;
+    $params = array('ids' => $counter_id, 'metrics' => implode(',', $gm), 'date1' => $date1, 'date2' => $date2);
+    if ($filter) $params['filters'] = $filter;
+    $r = yandex_api_get('https://api-metrika.yandex.net/stat/v1/data?' . http_build_query($params), $token);
+    if (isset($r['error'])) return null;
+    $t = isset($r['totals']) && is_array($r['totals']) ? $r['totals'] : array();
+    $c = 0; for ($i = 0; $i < count($gm); $i++) if (isset($t[$i])) $c += (int)round($t[$i]);
+    return $c;
+}
+
 // Сводка по счётчику за период: визиты, пользователи, отказы, глубина + заявки (сумма достижений целей).
 function yandex_metrika_summary($token, $counter_id, $date1, $date2, $domain = null, $goals = array(), $source = 'all') {
     $baseMetrics = array('ym:s:visits','ym:s:users','ym:s:bounceRate','ym:s:pageDepth','ym:s:avgVisitDurationSeconds');
@@ -336,9 +404,10 @@ function yandex_metrika_top_pages($token, $counter_id, $date1, $date2, $domain =
 // тип источника (ym:s:trafficSource) → подысточник (ym:s:sourceEngine), с визитами и заявками.
 function yandex_metrika_traffic($token, $counter_id, $date1, $date2, $goals = array(), $domain = null) {
     $goalMetrics = metrika_goal_metrics($goals);
+    // Доход по электронной коммерции — метрика отдаётся даже без ecommerce (тогда просто 0).
     $params = array(
         'ids'        => $counter_id,
-        'metrics'    => implode(',', array_merge(array('ym:s:visits'), $goalMetrics)),
+        'metrics'    => implode(',', array_merge(array('ym:s:visits'), $goalMetrics, array('ym:s:ecommerceRevenue','ym:s:bounceRate'))),
         'dimensions' => 'ym:s:trafficSource,ym:s:sourceEngine',
         'sort'       => '-ym:s:visits',
         'date1'      => $date1,
@@ -349,26 +418,40 @@ function yandex_metrika_traffic($token, $counter_id, $date1, $date2, $goals = ar
     $r = yandex_api_get('https://api-metrika.yandex.net/stat/v1/data?' . http_build_query($params), $token);
     if (isset($r['error'])) return $r;
     $ng = count($goalMetrics);
+    $revIdx = 1 + $ng;    // индекс метрики дохода идёт после визитов и целей
+    $brIdx  = 2 + $ng;    // отказы — после дохода
     $groups = array(); $order = array();
     foreach (isset($r['data']) ? $r['data'] : array() as $row) {
         $g   = isset($row['dimensions'][0]['name']) ? $row['dimensions'][0]['name'] : '—';
         $sub = isset($row['dimensions'][1]['name']) ? $row['dimensions'][1]['name'] : null;
         $mx  = isset($row['metrics']) ? $row['metrics'] : array();
         $v   = isset($mx[0]) ? (int)round($mx[0]) : 0;
+        $rev = isset($mx[$revIdx]) ? (float)$mx[$revIdx] : 0.0;
+        $br  = isset($mx[$brIdx]) ? (float)$mx[$brIdx] : 0.0;   // отказы, % для этой строки
+        $bounced = $v * $br / 100;                               // для корректной агрегации по группе
         $conv = null;
         if ($ng) { $conv = 0; for ($i = 1; $i < 1 + $ng; $i++) if (isset($mx[$i])) $conv += (int)round($mx[$i]); }
-        if (!isset($groups[$g])) { $groups[$g] = array('name'=>$g, 'visits'=>0, 'conv'=>($ng?0:null), 'children'=>array()); $order[] = $g; }
+        if (!isset($groups[$g])) { $groups[$g] = array('name'=>$g, 'visits'=>0, 'conv'=>($ng?0:null), 'revenue'=>0.0, 'bounced'=>0.0, 'children'=>array()); $order[] = $g; }
         $groups[$g]['visits'] += $v;
         if ($ng) $groups[$g]['conv'] += ($conv ?: 0);
-        $groups[$g]['children'][] = array('name'=>($sub!==null && $sub!==''?$sub:'—'), 'visits'=>$v, 'conv'=>$conv);
+        $groups[$g]['revenue'] += $rev;
+        $groups[$g]['bounced'] += $bounced;
+        $groups[$g]['children'][] = array('name'=>($sub!==null && $sub!==''?$sub:'—'), 'visits'=>$v, 'conv'=>$conv, 'revenue'=>$rev, 'bounce'=>round($br,1));
     }
     $out = array();
-    foreach ($order as $g) $out[] = $groups[$g];
+    foreach ($order as $g) {
+        $gr = $groups[$g];
+        $gr['bounce'] = $gr['visits'] > 0 ? round($gr['bounced'] / $gr['visits'] * 100, 1) : null;
+        unset($gr['bounced']);
+        $out[] = $gr;
+    }
     usort($out, function($a,$b){ return $b['visits'] - $a['visits']; });
     foreach ($out as &$grp) { usort($grp['children'], function($a,$b){ return $b['visits'] - $a['visits']; }); }
     unset($grp);
-    $totalV = 0; foreach ($out as $g) $totalV += $g['visits'];
-    return array('groups'=>$out, 'totalVisits'=>$totalV, 'hasGoals'=>(bool)$ng);
+    $totalV = 0; $totalR = 0.0; $totalB = 0.0;
+    foreach ($out as $g) { $totalV += $g['visits']; $totalR += $g['revenue']; $totalB += ($g['bounce']!==null ? $g['bounce']*$g['visits']/100 : 0); }
+    $totalBounce = $totalV > 0 ? round($totalB / $totalV * 100, 1) : null;
+    return array('groups'=>$out, 'totalVisits'=>$totalV, 'totalRevenue'=>$totalR, 'hasRevenue'=>($totalR>0), 'hasGoals'=>(bool)$ng, 'totalBounce'=>$totalBounce);
 }
 
 // Конверсии по кампаниям Яндекс.Директа из Метрики (разрез ym:s:directClickOrder).
@@ -377,10 +460,13 @@ function yandex_metrika_traffic($token, $counter_id, $date1, $date2, $goals = ar
 function yandex_metrika_direct_conversions($token, $counter_id, $date1, $date2, $goals = array(), $dim = 'ym:s:directClickOrder') {
     // $dim: ym:s:directClickOrder — кампания, ym:s:directBannerGroup — группа, ym:s:directBanner — объявление
     $goalMetrics = metrika_goal_metrics($goals);
-    if (!$goalMetrics) return array('map' => array());
+    $ng = count($goalMetrics);
+    // Доход по ecommerce тянем всегда (даже без целей), чтобы показать выручку по кампаниям.
+    $metrics = array_merge($goalMetrics, array('ym:s:ecommerceRevenue'));
+    $revIdx  = $ng; // индекс метрики дохода — сразу после целей
     $params = array(
         'ids'        => $counter_id,
-        'metrics'    => implode(',', $goalMetrics),
+        'metrics'    => implode(',', $metrics),
         'dimensions' => $dim, // в dimensions[0].id — идентификатор сущности Директа
         'date1'      => $date1,
         'date2'      => $date2,
@@ -389,16 +475,27 @@ function yandex_metrika_direct_conversions($token, $counter_id, $date1, $date2, 
     $r = yandex_api_get('https://api-metrika.yandex.net/stat/v1/data?' . http_build_query($params), $token);
     if (isset($r['error'])) return array('error' => $r['error']);
     // id Метрики не всегда совпадает с id сущности Директа, поэтому ведём ещё карту по имени (оно совпадает).
-    $map = array(); $nmap = array();
+    $map = array(); $nmap = array(); $rev = array(); $nrev = array();
     foreach (isset($r['data']) ? $r['data'] : array() as $row) {
         $id = isset($row['dimensions'][0]['id']) ? (string)$row['dimensions'][0]['id'] : '';
         $nm = isset($row['dimensions'][0]['name']) ? (string)$row['dimensions'][0]['name'] : '';
         $mx = isset($row['metrics']) ? $row['metrics'] : array();
-        $conv = 0; foreach ($mx as $m) $conv += (int)round($m);
-        if ($id !== '') $map[$id] = $conv;
-        if ($nm !== '') $nmap[$nm] = (isset($nmap[$nm]) ? $nmap[$nm] : 0) + $conv;
+        $conv = 0; for ($i = 0; $i < $ng; $i++) if (isset($mx[$i])) $conv += (int)round($mx[$i]);
+        $rv = isset($mx[$revIdx]) ? (float)$mx[$revIdx] : 0.0;
+        if ($id !== '') { $map[$id] = $conv; $rev[$id] = $rv; }
+        if ($nm !== '') { $nmap[$nm] = (isset($nmap[$nm]) ? $nmap[$nm] : 0) + $conv; $nrev[$nm] = (isset($nrev[$nm]) ? $nrev[$nm] : 0) + $rv; }
     }
-    return array('map' => $map, 'nmap' => $nmap);
+    return array('map' => $map, 'nmap' => $nmap, 'rev' => $rev, 'nrev' => $nrev);
+}
+
+// Суммарный доход электронной коммерции за период (без разрезов) — чтобы понять,
+// включён ли ecommerce на счётчике и есть ли вообще выручка. Возвращает float.
+function yandex_metrika_ecommerce_total($token, $counter_id, $date1, $date2) {
+    $params = array('ids' => $counter_id, 'metrics' => 'ym:s:ecommerceRevenue', 'date1' => $date1, 'date2' => $date2);
+    $r = yandex_api_get('https://api-metrika.yandex.net/stat/v1/data?' . http_build_query($params), $token);
+    if (isset($r['error'])) return 0.0;
+    if (isset($r['totals'][0])) return (float)$r['totals'][0];
+    return 0.0;
 }
 
 // Дневные конверсии с рекламного трафика из Метрики (разрез по дате) по выбранным целям.

@@ -256,7 +256,7 @@ function direct_report($token, $date_from, $date_to, $goals = array()) {
     // Goals — параметр верхнего уровня params: конверсии считаются по выбранным целям («Заявки»)
     $params = array(
         'SelectionCriteria' => array('DateFrom' => $date_from, 'DateTo' => $date_to),
-        'FieldNames' => array('CampaignId', 'CampaignName', 'Impressions', 'Clicks', 'Cost', 'Ctr', 'AvgCpc', 'Conversions'),
+        'FieldNames' => array('CampaignId', 'CampaignName', 'Impressions', 'Clicks', 'Cost', 'Ctr', 'AvgCpc', 'Conversions', 'BounceRate'),
         'ReportName' => $report_name,
         'ReportType' => 'CAMPAIGN_PERFORMANCE_REPORT',
         'DateRangeType' => 'CUSTOM_DATE',
@@ -293,6 +293,22 @@ function direct_report($token, $date_from, $date_to, $goals = array()) {
         return array('error' => 'http_' . $http, 'message' => mb_substr((string)$resp, 0, 300));
     }
     return array('error' => 'report_timeout');
+}
+
+// Итоги по аккаунту за период: сумма расхода и конверсий (по целям) — для KPI с M/Y.
+// Возвращает ['cost','conv','clicks','impr'] либо ['error'=>..].
+function direct_totals($token, $from, $to, $goals = array()) {
+    $rep = direct_report($token, $from, $to, $goals);
+    if (isset($rep['error'])) return $rep;
+    $cell = function ($s, $k) { return (isset($s[$k]) && $s[$k] !== '--' && $s[$k] !== '') ? $s[$k] : 0; };
+    $cost = 0; $conv = 0; $clicks = 0; $impr = 0;
+    foreach ($rep['rows'] as $r) {
+        $cost   += (float)$cell($r, 'Cost');
+        $conv   += (int)$cell($r, 'Conversions');
+        $clicks += (int)$cell($r, 'Clicks');
+        $impr   += (int)$cell($r, 'Impressions');
+    }
+    return array('cost' => round($cost, 2), 'conv' => $conv, 'clicks' => $clicks, 'impr' => $impr);
 }
 
 // Разбор TSV отчёта в массив ассоциативных строк.
@@ -643,6 +659,7 @@ function direct_overview($token, $days = 30, $goals = array(), $includeArchived 
     $items = array();
     $tot = array('impr'=>0,'clicks'=>0,'cost'=>0,'conv'=>0);
     $totPrev = array('impr'=>0,'clicks'=>0,'cost'=>0,'conv'=>0);
+    $totBounced = 0.0; $totBouncedPrev = 0.0; // для взвешенных по кликам отказов
     $archived = 0;
     foreach ($camps['campaigns'] as $c) {
         // Архивные прячем, только если их не запросили явно
@@ -657,14 +674,16 @@ function direct_overview($token, $days = 30, $goals = array(), $includeArchived 
         $ctr = $impr ? round($clicks / $impr * 100, 2) : 0;
         $cpc = $clicks ? round($cost / $clicks, 2) : 0;
         $cpa = $conv ? round($cost / $conv, 2) : null;
+        $br = (float)$cell($s,'BounceRate'); $pbr = (float)$cell($sp,'BounceRate');
         $tot['impr']+=$impr; $tot['clicks']+=$clicks; $tot['cost']+=$cost; $tot['conv']+=$conv;
+        $totBounced += $clicks*$br/100; $totBouncedPrev += $pClicks*$pbr/100;
         $totPrev['impr']+=$pImpr; $totPrev['clicks']+=$pClicks; $totPrev['cost']+=$pCost; $totPrev['conv']+=$pConv;
         $items[] = array(
             'id'=>$id, 'name'=>$c['Name'], 'state'=>$c['State'], 'status'=>$c['Status'], 'type'=>$c['Type'],
             'impressions'=>$impr, 'clicks'=>$clicks, 'cost'=>$cost, 'conversions'=>$conv,
-            'ctr'=>$ctr, 'cpc'=>$cpc, 'cpa'=>$cpa,
+            'ctr'=>$ctr, 'cpc'=>$cpc, 'cpa'=>$cpa, 'bounce'=>round($br,1),
             // Прошлый период по кампании (для стрелок динамики в таблице)
-            'prev'=>array('impressions'=>$pImpr, 'clicks'=>$pClicks, 'cost'=>round($pCost,2), 'conversions'=>$pConv),
+            'prev'=>array('impressions'=>$pImpr, 'clicks'=>$pClicks, 'cost'=>round($pCost,2), 'conversions'=>$pConv, 'bounce'=>round($pbr,1)),
         );
     }
     // Кампании «Мастер кампаний»/ЕПК не приходят в campaigns.get, но есть в отчёте Reports API.
@@ -683,24 +702,28 @@ function direct_overview($token, $days = 30, $goals = array(), $includeArchived 
             $pImpr=(int)$cell($sp,'Impressions'); $pClicks=(int)$cell($sp,'Clicks');
             $pCost=(float)$cell($sp,'Cost'); $pConv=(int)$cell($sp,'Conversions');
             $ctr=$impr?round($clicks/$impr*100,2):0; $cpc=$clicks?round($cost/$clicks,2):0; $cpa=$conv?round($cost/$conv,2):null;
+            $br=(float)$cell($s,'BounceRate'); $pbr=(float)$cell($sp,'BounceRate');
             $nm = isset($meta[$id]['name']) ? $meta[$id]['name']
                  : ((isset($s['CampaignName']) && $s['CampaignName']!=='') ? $s['CampaignName']
                    : ((isset($sp['CampaignName']) && $sp['CampaignName']!=='') ? $sp['CampaignName'] : ('Кампания '.$id)));
             $tot['impr']+=$impr; $tot['clicks']+=$clicks; $tot['cost']+=$cost; $tot['conv']+=$conv;
+            $totBounced += $clicks*$br/100; $totBouncedPrev += $pClicks*$pbr/100;
             $totPrev['impr']+=$pImpr; $totPrev['clicks']+=$pClicks; $totPrev['cost']+=$pCost; $totPrev['conv']+=$pConv;
             $items[] = array(
                 'id'=>(string)$id, 'name'=>$nm,
                 'state'=>isset($meta[$id]['state']) ? $meta[$id]['state'] : 'ON',
                 'status'=>'', 'type'=>isset($meta[$id]['type']) ? $meta[$id]['type'] : 'UNIFIED_CAMPAIGN',
                 'impressions'=>$impr, 'clicks'=>$clicks, 'cost'=>$cost, 'conversions'=>$conv,
-                'ctr'=>$ctr, 'cpc'=>$cpc, 'cpa'=>$cpa,
-                'prev'=>array('impressions'=>$pImpr, 'clicks'=>$pClicks, 'cost'=>round($pCost,2), 'conversions'=>$pConv),
+                'ctr'=>$ctr, 'cpc'=>$cpc, 'cpa'=>$cpa, 'bounce'=>round($br,1),
+                'prev'=>array('impressions'=>$pImpr, 'clicks'=>$pClicks, 'cost'=>round($pCost,2), 'conversions'=>$pConv, 'bounce'=>round($pbr,1)),
             );
         }
     }
     $tot['ctr'] = $tot['impr'] ? round($tot['clicks']/$tot['impr']*100,2) : 0;
     $tot['cpc'] = $tot['clicks'] ? round($tot['cost']/$tot['clicks'],2) : 0;
     $tot['cpa'] = $tot['conv'] ? round($tot['cost']/$tot['conv'],2) : null;
+    $tot['bounce'] = $tot['clicks'] ? round($totBounced/$tot['clicks']*100,1) : null;         // отказы, взвеш. по кликам
+    $totPrev['bounce'] = $totPrev['clicks'] ? round($totBouncedPrev/$totPrev['clicks']*100,1) : null;
     return array(
         'items'=>$items, 'totals'=>$tot, 'totalsPrev'=>$totPrev, 'from'=>$from, 'to'=>$to, 'account'=>$account,
         'archived'=>$archived,

@@ -42,14 +42,31 @@ try {
         if (strpos($err,'http_401')!==false || strpos($err,'http_403')!==false) { echo json_encode(array('ok'=>true,'linked'=>true,'error'=>'reconnect'), JSON_UNESCAPED_UNICODE); exit; }
         echo json_encode(array('ok'=>false, 'error'=>$err), JSON_UNESCAPED_UNICODE); exit;
     }
-    // Прошлый период — для дельты по каналам (сравнение, а не доля)
+    // Прошлый период — для дельты по каналам (сравнение, а не доля): визиты, заявки, доход
     $tp = yandex_metrika_traffic($token, $counter, $r['p1'], $r['p2'], $goals, $domain);
-    $prevMap = array(); $prevTotal = 0;
+    $prevMap = array(); $prevConvMap = array(); $prevRevMap = array(); $prevBrMap = array();
+    $prevTotal = 0; $prevTotalConv = 0; $prevTotalRev = 0.0;
     if (!isset($tp['error'])) {
-        foreach ($tp['groups'] as $pg) { $prevMap[$pg['name']] = $pg['visits']; $prevTotal += $pg['visits']; }
+        foreach ($tp['groups'] as $pg) {
+            $prevMap[$pg['name']]     = $pg['visits'];
+            $prevConvMap[$pg['name']] = isset($pg['conv']) ? (int)$pg['conv'] : 0;
+            $prevRevMap[$pg['name']]  = isset($pg['revenue']) ? (float)$pg['revenue'] : 0.0;
+            $prevBrMap[$pg['name']]   = isset($pg['bounce']) ? $pg['bounce'] : null;
+            $prevTotal     += $pg['visits'];
+            $prevTotalConv += isset($pg['conv']) ? (int)$pg['conv'] : 0;
+            $prevTotalRev  += isset($pg['revenue']) ? (float)$pg['revenue'] : 0.0;
+        }
     }
-    foreach ($t['groups'] as $i => $g) { $t['groups'][$i]['prev'] = isset($prevMap[$g['name']]) ? $prevMap[$g['name']] : 0; }
-    $t['prevTotal'] = $prevTotal;
+    foreach ($t['groups'] as $i => $g) {
+        $t['groups'][$i]['prev']      = isset($prevMap[$g['name']]) ? $prevMap[$g['name']] : 0;
+        $t['groups'][$i]['prevConv']  = isset($prevConvMap[$g['name']]) ? $prevConvMap[$g['name']] : 0;
+        $t['groups'][$i]['prevRev']   = isset($prevRevMap[$g['name']]) ? $prevRevMap[$g['name']] : 0.0;
+        $t['groups'][$i]['prevBounce']= isset($prevBrMap[$g['name']]) ? $prevBrMap[$g['name']] : null;
+    }
+    $t['prevTotal']        = $prevTotal;
+    $t['prevTotalConv']    = $prevTotalConv;
+    $t['prevTotalRevenue'] = $prevTotalRev;
+    $t['prevTotalBounce']  = (!isset($tp['error']) && isset($tp['totalBounce'])) ? $tp['totalBounce'] : null;
     // Динамика визитов по каналам за период с группировкой
     $grp = isset($_GET['grp']) ? $_GET['grp'] : 'day';
     $ds = yandex_metrika_daily_sources($token, $counter, $r['d1'], $r['d2'], $grp, $domain);

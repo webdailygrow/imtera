@@ -47,6 +47,53 @@ function kpi_cache_put($pid, $ckey, $payload) {
     $st->execute(array($pid, $ckey, $payload));
 }
 
+// Помесячный KPI проекта по SEO: простой план по заявкам и сумма за проект.
+// KPI задаётся на конкретный месяц (YYYY-MM) и наследуется вперёд: для месяца без
+// своей записи берём ближайший предыдущий месяц. Правка месяца не меняет прошлые —
+// запись пишется только для него (и начинает действовать со следующих месяцев).
+function seo_kpi_cfg_ensure() {
+    static $done = false; if ($done) return;
+    try { db()->exec("CREATE TABLE IF NOT EXISTS seo_kpi_cfg (
+        project_id INT NOT NULL,
+        ym CHAR(7) NOT NULL,
+        target_visits INT NOT NULL DEFAULT 0,
+        target_leads INT NOT NULL DEFAULT 0,
+        target_sum DECIMAL(12,2) NOT NULL DEFAULT 0,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (project_id, ym)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Exception $e) {}
+    // Миграция для уже существующей таблицы (идемпотентно): план по визитам.
+    try { db()->exec("ALTER TABLE seo_kpi_cfg ADD COLUMN target_visits INT NOT NULL DEFAULT 0"); } catch (Exception $e) {}
+    $done = true;
+}
+// KPI на месяц $ym с наследованием: ближайшая запись с ym <= запрошенного.
+function seo_kpi_cfg_get($pid, $ym) {
+    seo_kpi_cfg_ensure();
+    $st = db()->prepare("SELECT ym, target_visits, target_leads, target_sum FROM seo_kpi_cfg
+        WHERE project_id=? AND ym<=? ORDER BY ym DESC LIMIT 1");
+    $st->execute(array((int)$pid, $ym));
+    $r = $st->fetch();
+    return array(
+        'visits' => $r ? (int)$r['target_visits'] : 0,
+        'target' => $r ? (int)$r['target_leads'] : 0,
+        'sum'    => $r ? (float)$r['target_sum'] : 0,
+        'from'   => $r ? $r['ym'] : null,   // из какого месяца унаследовано (null = KPI не задан)
+    );
+}
+// Записать KPI на конкретный месяц (прошлые месяцы не трогаем).
+function seo_kpi_cfg_set($pid, $ym, $visits, $target, $sum) {
+    seo_kpi_cfg_ensure();
+    $st = db()->prepare("INSERT INTO seo_kpi_cfg (project_id, ym, target_visits, target_leads, target_sum)
+        VALUES (?,?,?,?,?)
+        ON DUPLICATE KEY UPDATE target_visits=VALUES(target_visits), target_leads=VALUES(target_leads), target_sum=VALUES(target_sum)");
+    $st->execute(array((int)$pid, $ym, (int)$visits, (int)$target, (float)$sum));
+}
+// Месяц (YYYY-MM), к которому относится период: сам период, если это конкретный
+// месяц, иначе текущий календарный месяц.
+function seo_kpi_month_of($period) {
+    return preg_match('/^\d{4}-\d{2}$/', (string)$period) ? $period : date('Y-m');
+}
+
 // «Работа за период»: план/факт по задачам проекта (из аудита) + авто-сигналы работы.
 // План = закрытые за период + ещё открытые задачи (объём работ), факт = закрытые за период.
 // Проверка по факту: закрытие задачи фиксируется с closed_at; статьи/запросы/съёмы — с датой.
@@ -98,6 +145,15 @@ try {
         if ($pidP <= 0) { http_response_code(400); echo json_encode(array('ok'=>false,'error'=>'no project')); exit; }
         if ($action === 'add_project')    { db()->prepare('UPDATE projects SET seo_kpi=1 WHERE id=?')->execute(array($pidP)); echo json_encode(array('ok'=>true)); exit; }
         if ($action === 'remove_project') { db()->prepare('UPDATE projects SET seo_kpi=0 WHERE id=?')->execute(array($pidP)); echo json_encode(array('ok'=>true)); exit; }
+        if ($action === 'set_kpi') {
+            // KPI проекта на конкретный месяц: план по заявкам + сумма за проект.
+            $ym     = (isset($body['month']) && preg_match('/^\d{4}-\d{2}$/', $body['month'])) ? $body['month'] : date('Y-m');
+            $visits = isset($body['visits']) ? max(0, (int)$body['visits']) : 0;
+            $target = isset($body['target']) ? max(0, (int)$body['target']) : 0;
+            $sum    = isset($body['sum'])    ? max(0, (float)$body['sum']) : 0;
+            seo_kpi_cfg_set($pidP, $ym, $visits, $target, $sum);
+            echo json_encode(array('ok'=>true, 'month'=>$ym, 'visits'=>$visits, 'target'=>$target, 'sum'=>$sum)); exit;
+        }
         http_response_code(400); echo json_encode(array('ok'=>false,'error'=>'bad action')); exit;
     }
 
@@ -150,6 +206,7 @@ try {
     $from = isset($_GET['from']) ? $_GET['from'] : null;
     $to   = isset($_GET['to'])   ? $_GET['to']   : null;
     $r = period_ranges($period, $from, $to);
+    $ym = seo_kpi_month_of($period); // месяц, к которому относится KPI (сам месяц или текущий)
     $baseD1 = $r['d1']; $baseD2 = $r['d2'];
     $prevD1 = $r['p1']; $prevD2 = $r['p2'];
     $yoyD1  = date('Y-m-d', strtotime($baseD1 . ' -1 year'));
@@ -158,7 +215,7 @@ try {
 
     // Кэш по периоду (ключ стабилен в течение суток), чтобы отдать мгновенно, а устаревшее
     // (старше суток) фронт обновит фоном. fresh=1 — пересчёт в обход кэша.
-    $ckey = md5('seokpi|v2|' . $period . '|' . $from . '|' . $to);
+    $ckey = md5('seokpi|v3|' . $period . '|' . $from . '|' . $to);
     if (!isset($_GET['fresh'])) {
         $c = kpi_cache_get($pid, $ckey);
         if ($c) {
@@ -167,6 +224,9 @@ try {
                 // Автообновление помесячно: кэш прошлого месяца считаем устаревшим (обновится 1 числа).
                 $pl['cachedAt'] = $c['updated_at'];
                 $pl['stale'] = (date('Y-m', strtotime($c['updated_at'])) !== date('Y-m'));
+                // KPI отдаём мимо кэша — чтобы правки плана/суммы были видны сразу.
+                $pl['ym'] = $ym;
+                $pl['kpi'] = seo_kpi_cfg_get($pid, $ym);
                 echo json_encode($pl, JSON_UNESCAPED_UNICODE);
             }
             else { echo $c['payload']; }
@@ -242,8 +302,10 @@ try {
         'stale'    => false,
     );
     $payload = json_encode($out, JSON_UNESCAPED_UNICODE);
-    kpi_cache_put($pid, $ckey, $payload);
-    echo $payload;
+    kpi_cache_put($pid, $ckey, $payload); // кэшируем без KPI (он меняется чаще)
+    $out['ym']  = $ym;
+    $out['kpi'] = seo_kpi_cfg_get($pid, $ym);
+    echo json_encode($out, JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(array('ok'=>false, 'error'=>'Ошибка сервера: ' . $e->getMessage()), JSON_UNESCAPED_UNICODE);

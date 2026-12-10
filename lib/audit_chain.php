@@ -15,6 +15,49 @@ define('CHAIN_GAP_DAYS', 7);       // шаг между письмами
 define('CHAIN_DAY_LIMIT', 40);     // не больше стольких писем цепочки в сутки
 define('CHAIN_ID_BASE', 900000000); // id адресата в разделе «ИИ-агент» = база + id лида Б24
 
+// Настройки рассылки (пауза, лимит, свои тексты писем). Хранятся выше docroot, правятся из кабинета.
+function chain_settings() {
+    static $c = null; if ($c !== null) return $c;
+    $f = __DIR__ . '/../../crm_chain_settings.json';
+    $c = array('gap_days' => CHAIN_GAP_DAYS, 'day_limit' => CHAIN_DAY_LIMIT, 'steps' => array());
+    if (is_file($f)) { $d = json_decode((string) file_get_contents($f), true); if (is_array($d)) $c = array_merge($c, $d); }
+    if ((int)$c['gap_days'] < 1) $c['gap_days'] = CHAIN_GAP_DAYS;
+    if ((int)$c['day_limit'] < 1) $c['day_limit'] = CHAIN_DAY_LIMIT;
+    return $c;
+}
+function chain_settings_save($d) {
+    $f = __DIR__ . '/../../crm_chain_settings.json';
+    return file_put_contents($f, json_encode($d, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) !== false;
+}
+// Тексты писем по умолчанию (текущий скрипт) с переменными — для показа и правки в кабинете.
+function chain_default_templates() {
+    $s = '{sign}';
+    return array(
+        1 => array('subject' => 'Аудит сайта {domain}: {score} из 100',
+            'body' => "Здравствуйте.\n\nНедавно ваш сайт {domain} проверили в нашем бесплатном SEO-аудите. Результат: {score} из 100.\nНашлось {err} критичных ошибок и {warn} предупреждений.\n\nЧто это значит для бизнеса: из-за ошибок сайт показывается ниже в поиске, получает меньше переходов и доверия.\n\nПолный отчёт с рекомендациями по каждой проблеме: {link}\n\nЕсли по отчёту будут вопросы, ответьте на это письмо, разберу." . $s),
+        2 => array('subject' => '{domain}: с чего начать исправления',
+            'body' => "Здравствуйте.\n\nНедавно сайт {domain} проверяли в нашем аудите. Если руки до отчёта не дошли, вот с чего стоит начать: в отчёте видно главные проблемы, часть из них закрывается за час.\n\nОтчёт: {link}\n\nЕсли хотите, сделаем правки за вас. Ответьте на это письмо, скажу, сколько это займёт." . $s),
+        3 => array('subject' => 'Видят ли {domain} нейросети',
+            'body' => "Здравствуйте.\n\nОтдельно про нейросети. Всё больше людей ищут подрядчика не в поиске, а спрашивают у Алисы, ChatGPT или DeepSeek. Нейросеть отвечает готовым текстом и ссылается только на сайты, которые ей удобно разобрать.\n\nПо аудиту видно, насколько {domain} готов к такому поиску. Подробности и как это поправить: {link}\n\nЕсли интересно, покажу на вашем сайте, что именно нейросети сейчас отвечают про вашу нишу." . $s),
+        4 => array('subject' => '{domain}: исправим найденное за вас',
+            'body' => "Здравствуйте.\n\nПо сайту {domain} в отчёте {err} критичных ошибок и {warn} предупреждений. Часть из них закрывается за час, часть зависит от движка сайта.\n\nМожем исправить всё за вас: посмотрим сайт целиком, назовём объём, сроки и стоимость до начала работ, а после исправлений запустим проверку ещё раз и покажем результат.\n\nЕсли актуально, ответьте на письмо одним словом «да», вернусь с оценкой.\nОтчёт: {link}" . $s),
+        5 => array('subject' => 'Закрываю вопрос по аудиту {domain}',
+            'body' => "Здравствуйте.\n\nЭто последнее письмо по аудиту сайта {domain}, дальше писать не буду.\n\nОтчёт остаётся доступен по ссылке: {link}\nПроверку можно запускать повторно, например после правок на сайте: оценка покажет, что изменилось.\n\nЕсли когда-нибудь понадобится помощь с продвижением в поиске и нейросетях, просто ответьте на это письмо.\n\nИрина Старун\nirinastarun@imtera.ru"),
+    );
+}
+
+// Переменные для своих шаблонов писем.
+function chain_vars($domain, $a) {
+    return array(
+        '{domain}' => $domain,
+        '{score}'  => (string) $a['score'],
+        '{err}'    => (string) count($a['err']),
+        '{warn}'   => (string) count($a['warn']),
+        '{link}'   => 'https://imtera.ru/seo-audit/?u=' . rawurlencode($domain),
+        '{sign}'   => "\n\nИрина Старун\nirinastarun@imtera.ru\n\nЕсли писать не нужно, ответьте «стоп», и я больше не побеспокою.",
+    );
+}
+
 function chain_schema() {
     db()->exec(
         "CREATE TABLE IF NOT EXISTS audit_chain (
@@ -173,6 +216,18 @@ function chain_fin($subject, $text) {
 
 // Текст письма шага $step (1..5). Возвращает array(тема, текст) или null, если писать не о чем.
 function chain_letter($step, $domain, $a) {
+    // Своя настройка шага из кабинета: выключен — пропускаем; задан текст — используем его с подстановкой переменных.
+    $cfg = chain_settings();
+    $sc = isset($cfg['steps'][$step]) ? $cfg['steps'][$step] : (isset($cfg['steps'][(string)$step]) ? $cfg['steps'][(string)$step] : null);
+    if (is_array($sc)) {
+        if (isset($sc['enabled']) && !$sc['enabled']) return null;
+        $cbody = isset($sc['body']) ? (string) $sc['body'] : '';
+        if (trim($cbody) !== '') {
+            $v = chain_vars($domain, $a);
+            $csubj = strtr(isset($sc['subject']) ? (string) $sc['subject'] : '', $v);
+            return chain_fin($csubj !== '' ? $csubj : ('Аудит сайта ' . $domain), strtr($cbody, $v));
+        }
+    }
     $link = 'https://imtera.ru/seo-audit/?u=' . rawurlencode($domain);
     $sign = "\n\nИрина Старун\nirinastarun@imtera.ru\n\nЕсли писать не нужно, ответьте «стоп», и я больше не побеспокою.";
     $nErr = count($a['err']); $nWarn = count($a['warn']);
@@ -291,21 +346,20 @@ function chain_stop_reason($row) {
             }
         }
     }
-    // ответил, отказался, помечен «не писать», письмо не доставлено
-    if ($row['b24_id']) {
-        $k = (string) (CHAIN_ID_BASE + (int) $row['b24_id']);
-        $why = chain_state(function (&$st) use ($k) {
-            if (!isset($st['threads'][$k])) return '';
-            $th = $st['threads'][$k];
-            if (!empty($th['bounce'])) return 'письмо не доставлено';
-            $s = isset($th['status']) ? $th['status'] : 'new';
-            if ($s === 'stop') return 'не писать';
-            if ($s === 'refused') return 'отказ';
-            if ($s === 'replied') return 'ответил';
-            return '';
-        });
-        if ($why) return $why;
-    }
+    // ответил, отказался, помечен «не писать», письмо не доставлено.
+    // Переписку ключуем по id строки цепочки (лида в Б24 на проверке больше нет).
+    $k = (string) (CHAIN_ID_BASE + (int) $row['id']);
+    $why = chain_state(function (&$st) use ($k) {
+        if (!isset($st['threads'][$k])) return '';
+        $th = $st['threads'][$k];
+        if (!empty($th['bounce'])) return 'письмо не доставлено';
+        $s = isset($th['status']) ? $th['status'] : 'new';
+        if ($s === 'stop') return 'не писать';
+        if ($s === 'refused') return 'отказ';
+        if ($s === 'replied') return 'ответил';
+        return '';
+    });
+    if ($why) return $why;
     return '';
 }
 
@@ -314,6 +368,7 @@ function chain_run($max = 3) {
     chain_schema();
     $cfg = chain_mail_cfg();
     if (!$cfg) return array('ok' => false, 'error' => 'ящик не настроен');
+    $set = chain_settings(); $gapDays = (int) $set['gap_days']; $dayLimit = (int) $set['day_limit'];
     $done = array('sent' => 0, 'stopped' => 0, 'skipped' => 0, 'failed' => 0);
     $dayKey = date('Y-m-d') . '|chain';
     $st = db()->prepare("SELECT * FROM audit_chain WHERE status = 'active' AND next_at <= NOW() ORDER BY next_at ASC LIMIT " . (int) max(1, $max));
@@ -333,13 +388,13 @@ function chain_run($max = 3) {
             continue;
         }
         $sentToday = (int) chain_state(function (&$s) use ($dayKey) { return isset($s['sent_log'][$dayKey]) ? (int) $s['sent_log'][$dayKey] : 0; });
-        if ($sentToday >= CHAIN_DAY_LIMIT) { $done['skipped']++; break; }   // строка вернётся через 30 минут
+        if ($sentToday >= $dayLimit) { $done['skipped']++; break; }   // строка вернётся через 30 минут
 
         $stepNo = (int) $row['step'] + 1;
         $a = chain_audit($row['domain']);
         $letter = $a ? chain_letter($stepNo, $row['domain'], $a) : null;
         // когда уходит следующее письмо: старт + 7 дней на каждый шаг, время суток то же
-        $next = "start_at + INTERVAL " . ($stepNo * CHAIN_GAP_DAYS) . " DAY";
+        $next = "start_at + INTERVAL " . ($stepNo * $gapDays) . " DAY";
         if (!$letter) {
             // по этому шагу писать не о чем: пропускаем его
             if ($stepNo >= CHAIN_STEPS) { $u = db()->prepare("UPDATE audit_chain SET status = 'done', step = ? WHERE id = ?"); $u->execute(array($stepNo, $row['id'])); }
@@ -364,12 +419,16 @@ function chain_run($max = 3) {
             $u = db()->prepare("UPDATE audit_chain SET step = ?, last_sent_at = NOW(), next_at = " . $next . " WHERE id = ?");
         }
         $u->execute(array($stepNo, $row['id']));
-        // запись в переписку раздела «ИИ-агент»
-        $k = $row['b24_id'] ? (string) (CHAIN_ID_BASE + (int) $row['b24_id']) : '';
-        $to = $row['email']; $xid = $res[1];
-        chain_state(function (&$s) use ($k, $letter, $to, $xid, $stepNo, $dayKey) {
+        // Запись в переписку раздела «ИИ-агент». Ключ адресата = база + id строки цепочки
+        // (лида в Б24 на проверке больше нет). Регистрируем холодный контакт аудита, чтобы
+        // ИИ-агент (sync) нашёл его по почте при ответе и создал лид (ag_lead).
+        $k = (string) (CHAIN_ID_BASE + (int) $row['id']);
+        $to = $row['email']; $xid = $res[1]; $domain = $row['domain'];
+        chain_state(function (&$s) use ($k, $letter, $to, $xid, $stepNo, $dayKey, $domain) {
             $s['sent_log'][$dayKey] = (isset($s['sent_log'][$dayKey]) ? (int) $s['sent_log'][$dayKey] : 0) + 1;
-            if ($k === '') return null;
+            if (!isset($s['contacts'][$k])) {
+                $s['contacts'][$k] = array('email' => $to, 'name' => $domain, 'phone' => '', 'proj' => 'im', 'domain' => $domain, 'src' => 'audit');
+            }
             if (!isset($s['threads'][$k])) $s['threads'][$k] = array('status' => 'new', 'msgs' => array());
             $s['threads'][$k]['msgs'][] = array('mid' => 'm' . bin2hex(random_bytes(6)), 'dir' => 'out', 'state' => 'sent', 'src' => 'chain',
                 'tpl' => 'chain' . $stepNo, 'edited' => false, 'subject' => $letter[0], 'body' => $letter[1], 'ts' => time(),

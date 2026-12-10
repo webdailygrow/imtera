@@ -24,6 +24,16 @@ $pdo = db();
 function q1($sql, $args = array()) { global $pdo; try { $s = $pdo->prepare($sql); $s->execute($args); return $s->fetchColumn(); } catch (Exception $e) { return null; } }
 function qa($sql, $args = array()) { global $pdo; try { $s = $pdo->prepare($sql); $s->execute($args); return $s->fetchAll(); } catch (Exception $e) { return array(); } }
 
+// Удаление заявки (например, тестовой). Доступно только прошедшему проверку доступа выше.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['del_src'], $_POST['del_id'])) {
+    $ds = (string) $_POST['del_src']; $did = (int) $_POST['del_id'];
+    try {
+        if ($ds === 'seo')      { $s = $pdo->prepare("DELETE FROM audit_unlock_log WHERE id = ?"); $s->execute(array($did)); }
+        elseif ($ds === 'geo')  { $s = $pdo->prepare("DELETE FROM geo_lead_log WHERE id = ?");     $s->execute(array($did)); }
+    } catch (Exception $e) {}
+    header('Location: ' . $_SERVER['REQUEST_URI']); exit;
+}
+
 // ── Сводка по аудитам ──
 $a_total  = (int) q1("SELECT COUNT(*) FROM audits");
 $a_today  = (int) q1("SELECT COUNT(*) FROM audits WHERE created_at >= CURDATE()");
@@ -32,6 +42,14 @@ $a_30d    = (int) q1("SELECT COUNT(*) FROM audits WHERE created_at > NOW() - INT
 $dom_30d  = (int) q1("SELECT COUNT(DISTINCT domain) FROM audits WHERE created_at > NOW() - INTERVAL 30 DAY");
 $ip_today = (int) q1("SELECT COUNT(DISTINCT ip) FROM audits WHERE created_at >= CURDATE()");
 $avg_30d  = q1("SELECT ROUND(AVG(score)) FROM audits WHERE created_at > NOW() - INTERVAL 30 DAY AND score IS NOT NULL");
+
+// ── Сводка по GEO-аудитам (карточки на Яндекс Картах / 2ГИС) ──
+$g_total = (int) q1("SELECT COUNT(*) FROM geo_audit_log");
+$g_today = (int) q1("SELECT COUNT(*) FROM geo_audit_log WHERE created_at >= CURDATE()");
+$g_7d    = (int) q1("SELECT COUNT(*) FROM geo_audit_log WHERE created_at > NOW() - INTERVAL 7 DAY");
+$g_30d   = (int) q1("SELECT COUNT(*) FROM geo_audit_log WHERE created_at > NOW() - INTERVAL 30 DAY");
+$g_ya    = (int) q1("SELECT COUNT(*) FROM geo_audit_log WHERE source = 'yandex'");
+$g_2gis  = (int) q1("SELECT COUNT(*) FROM geo_audit_log WHERE source = '2gis'");
 
 // ── Сводка по лидам ──
 $l_total = (int) q1("SELECT COUNT(*) FROM leads_log");
@@ -67,6 +85,31 @@ $dom_top = qa("SELECT domain, COUNT(*) c, ROUND(AVG(score)) sc, MAX(created_at) 
 // ── Последние лиды ──
 $leads_recent = qa("SELECT domain, b24_id, phones, emails, created_at FROM leads_log ORDER BY id DESC LIMIT 20");
 
+// ── Все заявки: кто нажал «Исправить»/«Скачать» (SEO) и «Исправить» (GEO) ──
+// Колонки деталей могли ещё не появиться на старой базе — безопасно доращиваем.
+foreach (array(
+    "ALTER TABLE audit_unlock_log ADD COLUMN kind VARCHAR(16) NULL",
+    "ALTER TABLE audit_unlock_log ADD COLUMN name VARCHAR(190) NULL",
+    "ALTER TABLE audit_unlock_log ADD COLUMN phone VARCHAR(40) NULL",
+) as $__s) { try { $pdo->exec($__s); } catch (Exception $e) {} }
+$req_seo = qa("SELECT id, kind, domain, name, email, phone, b24_id, created_at FROM audit_unlock_log ORDER BY id DESC LIMIT 60");
+$req_geo = qa("SELECT id, name, email, phone, card, url, b24_id, created_at FROM geo_lead_log ORDER BY id DESC LIMIT 60");
+$requests = array();
+foreach ($req_seo as $r) {
+    $requests[] = array('id' => $r['id'], 'src' => 'seo', 'kind' => $r['kind'], 'who' => $r['name'],
+        'contact' => ($r['email'] !== '' && $r['email'] !== null) ? $r['email'] : $r['phone'],
+        'obj' => $r['domain'], 'b24' => $r['b24_id'], 't' => $r['created_at']);
+}
+foreach ($req_geo as $r) {
+    $requests[] = array('id' => $r['id'], 'src' => 'geo', 'kind' => 'fix', 'who' => $r['name'],
+        'contact' => ($r['email'] !== '' && $r['email'] !== null) ? $r['email'] : $r['phone'],
+        'obj' => (!empty($r['card']) ? $r['card'] : $r['url']), 'b24' => $r['b24_id'], 't' => $r['created_at']);
+}
+usort($requests, function ($a, $b) { return strcmp((string)$b['t'], (string)$a['t']); });
+$requests = array_slice($requests, 0, 30);
+$req_today_seo = (int) q1("SELECT COUNT(*) FROM audit_unlock_log WHERE created_at >= CURDATE()");
+$req_today_geo = (int) q1("SELECT COUNT(*) FROM geo_lead_log WHERE created_at >= CURDATE()");
+
 function h($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 ?><!doctype html>
 <html lang="ru">
@@ -96,6 +139,11 @@ function h($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
   .bar{height:8px;background:#e9eef7;border-radius:5px;overflow:hidden;min-width:60px}
   .bar span{display:block;height:100%;background:linear-gradient(90deg,#3f6aff,#22d3aa)}
   .flag{display:inline-block;background:#fde8e6;color:#d04337;font-weight:700;font-size:11px;padding:2px 8px;border-radius:100px;margin-left:8px}
+  .tag{display:inline-block;font-weight:700;font-size:11px;padding:2px 9px;border-radius:100px}
+  .tag-seo{background:#e6effe;color:#2f6bf0}
+  .tag-geo{background:#e3f7ee;color:#1f9d57}
+  .del{border:1px solid #f0c9c4;background:#fff;color:#d04337;font:inherit;font-size:12px;padding:4px 10px;border-radius:7px;cursor:pointer}
+  .del:hover{background:#fde8e6}
   .ok{color:#1f9d57}
   a{color:#3f6aff}
   code{background:#f1f4fa;padding:1px 6px;border-radius:5px}
@@ -114,6 +162,14 @@ function h($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <div class="card"><div class="n"><?= $avg_30d !== null ? (int)$avg_30d : '—' ?></div><div class="t">средний балл (30д)</div><div class="s">из 100</div></div>
   </div>
 
+  <h2>GEO-аудиты <span class="muted" style="font-size:13px;font-weight:400">(карточки на Яндекс Картах и 2ГИС)</span></h2>
+  <div class="cards">
+    <div class="card"><div class="n"><?= $g_today ?></div><div class="t">проверок карточек сегодня</div><div class="s">за 7 дней: <?= $g_7d ?> · за 30: <?= $g_30d ?></div></div>
+    <div class="card"><div class="n"><?= $g_total ?></div><div class="t">всего проверок карточек</div></div>
+    <div class="card"><div class="n"><?= $g_ya ?></div><div class="t">Яндекс Карты</div></div>
+    <div class="card"><div class="n"><?= $g_2gis ?></div><div class="t">2ГИС</div></div>
+  </div>
+
   <h2>Лиды в Битрикс24</h2>
   <div class="cards">
     <div class="card"><div class="n"><?= $l_today ?></div><div class="t">лидов сегодня</div><div class="s">за 7 дней: <?= $l_7d ?></div></div>
@@ -121,6 +177,25 @@ function h($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <div class="card"><div class="n"><?= $l_b24 ?></div><div class="t">создано в Б24</div><div class="s">остальные - дубль/мёртвый сайт</div></div>
     <div class="card"><div class="n"><?= $l_total ? round($l_b24 / max($l_total,1) * 100) : 0 ?>%</div><div class="t">доля в Б24</div></div>
   </div>
+
+  <h2>Все заявки <span class="muted" style="font-size:13px;font-weight:400">(нажали «Исправить» / «Скачать») · сегодня SEO <?= $req_today_seo ?> · GEO <?= $req_today_geo ?></span></h2>
+  <table>
+    <tr><th>Тип</th><th>Действие</th><th>Имя</th><th>Контакт</th><th>Сайт / карточка</th><th>Б24</th><th>Когда</th><th></th></tr>
+    <?php if (!$requests): ?><tr><td colspan="8" class="muted">Заявок пока нет.</td></tr><?php endif; ?>
+    <?php foreach ($requests as $r): $isgeo = $r['src'] === 'geo';
+      $kl = $r['kind'] === 'fix' ? 'Исправить' : ($r['kind'] === 'pdf' ? 'Скачать' : 'Заявка'); ?>
+    <tr>
+      <td><span class="tag <?= $isgeo ? 'tag-geo' : 'tag-seo' ?>"><?= $isgeo ? 'GEO' : 'SEO' ?></span></td>
+      <td><?= h($kl) ?></td>
+      <td><?= $r['who'] ? h($r['who']) : '<span class="muted">—</span>' ?></td>
+      <td><?= $r['contact'] ? h($r['contact']) : '<span class="muted">—</span>' ?></td>
+      <td><?= $r['obj'] ? h($r['obj']) : '<span class="muted">—</span>' ?></td>
+      <td><?= $r['b24'] ? '#'.(int)$r['b24'] : '<span class="muted">—</span>' ?></td>
+      <td class="muted"><?= h(date('d.m.Y H:i', strtotime($r['t']))) ?></td>
+      <td><form method="post" action="<?= h($_SERVER['REQUEST_URI']) ?>" style="margin:0" onsubmit="return confirm('Удалить эту заявку из списка?')"><input type="hidden" name="del_src" value="<?= h($r['src']) ?>"><input type="hidden" name="del_id" value="<?= (int)$r['id'] ?>"><button type="submit" class="del">Удалить</button></form></td>
+    </tr>
+    <?php endforeach; ?>
+  </table>
 
   <h2>Топ IP за сегодня <span class="muted" style="font-size:13px;font-weight:400">(поиск аномалий / абьюза)</span></h2>
   <table>

@@ -17,6 +17,20 @@ if (!function_exists('period_ranges')) {
         } elseif ($period === 'yesterday') {
             $d1 = $d2 = date('Y-m-d', strtotime('-1 day'));
             $p1 = $p2 = date('Y-m-d', strtotime('-2 day'));
+        } elseif (preg_match('/^\d{4}-\d{2}$/', $period)) {
+            // Конкретный календарный месяц (YYYY-MM).
+            $d1 = $period . '-01';
+            // Текущий (незавершённый) месяц считаем «по сегодня»: иначе данные за 1-9 число
+            // сравнивались бы с полным прошлым месяцем и всё уходило бы в минус. Прошлые
+            // месяцы берём целиком.
+            $d2 = ($period === date('Y-m')) ? $today : date('Y-m-t', strtotime($d1));
+            // Предыдущий период — такой же по длине отрезок прошлого календарного месяца
+            // (с 1 числа столько же дней), чтобы сравнивать равные интервалы.
+            $len = (int)floor((strtotime($d2) - strtotime($d1)) / 86400) + 1;
+            $p1 = date('Y-m-01', strtotime($d1 . ' -1 month'));
+            $p2 = date('Y-m-d', strtotime($p1 . ' +' . ($len - 1) . ' day'));
+            $pmEnd = date('Y-m-t', strtotime($p1));
+            if ($p2 > $pmEnd) $p2 = $pmEnd; // не выходим за конец более короткого прошлого месяца
         } elseif ($period === 'ytd') {
             $d1 = date('Y') . '-01-01'; $d2 = $today;
             $p1 = (date('Y') - 1) . '-01-01';

@@ -35,7 +35,7 @@ $plan = $user ? $user['plan'] : 'free';
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/favicon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="/assets/styles.css?v=112">
+<link rel="stylesheet" href="/assets/styles.css?v=121">
 <script>
 // Применяем сохранённую тему до отрисовки, чтобы не было мигания
 (function(){try{var t=localStorage.getItem('sa_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
@@ -46,8 +46,9 @@ $plan = $user ? $user['plan'] : 'free';
   <a class="brand" href="/" aria-label="Imtera"><img class="brand-logo logo-on-dark" src="/assets/logo-on-dark.webp" alt="Imtera" height="22"><img class="brand-logo logo-on-light" src="/assets/logo-on-light.webp" alt="Imtera" height="22"></a>
   <nav class="nav">
     <?php if ($user): ?>
-      <?php if (is_admin_user($user)): ?><a href="/app/crm.php" class="nav-a">Клиенты</a><a href="/app/stats.php" class="nav-a">Аналитика</a><a href="/app/seo-kpi.php" class="nav-a">KPI SEO</a><?php endif; ?>
+      <?php if (is_admin_user($user)): ?><a href="/app/crm.php" class="nav-a">Клиенты</a><a href="/app/stats.php" class="nav-a">Аналитика</a><a href="/app/seo-kpi.php" class="nav-a">KPI SEO</a><a href="/app/direct-kpi.php" class="nav-a">KPI Директ</a><?php endif; ?>
       <a href="/app/kb.php" class="nav-a">База знаний</a>
+      <?php if (is_admin_user($user)): ?><a href="/app/finance.php" class="nav-a">Финансы</a><?php endif; ?>
       <span class="muted"><?= htmlspecialchars($user['name'] ?: $user['email'] ?: 'Аккаунт') ?></span>
       <a href="#" id="logout" class="btn btn-ghost">Выйти</a>
     <?php else: ?>
@@ -538,7 +539,7 @@ function wireWordstat(){
 
 // ── Система вкладок: переключение + ленивая загрузка + перетаскивание + запоминание ──
 var BLK_LOADED={};
-var BLK_LOADERS={ ai:loadTasks, ws:loadWordstat, pos:loadPositions, aivis:loadAiVisibility, stat:loadTraffic, art:loadArticles, camp:loadDirect }; // pages грузится отдельно
+var BLK_LOADERS={ ai:loadTasks, ws:loadWordstat, pos:loadPositions, aivis:loadAiVisibility, stat:loadTraffic, art:loadArticles, camp:loadDirect, tovar:loadProducts }; // pages грузится отдельно
 // Перенос статичных блоков (форма проверки, история) в парковку — чтобы пересборка панели их не удалила.
 function parkExternals(){
   var park=document.getElementById('extPark'); if(!park) return;
@@ -811,6 +812,8 @@ function periodRange(){
 function reloadPeriodTabs(){
   if(BLK_LOADED && BLK_LOADED.stat) loadTraffic();
   if(BLK_LOADED && BLK_LOADED.camp) loadDirect(); // период берёт из CUR.period, заявки — по выбранным целям
+  if(BLK_LOADED && BLK_LOADED.tovar) loadProducts(); // продажи по товарам зависят от периода
+  if(BLK_LOADED && BLK_LOADED.pos) loadPositions(); // позиции: динамика Топ-N за выбранный период
 }
 // ── Вкладка «Статистика»: разбивка трафика по источникам из Метрики ──
 function loadTraffic(){
@@ -831,6 +834,9 @@ function loadTraffic(){
 // ── График динамики визитов: группировка, мультилинии по каналам, выбор галочками ──
 var ST_GRP=(function(){ try{ return localStorage.getItem('st_grp')||'day'; }catch(e){ return 'day'; } })();
 var ST_CHART_HIDDEN=(function(){ try{ return localStorage.getItem('st_chart_hidden')==='1'; }catch(e){ return false; } })();
+// Сортировка таблицы «Статистика»: столбец + направление. По умолчанию — визиты по убыванию.
+var ST_SORT=(function(){ try{ var v=localStorage.getItem('st_sort'); if(v) return JSON.parse(v); }catch(e){} return {col:'visits',dir:-1}; })();
+var ST_T=null, ST_DAILY_SAVE=null; // последние данные — для пересортировки без перезапроса
 var ST_DAILY={dates:[],total:[],sources:{}};
 var ST_GROUPS=[];           // текущие каналы (для цветов и чекбоксов)
 var ST_COLORS={};           // название канала → цвет
@@ -945,6 +951,43 @@ function stDelta(cur, prev){
 // Число визитов без дельты (для подысточников)
 function stNum(v){ return '<span class="st-vis"><b class="st-vnum">'+nf(v)+'</b></span>'; }
 function stCR(conv,vis){ var cr=vis?(conv/vis*100):null; return '<span class="st-cr">'+(cr!=null?cr.toFixed(2)+'%':'—')+'</span>'; }
+// Универсальная ячейка метрики: плашка-дельта к прошлому периоду + значение (своим форматтером).
+function stCell(cur, prev, fmt, goodUp){
+  fmt=fmt||nf; if(goodUp==null) goodUp=true;
+  var cls='st-pill', txt;
+  if(prev==null){ cls+=' st-pz'; txt='—'; }
+  else if(+prev===0){ if(+cur>0){ cls+=(goodUp?' st-pos':' st-neg'); txt='нов.'; } else { cls+=' st-pz'; txt='—'; } }
+  else { var dd=Math.round((cur-prev)/prev*100);
+    if(dd>0){ cls+=(goodUp?' st-pos':' st-neg'); txt='+'+dd+' %'; }
+    else if(dd<0){ cls+=(goodUp?' st-neg':' st-pos'); txt=dd+' %'; }
+    else { cls+=' st-pz'; txt='0 %'; } }
+  // Подсказка при наведении — количественные данные прошлого и текущего периода
+  var tip=(prev==null)?'Нет данных за прошлый период':('Прошлый период: '+fmt(prev)+' · текущий: '+fmt(cur));
+  return '<span class="st-vis"><span class="'+cls+'" title="'+esc(tip)+'">'+txt+'</span><b class="st-vnum">'+fmt(cur)+'</b></span>';
+}
+// Ячейка метрики: с дельтой — только если это активный (выбранный) столбец, иначе просто значение.
+function stMetric(cur, prev, fmt, goodUp, active){
+  fmt=fmt||nf;
+  return active ? stCell(cur,prev,fmt,goodUp) : '<span class="st-vis"><b class="st-vnum">'+fmt(cur)+'</b></span>';
+}
+// Сортировка групп по выбранному столбцу (name/visits/conv/cr/revenue)
+function stSortGroups(groups){
+  var col=ST_SORT.col, dir=ST_SORT.dir;
+  var val=function(g){
+    if(col==='name') return null;
+    if(col==='cr') return g.visits?((g.conv||0)/g.visits):0;
+    if(col==='conv') return g.conv||0;
+    if(col==='revenue') return g.revenue||0;
+    if(col==='bounce') return g.bounce!=null?g.bounce:-1;
+    return g.visits||0;
+  };
+  var arr=groups.slice();
+  arr.sort(function(a,b){
+    if(col==='name') return dir*String(trName(a.name)).localeCompare(String(trName(b.name)),'ru');
+    return dir*((val(a)||0)-(val(b)||0));
+  });
+  return arr;
+}
 // Перевод названий источников Метрики (приходят на английском) на русский
 var TR_SRC={
   'direct traffic':'Прямые заходы',
@@ -984,31 +1027,56 @@ function trIco(n){
 }
 function renderTraffic(t, daily){
   var box=document.getElementById('statBox'); if(!box) return;
+  if(t){ ST_T=t; ST_DAILY_SAVE=daily; } else { t=ST_T; daily=ST_DAILY_SAVE; } // пересортировка без запроса
   var groups=(t&&t.groups)||[], totalV=(t&&t.totalVisits)||0, hasGoals=!!(t&&t.hasGoals);
   if(!groups.length){ box.innerHTML='<div class="muted" style="font-size:13px">Нет данных за выбранный период.</div>'; return; }
+  var hasRev=!!(t&&t.hasRevenue), totalRev=(t&&t.totalRevenue)||0;
+  function rub(x){ return nf(Math.round(x||0))+' ₽'; } // форматирование дохода
+  function pct(x){ return x!=null?(x).toFixed(2)+'%':'—'; }
+  function brf(x){ return x!=null?(x).toFixed(1)+'%':'—'; } // отказы, %
   var totalConv=0; groups.forEach(function(g){ totalConv+=(g.conv||0); });
   var prevTotal=(t&&t.prevTotal!=null)?t.prevTotal:null;
-  // Данные графика + цвета каналов
+  var prevTotalConv=(t&&t.prevTotalConv!=null)?t.prevTotalConv:null;
+  var prevTotalRev=(t&&t.prevTotalRevenue!=null)?t.prevTotalRevenue:null;
+  var totalBounce=(t&&t.totalBounce!=null)?t.totalBounce:null;
+  var prevTotalBounce=(t&&t.prevTotalBounce!=null)?t.prevTotalBounce:null;
+  // Данные графика + цвета каналов (цвет по имени — стабилен при пересортировке)
   ST_DAILY=(daily&&daily.dates)?daily:{dates:[],total:[],sources:{}};
   ST_GROUPS=groups; ST_COLORS={};
   groups.forEach(function(g,gi){ ST_COLORS[g.name]=ST_PAL[gi%ST_PAL.length]; });
+  // Сортировка строк по выбранному столбцу
+  var sorted=stSortGroups(groups);
+  // Заголовок со стрелками сортировки
+  function thc(col,lbl){ var a=(ST_SORT.col===col)?(ST_SORT.dir>0?' ▲':' ▼'):''; return '<span class="st-th" data-col="'+col+'">'+lbl+a+'</span>'; }
   var h=stChart();
-  h+='<div class="st-tbl'+(hasGoals?'':' st-ng')+'">';
-  h+='<div class="st-row st-head"><span>Канал</span><span>Визиты</span>'+(hasGoals?'<span>Заявки</span><span>Конверсия</span>':'')+'</div>';
-  h+='<div class="st-row st-total"><span class="st-name">'+stChk('__total__')+'<span class="st-caret st-caret-empty"></span><span class="st-ico-sp"></span>Итого</span>'+stDelta(totalV,prevTotal)+(hasGoals?('<span class="st-cn">'+nf(totalConv)+'</span>'+stCR(totalConv,totalV)):'')+'</div>';
-  groups.forEach(function(g,gi){
+  h+='<div class="st-tbl'+(hasGoals?'':' st-ng')+(hasRev?' st-rev':'')+'">';
+  h+='<div class="st-row st-head">'+thc('name','Канал')+thc('visits','Визиты')+(hasGoals?(thc('conv','Заявки')+thc('cr','Конверсия')):'')+(hasRev?thc('revenue','Доход'):'')+thc('bounce','Отказы')+'</div>';
+  var totCr=totalV?(totalConv/totalV*100):null, prevTotCr=(prevTotal&&prevTotalConv!=null)?(prevTotalConv/prevTotal*100):null;
+  // Дельту к прошлому периоду показываем только у выбранного столбца
+  var aV=(ST_SORT.col==='visits'), aC=(ST_SORT.col==='conv'), aCr=(ST_SORT.col==='cr'), aR=(ST_SORT.col==='revenue'), aB=(ST_SORT.col==='bounce');
+  h+='<div class="st-row st-total"><span class="st-name">'+stChk('__total__')+'<span class="st-caret st-caret-empty"></span><span class="st-ico-sp"></span>Итого</span>'+stMetric(totalV,prevTotal,nf,true,aV)+(hasGoals?(stMetric(totalConv,prevTotalConv,nf,true,aC)+stMetric(totCr,prevTotCr,pct,true,aCr)):'')+(hasRev?stMetric(totalRev,prevTotalRev,rub,true,aR):'')+'<span class="st-brc">'+stMetric(totalBounce,prevTotalBounce,brf,false,aB)+'</span></div>';
+  sorted.forEach(function(g){
+    var gi=groups.indexOf(g);
     // Реальные подысточники (без заглушки «—»): если их нет — группу не раскрываем
     var kids=(g.children||[]).filter(function(c){ return c.name && c.name!=='—'; });
     var exp=kids.length>0;
     var caret='<span class="st-caret'+(exp?'':' st-caret-empty')+'">'+(exp?'+':'')+'</span>';
     var ico=trIco(g.name)||'<span class="st-ico-sp"></span>';
-    h+='<div class="st-row '+(exp?'st-grp':'st-flat')+'" data-g="'+gi+'"><span class="st-name">'+stChk(g.name)+caret+ico+esc(trName(g.name))+'</span>'+stDelta(g.visits,(g.prev!=null?g.prev:null))+(hasGoals?('<span class="st-cn">'+nf(g.conv||0)+'</span>'+stCR(g.conv,g.visits)):'')+'</div>';
+    var cr=g.visits?(g.conv||0)/g.visits*100:null, pcr=g.prev?((g.prevConv||0)/g.prev*100):null;
+    h+='<div class="st-row '+(exp?'st-grp':'st-flat')+'" data-g="'+gi+'"><span class="st-name">'+stChk(g.name)+caret+ico+esc(trName(g.name))+'</span>'+stMetric(g.visits,(g.prev!=null?g.prev:null),nf,true,aV)+(hasGoals?(stMetric(g.conv||0,(g.prevConv!=null?g.prevConv:null),nf,true,aC)+stMetric(cr,pcr,pct,true,aCr)):'')+(hasRev?stMetric(g.revenue||0,(g.prevRev!=null?g.prevRev:null),rub,true,aR):'')+'<span class="st-brc">'+stMetric((g.bounce!=null?g.bounce:null),(g.prevBounce!=null?g.prevBounce:null),brf,false,aB)+'</span></div>';
     if(exp) kids.forEach(function(c){
-      h+='<div class="st-row st-sub" data-grp="'+gi+'" style="display:none"><span class="st-name st-subname">'+trIco(c.name)+esc(trName(c.name))+'</span>'+stNum(c.visits)+(hasGoals?('<span class="st-cn">'+nf(c.conv||0)+'</span>'+stCR(c.conv,c.visits)):'')+'</div>';
+      h+='<div class="st-row st-sub" data-grp="'+gi+'" style="display:none"><span class="st-name st-subname">'+trIco(c.name)+esc(trName(c.name))+'</span>'+stNum(c.visits)+(hasGoals?('<span class="st-cn">'+nf(c.conv||0)+'</span>'+stCR(c.conv,c.visits)):'')+(hasRev?('<span class="st-rev-c">'+rub(c.revenue)+'</span>'):'')+'<span class="st-br-c">'+(c.bounce!=null?brf(c.bounce):'—')+'</span></div>';
     });
   });
   h+='</div>';
   box.innerHTML=h;
+  // Клик по заголовку → сортировка по столбцу (повторный клик — смена направления)
+  box.querySelectorAll('.st-th').forEach(function(th){ th.addEventListener('click',function(){
+    var col=th.getAttribute('data-col');
+    if(ST_SORT.col===col){ ST_SORT.dir=-ST_SORT.dir; } else { ST_SORT.col=col; ST_SORT.dir=(col==='name')?1:-1; }
+    try{ localStorage.setItem('st_sort',JSON.stringify(ST_SORT)); }catch(e){}
+    renderTraffic(); // пересортировка на сохранённых данных
+  }); });
   // Раскрытие групп (клик по строке, но не по чекбоксу)
   box.querySelectorAll('.st-grp').forEach(function(row){ row.addEventListener('click',function(){
     var gi=row.getAttribute('data-g'); var open=row.classList.toggle('open');
@@ -1021,6 +1089,209 @@ function renderTraffic(t, daily){
     c.addEventListener('change',function(){ var k=c.getAttribute('data-k'); if(c.checked) ST_SEL[k]=1; else delete ST_SEL[k]; try{ localStorage.setItem('st_sel',JSON.stringify(ST_SEL)); }catch(e){} stRerenderChart(); });
   });
   stChartBind(box);
+}
+// ── Вкладка «Товары»: продажи по товарам из Битрикс24 ──
+var PROD_D=null;                                   // последний ответ products.php (для пересортировки без запроса)
+var PROD_SUB='tovar';                              // активная подвкладка: tovar | feed
+var PROD_SORT=(function(){ try{ var v=localStorage.getItem('prod_sort'); if(v) return JSON.parse(v); }catch(e){} return {col:'amount',dir:-1}; })();
+var PROD_OPEN={};                                  // раскрытые категории
+var PROD_COV_LOADED=false;                          // покрытие фида грузим один раз
+function prodRub(x){ return nf(Math.round(x||0))+' ₽'; }
+// Значение строки/категории по столбцу (для сортировки)
+function prodVal(o,col){
+  if(col==='name') return null;
+  if(col==='deals') return o.deals||0;
+  if(col==='qty') return o.qty||0;
+  if(col==='avg') return (o.deals?((o.amount||0)/o.deals):0);
+  return o.amount||0; // amount по умолчанию
+}
+function loadProducts(sync){
+  var box=document.getElementById('tovarBox'); if(!box) return;
+  BLK_LOADED.tovar=true;
+  var rg=periodRange();
+  box.innerHTML='<div class="muted" style="font-size:13px">'+(sync?'Собираю заказы из Битрикс24 (может занять до минуты)…':'Загружаю…')+'</div>';
+  var url='/api/products.php?project='+CUR.pid+'&period='+encodeURIComponent(CUR.period||'30')+'&from='+rg.from+'&to='+rg.to+(sync?'&sync=1':'');
+  fetch(url,{credentials:'include'}).then(function(r){return r.json();}).then(function(d){
+    if(!d||!d.ok){ box.innerHTML='<div class="notice err">Ошибка: '+esc((d&&d.error)||'нет данных')+'</div>'; return; }
+    if(d.linked===false){ box.innerHTML='<div class="muted" style="font-size:13px">Битрикс24 не подключён к этому проекту.</div>'; return; }
+    PROD_D=d; PROD_COV_LOADED=false; PROD_GEO=null; PROD_GEO_LOADED=false; renderProducts();
+  }).catch(function(){ box.innerHTML='<div class="notice err">Ошибка сети</div>'; });
+}
+// Каркас вкладки: шапка + подвкладки Товары/Фид + контент активной подвкладки
+function renderProducts(){
+  var box=document.getElementById('tovarBox'); if(!box||!PROD_D) return; var d=PROD_D;
+  var h='<div class="tab-actions" style="margin:0 0 10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">'+
+     '<span class="muted" style="font-size:12px">'+(d.lastSync?('последний сбор: '+esc(d.lastSync)+(d.syncInfo?(' · '+esc(d.syncInfo)):'')+' · обновляется автоматически раз в сутки'):'ещё не собиралось')+'</span>'+
+     '<button class="btn btn-primary mini" id="tovarSync" type="button">Обновить из Б24</button></div>';
+  h+='<div class="subnav" id="prodSub">'+
+     '<button type="button" class="subtab'+(PROD_SUB==='tovar'?' on':'')+'" data-sub="tovar">Товары</button>'+
+     '<button type="button" class="subtab'+(PROD_SUB==='feed'?' on':'')+'" data-sub="feed">Фид</button>'+
+     '<button type="button" class="subtab'+(PROD_SUB==='geo'?' on':'')+'" data-sub="geo">Гео</button></div>';
+  h+='<div id="prodPane"></div>';
+  box.innerHTML=h;
+  var b=document.getElementById('tovarSync'); if(b) b.addEventListener('click',function(){ loadProducts(true); });
+  var sn=document.getElementById('prodSub');
+  if(sn) sn.addEventListener('click',function(e){ var t=e.target.closest('.subtab'); if(!t) return; PROD_SUB=t.getAttribute('data-sub'); renderProducts(); });
+  if(PROD_SUB==='feed') renderProdFeed();
+  else if(PROD_SUB==='geo') renderProdGeo();
+  else renderProdList();
+}
+// Подвкладка «Товары»: группировка по категориям + сортировка + сравнение с прошлым периодом
+function renderProdList(){
+  var pane=document.getElementById('prodPane'); if(!pane) return;
+  var cats=(PROD_D&&PROD_D.categories)||[], t=(PROD_D&&PROD_D.totals)||{}, dirLinked=!!(PROD_D&&PROD_D.directLinked);
+  if(!cats.length){ pane.innerHTML='<div class="muted" style="font-size:13px">Нет данных за период. Нажмите «Обновить из Б24», чтобы собрать заказы.</div>'; return; }
+  var GT='grid-template-columns:2fr 70px 78px 148px 100px 58px 96px';
+  var col=PROD_SORT.col, dir=PROD_SORT.dir;
+  var aD=(col==='deals'), aQ=(col==='qty'), aA=(col==='amount');
+  function arrow(c){ return (col===c)?(dir>0?' ▲':' ▼'):''; }
+  function thc(c,lbl){ return '<span class="camp-th" data-col="'+c+'">'+lbl+arrow(c)+'</span>'; }
+  function cmp(a,b){ if(col==='name') return dir*String(a.name||'').localeCompare(String(b.name||''),'ru'); return dir*((prodVal(a,col)||0)-(prodVal(b,col)||0)); }
+  // Ячейка «Директ» по категории: да/нет + бюджет за период в подсказке
+  function dirCell(c){
+    if(!dirLinked) return '<span class="st-vis"><span class="pf-no" title="Яндекс Директ не подключён к проекту">—</span></span>';
+    var on=(c.directSpend||0)>0;
+    var tip=on?('Бюджет Директа за период по категории «'+c.name+'»: '+prodRub(c.directSpend)):('Нет расхода Директа по категории «'+c.name+'» за период');
+    return '<span class="st-vis"><span class="'+(on?'pf-yes':'pf-no')+'" title="'+esc(tip)+'">'+(on?'да':'нет')+'</span></span>';
+  }
+  var sorted=cats.slice().sort(cmp);
+  var h='<div class="camp-tbl prod-tbl">';
+  h+='<div class="camp-row camp-head" style="'+GT+'"><span class="camp-th" data-col="name" style="text-align:left">Категория / товар'+arrow('name')+'</span>'+thc('deals','Сделок')+thc('qty','Кол-во')+thc('amount','Выручка')+thc('avg','Ср. чек')+'<span>Фид</span><span>Директ</span></div>';
+  // Итог по всем категориям
+  h+='<div class="camp-row camp-total" style="'+GT+'"><span class="camp-name" style="text-align:left">Итого <span class="muted">('+nf(t.products||0)+' товаров)</span></span>'+
+     stMetric(t.deals||0,null,nf,true,false)+stMetric(t.qty||0,null,function(x){return nf(Math.round(x));},true,aQ)+stMetric(t.amount||0,t.prevAmount,prodRub,true,aA)+
+     '<span class="st-vis"><b class="st-vnum">'+(t.deals?prodRub((t.amount||0)/t.deals):'—')+'</b></span><span></span><span></span></div>';
+  sorted.forEach(function(c){
+    var key='c_'+c.name, open=!!PROD_OPEN[key];
+    var avg=c.deals?prodRub(c.amount/c.deals):'—';
+    var share=(t.amount>0)?Math.round(c.amount/t.amount*100):0;
+    h+='<div class="camp-row prod-cat" data-cat="'+esc(c.name)+'" style="'+GT+';cursor:pointer">'+
+       '<span class="camp-name" style="text-align:left;font-weight:700"><span class="prod-caret">'+(open?'▾':'▸')+'</span> '+esc(c.name)+' <span class="muted" style="font-weight:400" title="позиций '+nf(c.products)+' · доля в выручке '+share+'%">('+nf(c.products)+' / '+share+'%)</span></span>'+
+       stMetric(c.deals,null,nf,true,false)+stMetric(c.qty,c.prevQty,function(x){return nf(Math.round(x));},true,aQ)+stMetric(c.amount,c.prevAmount,prodRub,true,aA)+
+       '<span class="st-vis"><b class="st-vnum">'+avg+'</b></span><span></span>'+dirCell(c)+'</div>';
+    if(open){
+      var items=c.items.slice().sort(cmp);
+      items.forEach(function(r){
+        var ravg=r.deals?prodRub(r.amount/r.deals):'—';
+        var fid=r.inFeed
+          ? '<span class="st-vis"><a class="pf-yes" href="'+esc(r.feedUrl||'#')+'" target="_blank" rel="noopener" title="В фиде: '+esc(r.feedCat||'да')+' — открыть в каталоге">да</a></span>'
+          : '<span class="st-vis"><span class="pf-no" title="Товар не представлен в товарном фиде Директа">нет</span></span>';
+        h+='<div class="camp-row prod-item" style="'+GT+'"><span class="camp-name" style="text-align:left;padding-left:20px" title="'+esc(r.name)+'">'+esc(r.name||('#'+r.product_id))+'</span>'+
+           stMetric(r.deals,r.prevDeals,nf,true,aD)+stMetric(r.qty,r.prevQty,function(x){return nf(Math.round(x));},true,aQ)+stMetric(r.amount,r.prevAmount,prodRub,true,aA)+
+           '<span class="st-vis"><b class="st-vnum">'+ravg+'</b></span>'+fid+dirCell(c)+'</div>';
+      });
+    }
+  });
+  h+='</div>';
+  pane.innerHTML=h;
+  // Сортировка по клику на заголовок
+  pane.querySelectorAll('.camp-th[data-col]').forEach(function(th){
+    th.style.cursor='pointer';
+    th.addEventListener('click',function(){
+      var c=th.getAttribute('data-col');
+      if(PROD_SORT.col===c){ PROD_SORT.dir=-PROD_SORT.dir; } else { PROD_SORT.col=c; PROD_SORT.dir=(c==='name')?1:-1; }
+      try{ localStorage.setItem('prod_sort',JSON.stringify(PROD_SORT)); }catch(e){}
+      renderProdList();
+    });
+  });
+  // Раскрытие/сворачивание категории
+  pane.querySelectorAll('.prod-cat').forEach(function(row){
+    row.addEventListener('click',function(){ var k='c_'+row.getAttribute('data-cat'); PROD_OPEN[k]=!PROD_OPEN[k]; renderProdList(); });
+  });
+}
+// Подвкладка «Фид»: покрытие товарного фида Директа
+function renderProdFeed(){
+  var pane=document.getElementById('prodPane'); if(!pane) return;
+  pane.innerHTML='<div id="tovarCov"></div>';
+  loadCoverage();
+}
+// Подвкладка «Гео»: продажи по регионам контрагентов (из адресов сделок Б24)
+var PROD_GEO=null, PROD_GEO_LOADED=false;
+var GEO_SORT=(function(){ try{ var v=localStorage.getItem('geo_sort'); if(v) return JSON.parse(v); }catch(e){} return {col:'amount',dir:-1}; })();
+function renderProdGeo(){
+  var pane=document.getElementById('prodPane'); if(!pane) return;
+  if(PROD_GEO){ drawGeo(); } else { pane.innerHTML='<div class="muted" style="font-size:13px">Загружаю регионы…</div>'; if(!PROD_GEO_LOADED) loadGeo(false); }
+}
+function loadGeo(sync){
+  var pane=document.getElementById('prodPane'); if(pane) pane.innerHTML='<div class="muted" style="font-size:13px">'+(sync?'Собираю адреса сделок из Битрикс24 (может занять до минуты)…':'Загружаю регионы…')+'</div>';
+  var rg=periodRange();
+  var url='/api/geo.php?project='+CUR.pid+'&period='+encodeURIComponent(CUR.period||'30')+'&from='+rg.from+'&to='+rg.to+(sync?'&sync=1':'');
+  fetch(url,{credentials:'include'}).then(function(r){return r.json();}).then(function(d){
+    PROD_GEO_LOADED=true;
+    if(!d||!d.ok){ if(pane) pane.innerHTML='<div class="notice err">Ошибка: '+esc((d&&d.error)||'нет данных')+'</div>'; return; }
+    if(d.linked===false){ if(pane) pane.innerHTML='<div class="muted" style="font-size:13px">Битрикс24 не подключён к этому проекту.</div>'; return; }
+    PROD_GEO=d; if(PROD_SUB==='geo') drawGeo();
+  }).catch(function(){ if(pane) pane.innerHTML='<div class="notice err">Ошибка сети</div>'; });
+}
+function drawGeo(){
+  var pane=document.getElementById('prodPane'); if(!pane||!PROD_GEO) return; var d=PROD_GEO;
+  var rows=d.rows||[], t=d.totals||{};
+  var GT='grid-template-columns:minmax(0,2fr) 72px minmax(0,1fr) 84px';
+  var h='<div class="tab-actions" style="margin:0 0 8px;display:flex;justify-content:flex-end">'+
+        '<button class="btn mini" id="geoSync" type="button">Обновить регионы</button></div>';
+  if(!rows.length){ h+='<div class="muted" style="font-size:13px">Нет данных за период. Нажмите «Обновить регионы», чтобы собрать адреса сделок.</div>'; pane.innerHTML=h;
+    var gb0=document.getElementById('geoSync'); if(gb0) gb0.addEventListener('click',function(){ loadGeo(true); }); return; }
+  var col=GEO_SORT.col, dir=GEO_SORT.dir;
+  function arrow(c){ return (col===c)?(dir>0?' ▲':' ▼'):''; }
+  function gval(r,c){ if(c==='region') return null; if(c==='deals') return r.deals||0; return r.amount||0; } // доля == выручка
+  function gcmp(a,b){ if(col==='region') return dir*String(a.region||'').localeCompare(String(b.region||''),'ru'); return dir*((gval(a,col)||0)-(gval(b,col)||0)); }
+  var sorted=rows.slice().sort(gcmp);
+  h+='<div class="geo-tbl">';
+  h+='<div class="geo-row geo-head" style="'+GT+'"><span class="geo-th" data-col="region">Регион'+arrow('region')+'</span><span class="geo-th" data-col="deals">Сделок'+arrow('deals')+'</span><span class="geo-th" data-col="amount">Выручка'+arrow('amount')+'</span><span class="geo-th" data-col="share">Доля'+arrow('share')+'</span></div>';
+  h+='<div class="geo-row geo-total" style="'+GT+'"><span>Итого <span class="muted">('+nf(rows.length)+' регионов)</span></span>'+
+     '<span>'+nf(t.deals||0)+'</span><span>'+prodRub(t.amount)+'</span><span>100%</span></div>';
+  sorted.forEach(function(r){
+    var share=(t.amount>0)?Math.round(r.amount/t.amount*100):0;
+    h+='<div class="geo-row" style="'+GT+'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.region)+'">'+esc(r.region)+'</span>'+
+       '<span>'+nf(r.deals)+'</span><span>'+prodRub(r.amount)+'</span>'+
+       '<span class="geo-share"><span class="geo-bar" style="width:'+Math.max(4,share)+'%"></span>'+share+'%</span></div>';
+  });
+  h+='</div>';
+  pane.innerHTML=h;
+  var gb=document.getElementById('geoSync'); if(gb) gb.addEventListener('click',function(){ loadGeo(true); });
+  pane.querySelectorAll('.geo-th[data-col]').forEach(function(th){
+    th.addEventListener('click',function(){
+      var c=th.getAttribute('data-col'); var sc=(c==='share')?'amount':c; // доля сортируется как выручка
+      if(GEO_SORT.col===sc){ GEO_SORT.dir=-GEO_SORT.dir; } else { GEO_SORT.col=sc; GEO_SORT.dir=(sc==='region')?1:-1; }
+      try{ localStorage.setItem('geo_sort',JSON.stringify(GEO_SORT)); }catch(e){}
+      drawGeo();
+    });
+  });
+}
+// Покрытие фида Директа продажами Б24: что продаётся, но не в фиде
+function loadCoverage(){
+  var box=document.getElementById('tovarCov'); if(!box) return;
+  var rg=periodRange();
+  box.innerHTML='<div class="muted" style="font-size:12.5px">Считаю покрытие фида…</div>';
+  fetch('/api/feed_coverage.php?project='+CUR.pid+'&period='+encodeURIComponent(CUR.period||'90')+'&from='+rg.from+'&to='+rg.to,{credentials:'include'})
+    .then(function(r){return r.json();}).then(function(d){
+      if(!d||!d.ok){ box.innerHTML='<div class="muted" style="font-size:12px">Покрытие фида недоступно: '+esc((d&&d.error)||'ошибка')+'</div>'; return; }
+      if(d.linked===false){ box.innerHTML='<div class="muted" style="font-size:12px">Фид Директа для проекта не задан.</div>'; return; }
+      renderCoverage(d);
+    }).catch(function(){ box.innerHTML=''; });
+}
+function renderCoverage(d){
+  var box=document.getElementById('tovarCov'); if(!box) return;
+  function rub(x){ return nf(Math.round(x||0))+' ₽'; }
+  var cov=(d.coveragePct!=null)?d.coveragePct:null;
+  var h='<div class="card" style="padding:14px 16px;margin-bottom:12px">';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:baseline">'+
+     '<div><span class="muted" style="font-size:12px">Покрытие фида</span><div style="font-size:22px;font-weight:800">'+(cov!=null?cov+'%':'—')+'</div></div>'+
+     '<div class="muted" style="font-size:12.5px;line-height:1.5">доля выручки проданных товаров, представленных в товарном фиде Директа.<br>Офферов в фиде: '+nf(d.feedOffers||0)+' · покрыто '+rub(d.coveredRev)+' из '+rub(d.totalRev)+'</div></div>';
+  var gaps=d.gaps||[];
+  if(gaps.length){
+    h+='<div style="margin-top:12px"><b style="font-size:14px">Продаётся, но нет в фиде</b> <span class="muted" style="font-size:12px">— кандидаты добавить в фид/товарную кампанию</span></div>';
+    var GT='grid-template-columns:1.4fr 120px 80px 2fr';
+    h+='<div class="camp-tbl" style="margin-top:6px"><div class="camp-row camp-head" style="'+GT+'"><span style="text-align:left">Семейство</span><span>Выручка</span><span>Сделок</span><span style="text-align:left">Примеры</span></div>';
+    gaps.slice(0,20).forEach(function(g){
+      h+='<div class="camp-row" style="'+GT+'"><span class="camp-name" style="text-align:left;font-weight:700">'+esc(g.key)+'</span>'+campCell(rub(g.amount),'')+campCell(nf(g.deals),'')+'<span style="text-align:left;font-size:12px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc((g.items||[]).join(' · '))+'">'+esc((g.items||[]).slice(0,2).join(' · '))+'</span></div>';
+    });
+    h+='</div>';
+  } else {
+    h+='<div class="muted" style="font-size:12.5px;margin-top:10px">Все продаваемые товары так или иначе представлены в фиде.</div>';
+  }
+  h+='</div>';
+  box.innerHTML=h;
 }
 // Возвращает ВИДИМЫЙ #campBox (на странице элемент может оказаться в нескольких экземплярах —
 // getElementById берёт первый, иногда скрытый; пишем в тот, что реально виден пользователю).
@@ -1344,7 +1615,7 @@ function campWireSettings(){
   }); });
 }
 // Заголовки таблицы: ключ сортировки → подпись
-var CAMP_COLS=[['name','Кампания'],['cost','Расход'],['impressions','Показы'],['clicks','Клики'],['ctr','CTR'],['cpc','CPC'],['conversions','Заявки'],['cr','CR'],['cpa','CPA']];
+var CAMP_COLS=[['name','Кампания'],['cost','Расход'],['impressions','Показы'],['clicks','Клики'],['ctr','CTR'],['cpc','CPC'],['conversions','Заявки'],['cr','CR'],['cpa','CPA'],['bounce','Отказы']];
 // Выбранные статусы кампаний для отображения/анализа: 'on' — активные, 'stopped' — остановленные
 var CAMP_STATES=['on','stopped'], CAMP_HIDE_EMPTY=false;
 function campLoadStates(){ try{ var v=localStorage.getItem('ads_states_'+CUR.pid); if(v){ var a=JSON.parse(v); if(a&&a.length) CAMP_STATES=a; } CAMP_HIDE_EMPTY=localStorage.getItem('ads_hide_empty_'+CUR.pid)==='1'; }catch(e){} }
@@ -1405,15 +1676,19 @@ function campTableHtml(items){
     var al=(col==='name')?' style="text-align:left"':'';
     return '<span class="camp-th" data-col="'+col+'"'+al+'>'+lbl+a+'</span>';
   }
-  var head='<div class="camp-row camp-head">'+CAMP_COLS.map(function(c){return th(c[0],c[1]);}).join('')+'</div>';
+  var hasRev=!!(CAMP_OV&&CAMP_OV.hasRevenue); // показываем «Доход» только при ecommerce
+  var COLS=CAMP_COLS.concat(hasRev?[['revenue','Доход']]:[]);
+  var head='<div class="camp-row camp-head">'+COLS.map(function(c){return th(c[0],c[1]);}).join('')+'</div>';
   // Итоговая строка по видимым кампаниям — первой
-  var T={cost:0,impr:0,clicks:0,conv:0};
-  arr.forEach(function(c){ T.cost+=(+c.cost||0); T.impr+=(+c.impressions||0); T.clicks+=(+c.clicks||0); T.conv+=(+c.conversions||0); });
-  var tctr=T.impr?(T.clicks/T.impr*100):0, tcpc=T.clicks?(T.cost/T.clicks):0, tcr=T.clicks?(T.conv/T.clicks*100):0, tcpa=T.conv?(T.cost/T.conv):null;
+  var T={cost:0,impr:0,clicks:0,conv:0,rev:0,bounced:0};
+  arr.forEach(function(c){ T.cost+=(+c.cost||0); T.impr+=(+c.impressions||0); T.clicks+=(+c.clicks||0); T.conv+=(+c.conversions||0); T.rev+=(+c.revenue||0); T.bounced+=((+c.clicks||0)*(+c.bounce||0)/100); });
+  var tctr=T.impr?(T.clicks/T.impr*100):0, tcpc=T.clicks?(T.cost/T.clicks):0, tcr=T.clicks?(T.conv/T.clicks*100):0, tcpa=T.conv?(T.cost/T.conv):null, tbr=T.clicks?(T.bounced/T.clicks*100):null;
   var totalRow='<div class="camp-row camp-total"><span class="camp-name" style="text-align:left">Итого <span class="muted">('+arr.length+')</span></span>'+
      campCell(moneyRu(T.cost)+'₽','')+campCell(moneyRu(T.impr),'')+campCell(moneyRu(T.clicks),'')+
      campCell(tctr.toFixed(2)+'%','')+campCell(tcpc.toFixed(2)+'₽','')+campCell(moneyRu(T.conv),'')+
-     campCell(tcr.toFixed(1)+'%','')+campCell(tcpa!=null?(moneyRu(tcpa)+'₽'):'—','')+'</div>';
+     campCell(tcr.toFixed(1)+'%','')+campCell(tcpa!=null?(moneyRu(tcpa)+'₽'):'—','')+
+     campCell(tbr!=null?(tbr.toFixed(1)+'%'):'—','')+
+     (hasRev?campCell(moneyRu(Math.round(T.rev))+'₽',''):'')+'</div>';
   var rows=arr.map(function(c){
     var p=c.prev||{};
     var cr=c.clicks?((c.conversions||0)/c.clicks*100):null;
@@ -1428,9 +1703,11 @@ function campTableHtml(items){
        campCell((c.cpc||0)+'₽','')+
        campCell(moneyRu(c.conversions),campPct(c.conversions,p.conversions,true))+
        campCell(cr!=null?(cr.toFixed(1)+'%'):'—',(crP!=null&&cr!=null)?campPct(cr,crP,true):'')+
-       campCell(c.cpa!=null?(moneyRu(c.cpa)+'₽'):'—','')+'</div>';
+       campCell(c.cpa!=null?(moneyRu(c.cpa)+'₽'):'—','')+
+       campCell(c.bounce!=null?(c.bounce.toFixed(1)+'%'):'—',(p.bounce!=null&&c.bounce!=null)?campPct(c.bounce,p.bounce,false):'')+
+       (hasRev?campCell((+c.revenue)?moneyRu(Math.round(c.revenue))+'₽':'—',''):'')+'</div>';
   }).join('');
-  return '<div class="camp-tbl">'+head+totalRow+rows+'</div>';
+  return '<div class="camp-tbl'+(hasRev?' camp-rev':'')+'">'+head+totalRow+rows+'</div>';
 }
 // Ячейка с показателем: значение сверху, динамика снизу (пустая строка резервируется — всё на одной линии)
 function campCell(val,delta){ return '<span class="camp-cell"><span class="cv">'+val+'</span><span class="cd">'+(delta||'')+'</span></span>'; }
@@ -1470,7 +1747,8 @@ var CAMP_DETAIL={}, CAMP_DETAIL_ERR={}; // кэш деталей и ошибок
 function campCaret(el,ch){ var n=el.querySelector('.camp-name'); if(n) n.innerHTML=n.innerHTML.replace(/^[▸▾]/,ch); }
 // 8 ячеек статистики (расход,показы,клики,CTR,CPC,заявки,CR,CPA) для строк групп/объявлений
 function statCells(s){ s=s||{}; var cr=s.clicks?((s.conv||0)/s.clicks*100):null;
-  return campCell(moneyRu(s.cost||0)+'₽','')+campCell(moneyRu(s.impr||0),'')+campCell(moneyRu(s.clicks||0),'')+campCell((s.ctr||0)+'%','')+campCell((s.cpc||0)+'₽','')+campCell(s.conv!=null?moneyRu(s.conv):'—','')+campCell(cr!=null?(cr.toFixed(1)+'%'):'—','')+campCell(s.cpa!=null?(moneyRu(s.cpa)+'₽'):'—',''); }
+  var hasRev=!!(CAMP_OV&&CAMP_OV.hasRevenue); // доход есть только на уровне кампании — у групп/объявлений прочерк
+  return campCell(moneyRu(s.cost||0)+'₽','')+campCell(moneyRu(s.impr||0),'')+campCell(moneyRu(s.clicks||0),'')+campCell((s.ctr||0)+'%','')+campCell((s.cpc||0)+'₽','')+campCell(s.conv!=null?moneyRu(s.conv):'—','')+campCell(cr!=null?(cr.toFixed(1)+'%'):'—','')+campCell(s.cpa!=null?(moneyRu(s.cpa)+'₽'):'—','')+campCell('—','')+(hasRev?campCell('—',''):''); }
 // Удалить все вставленные под кампанию строки (группы/объявления/тулбар)
 function collapseCampaign(cid){
   document.querySelectorAll('.camp-child[data-parent="'+cssEsc(cid)+'"]').forEach(function(el){ el.remove(); });
@@ -1659,10 +1937,11 @@ function syncPosRegion(){ var reg=document.getElementById('posRegion'); if(reg&&
 function loadPositions(){
   var box=document.getElementById('posBox'); if(!box) return;
   BLK_LOADED.pos=true;
-  fetch('/api/positions.php?project='+CUR.pid,{credentials:'include'})
+  var rg=periodRange(); // диапазон из общего фильтра дат вверху страницы
+  fetch('/api/positions.php?project='+CUR.pid+'&from='+rg.from+'&to='+rg.to,{credentials:'include'})
     .then(function(r){return r.json();})
     .then(function(d){ if(!d.ok){ box.innerHTML='<div class="notice err">'+esc(d.error||'Ошибка')+'</div>'; return; }
-      if(d.region){ CUR.region=d.region; syncPosRegion(); } POS_MATRIX=d.matrix||{dates:[],rows:[]}; knEnsure(function(){ renderPositions(d.items,d.summary); knWire(); }); })
+      if(d.region){ CUR.region=d.region; syncPosRegion(); } POS_MATRIX=d.matrix||{dates:[],rows:[]}; knEnsure(function(){ renderPositions(d.items,d.summary); knWire(); posFreqFill(0); }); })
     .catch(function(){ box.innerHTML='<div class="notice err">Ошибка сети</div>'; });
 }
 // Смена региона съёма: сохраняем и перезагружаем (история по новому региону начнётся заново)
@@ -1690,17 +1969,18 @@ function posSpark(arr){
     return '<i style="height:'+hh+'px" title="'+p+'"></i>';
   }).join('')+'</span>';
 }
-// График динамики: линии «в Топ-10» и «в Топ-3» по датам съёма (компактный SVG)
+// График динамики: линии Топ-3/10/50/100 по датам съёма за выбранный период (компактный SVG)
 function posChart(series){
   if(!series||series.length<2) return '';
-  var W=680,H=150,padL=28,padR=12,padT=14,padB=24, iw=W-padL-padR, ih=H-padT-padB;
+  var W=680,H=170,padL=28,padR=12,padT=14,padB=24, iw=W-padL-padR, ih=H-padT-padB;
   var n=series.length;
-  var maxV=1; series.forEach(function(p){ maxV=Math.max(maxV,p.t10||0,p.t3||0); });
+  var keys=[['t100','Топ-100','var(--ink-soft)'],['t50','Топ-50','var(--warn)'],['t10','Топ-10','var(--brand)'],['t3','Топ-3','var(--good)']];
+  var maxV=1; series.forEach(function(p){ keys.forEach(function(k){ maxV=Math.max(maxV,p[k[0]]||0); }); });
   function x(i){ return padL + (n===1?iw/2:iw*i/(n-1)); }
   function y(v){ return padT + ih - ih*(v/maxV); }
   function line(key,color){
     var pts=series.map(function(p,i){ return x(i).toFixed(1)+','+y(p[key]||0).toFixed(1); }).join(' ');
-    var dots=series.map(function(p,i){ return '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p[key]||0).toFixed(1)+'" r="2.6" fill="'+color+'"/>'; }).join('');
+    var dots=series.map(function(p,i){ return '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p[key]||0).toFixed(1)+'" r="2.4" fill="'+color+'"/>'; }).join('');
     return '<polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+pts+'"/>'+dots;
   }
   // Горизонтальные засечки (0 и max)
@@ -1711,30 +1991,56 @@ function posChart(series){
   var d1=(series[0].date||'').slice(5), d2=(series[n-1].date||'').slice(5);
   var xlab='<text x="'+padL+'" y="'+(H-6)+'" class="pc-ax">'+esc(d1)+'</text>'+
            '<text x="'+(W-padR)+'" y="'+(H-6)+'" class="pc-ax" text-anchor="end">'+esc(d2)+'</text>';
-  return '<div class="pos-chart"><div class="pc-legend"><span class="pc-l"><i style="background:var(--brand)"></i>в Топ-10</span>'+
-    '<span class="pc-l"><i style="background:var(--good)"></i>в Топ-3</span></div>'+
-    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet">'+grid+line('t10','var(--brand)')+line('t3','var(--good)')+xlab+'</svg></div>';
+  var lines=keys.map(function(k){ return line(k[0],k[2]); }).join('');
+  var legend=keys.slice().reverse().map(function(k){ return '<span class="pc-l"><i style="background:'+k[2]+'"></i>'+k[1]+'</span>'; }).join('');
+  return '<div class="pos-chart"><div class="pc-legend">'+legend+'</div>'+
+    '<svg viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet">'+grid+lines+xlab+'</svg></div>';
 }
-// Бейдж динамики бакета (больше — лучше)
+// Бейдж динамики бакета относительно прошлого периода (больше — лучше).
+// Нет данных за прошлый период или без изменений — прочерк.
 function posCntBadge(cur,prev){
-  cur=cur||0; if(prev==null) return '';
-  var d=cur-prev; if(d===0) return '<div class="ksub"><span class="dlt zero">0</span></div>';
+  cur=cur||0;
+  if(prev==null) return '<div class="ksub"><span class="dlt zero">—</span></div>';
+  var d=cur-prev;
+  if(d===0) return '<div class="ksub"><span class="dlt zero">—</span></div>';
   return '<div class="ksub">'+(d>0?'<span class="dlt good">▲ '+d+'</span>':'<span class="dlt bad">▼ '+(-d)+'</span>')+'</div>';
+}
+// Бейдж изменения в процентах к прошлому периоду (для визитов/заявок). goodUp=true: рост — хорошо.
+function posPctBadge(cur,prev,goodUp){
+  cur=cur||0;
+  if(prev==null) return '<div class="ksub"><span class="dlt zero">—</span></div>';
+  if(prev===0 && cur===0) return '<div class="ksub"><span class="dlt zero">—</span></div>';
+  if(prev===0) return '<div class="ksub"><span class="dlt '+(goodUp?'good':'bad')+'">▲ new</span></div>';
+  var pct=Math.round((cur-prev)/prev*1000)/10;
+  if(pct===0) return '<div class="ksub"><span class="dlt zero">—</span></div>';
+  var up=pct>0, good=goodUp?up:!up;
+  return '<div class="ksub"><span class="dlt '+(good?'good':'bad')+'">'+(up?'▲ ':'▼ ')+Math.abs(pct)+'%</span></div>';
 }
 function renderPositions(items,summary,series){
   // Данные сохраняем между перерисовками: аргументы приходят только при обновлении с сервера,
   // а клики по KPI/«показать все» вызывают renderPositions() без аргументов.
   if(items!==undefined) POS_DATA=items||[]; if(summary) POS_SUMMARY=summary; if(series!==undefined) POS_SERIES=series||[];
   var box=document.getElementById('posBox'); if(!box) return;
-  var s=POS_SUMMARY||{cur:{},prev:{}}, cur=s.cur||{}, prev=s.prev||{};
-  var defs=[['top3','Топ-3','t3'],['top10','Топ-10','t10'],['top50','Топ-50','t50'],['top100','Топ-100','t100']];
-  // График динамики скрыт по просьбе: оставляем KPI-бакеты и таблицу
+  var s=POS_SUMMARY||{cur:{},prev:{}}, cur=s.cur||{}, prev=s.prev||{}, srch=s.search||null;
   var h='';
-  // KPI-бакеты (кликабельные — фильтр таблицы)
-  h+='<div class="pos-kpis">'+defs.map(function(x){
+  // KPI: Визиты из поиска, Заявки из поиска (по всему сайту, из Метрики за выбранный период),
+  // затем Топ-3 и Топ-10 (по отслеживаемым запросам, кликабельные — фильтр таблицы).
+  var bucketDefs=[['top3','Топ-3','t3'],['top10','Топ-10','t10']];
+  var kpis='';
+  // Визиты из поиска
+  kpis+='<div class="pos-kpi pos-kpi-stat"><div class="klbl">Визиты из поиска</div><div class="kval">'+
+        (srch&&srch.visits!=null?nf(srch.visits):'—')+'</div>'+
+        (srch?posPctBadge(srch.visits,srch.visitsPrev,true):'')+'</div>';
+  // Заявки из поиска
+  kpis+='<div class="pos-kpi pos-kpi-stat"><div class="klbl">Заявки из поиска</div><div class="kval">'+
+        (srch&&srch.leads!=null?nf(srch.leads):'—')+'</div>'+
+        (srch&&srch.leads!=null?posPctBadge(srch.leads,srch.leadsPrev,true):'<div class="ksub"><span class="dlt zero">—</span></div>')+'</div>';
+  // Топ-3 / Топ-10
+  kpis+=bucketDefs.map(function(x){
     var act=POS_FILTER===x[0]?' active':'';
     return '<div class="pos-kpi'+act+'" data-f="'+x[0]+'"><div class="klbl">'+x[1]+'</div><div class="kval">'+(cur[x[2]]||0)+'</div>'+posCntBadge(cur[x[2]],prev[x[2]])+'</div>';
-  }).join('')+'</div>';
+  }).join('');
+  h+='<div class="pos-kpis">'+kpis+'</div>';
 
   if(!POS_DATA.length){
     h+='<div class="muted" style="font-size:13px;margin-top:10px">Нет отслеживаемых запросов. Нажмите «✦ ИИ-подбор» или «Импорт из Вебмастера», затем «Проверить позиции».</div>';
@@ -1764,14 +2070,17 @@ function renderPositions(items,summary,series){
       M.rows.forEach(function(row){
         if(knGet('keyword',row.query)==='excluded') return;
         var cells=row.cells.map(function(c){
-          if(c.pos==null) return '<td class="c"><span class="muted">—</span></td>';
-          var dl='';
-          if(c.delta!=null && c.delta!==0){ dl=' <span class="mdl '+(c.delta>0?'mup':'mdn')+'">'+(c.delta>0?'▲':'▼')+Math.abs(c.delta)+'</span>'; }
-          return '<td class="c">'+c.pos+dl+'</td>';
+          if(c.pos==null) return '<td class="c"><span class="pv muted">—</span><span class="pd"></span></td>';
+          var dl='<span class="pd"></span>';
+          if(c.delta!=null && c.delta!==0){ dl='<span class="pd '+(c.delta>0?'mup':'mdn')+'">'+(c.delta>0?'▲':'▼')+Math.abs(c.delta)+'</span>'; }
+          return '<td class="c"><span class="pv">'+c.pos+'</span>'+dl+'</td>';
         }).join('');
-        h+='<tr><td class="q"><div class="qwrap"><span class="pos-q" title="'+esc(row.query)+'">'+esc(row.query)+'</span>'+
+        var pagePath=posUrlPath(row.url);
+        var pageHtml=row.url?'<a class="pos-page mono" href="'+esc(row.url)+'" target="_blank" rel="noopener" title="'+esc(row.url)+'">'+esc(pagePath)+'</a>':'';
+        var freqHtml=(row.freq!=null)?'<span class="pos-freq" title="Показов в месяц по Вордстату (регион съёма)">'+nf(row.freq)+'/мес</span>'
+                      :'<span class="pos-freq pos-freq-wait" data-q="'+esc(row.query)+'" title="Частота по Вордстату загружается">…</span>';
+        h+='<tr><td class="q"><div class="qwrap"><span class="qmeta"><span class="pos-q" title="'+esc(row.query)+'">'+esc(row.query)+'</span>'+pageHtml+freqHtml+'</span>'+
            '<span class="pos-acts"><button class="pos-check-one" type="button" data-q="'+esc(row.query)+'" title="Снять позицию по этому запросу">⟳</button>'+
-           knBtns('keyword',row.query,'positions')+
            '<button class="pos-rm-q" type="button" data-q="'+esc(row.query)+'" title="Убрать запрос из отслеживания">✕</button></span></div></td>'+
            cells+'<td class="act"></td></tr>';
       });
@@ -1787,6 +2096,8 @@ function renderPositions(items,summary,series){
 }
 // Дата съёма ГГГГ-ММ-ДД → ДД.ММ.ГГ
 function posDate(d){ if(!d) return ''; var p=(''+d).split('-'); return p.length===3?(p[2]+'.'+p[1]+'.'+p[0].slice(2)):d; }
+// Путь страницы из полного URL (для показа рядом с запросом). «/» для главной.
+function posUrlPath(u){ if(!u) return ''; try{ var a=new URL(u); var p=(a.pathname||'/'); try{p=decodeURIComponent(p);}catch(e){} return p||'/'; }catch(e){ return u; } }
 // Снять позицию по одному запросу (синхронно через Яндекс.Поиск), затем обновить таблицу
 function checkOnePosition(q,btn){
   if(btn){ btn.disabled=true; btn.classList.add('spin'); }
@@ -1794,14 +2105,38 @@ function checkOnePosition(q,btn){
     body:JSON.stringify({project:CUR.pid,action:'check',query:q})})
     .then(function(r){return r.json();}).then(function(d){
       if(!d.ok){ if(btn){btn.disabled=false;btn.classList.remove('spin');} alert(d.error==='not_configured'?'Поиск по API не настроен в проекте.':(d.error||'Не удалось снять позицию.')); return; }
-      // Перечитываем список, чтобы обновились позиции, матрица и счётчики топов
-      fetch('/api/positions.php?project='+CUR.pid,{credentials:'include'})
-        .then(function(r){return r.json();}).then(function(dd){ if(dd.ok){ POS_MATRIX=dd.matrix||POS_MATRIX; renderPositions(dd.items,dd.summary); } else if(btn){btn.disabled=false;btn.classList.remove('spin');} });
+      // Перечитываем список с учётом выбранного периода (позиции, матрица, счётчики топов)
+      loadPositions();
     })
     .catch(function(){ if(btn){btn.disabled=false;btn.classList.remove('spin');} alert('Ошибка сети.'); });
 }
+// Догрузка частот Вордстата (спрос) по запросам батчами — только недостающие (остальное из кэша).
+// Вызывается после отрисовки; обновляет пустые бейджи «…» прямо в DOM, не перерисовывая таблицу.
+function posFreqFill(offset){
+  var box=document.getElementById('posBox'); if(!box) return;
+  // Есть ли вообще что догружать
+  if(!box.querySelector('.pos-freq-wait')) return;
+  fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
+    body:JSON.stringify({project:CUR.pid,action:'freq_fill',offset:offset,limit:8})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d.ok){ return; }
+      var map=d.freq||{};
+      Object.keys(map).forEach(function(q){
+        box.querySelectorAll('.pos-freq-wait').forEach(function(sp){
+          if(sp.getAttribute('data-q')===q){
+            var v=map[q];
+            if(v==null){ sp.textContent='н/д'; sp.classList.remove('pos-freq-wait'); }
+            else { sp.textContent=nf(v)+'/мес'; sp.classList.remove('pos-freq-wait'); }
+          }
+        });
+      });
+      if(d.next!=null) posFreqFill(d.next);
+    })
+    .catch(function(){});
+}
 function wirePosKpis(){
-  document.querySelectorAll('.pos-kpi').forEach(function(c){ c.addEventListener('click',function(){
+  document.querySelectorAll('.pos-kpi[data-f]').forEach(function(c){ c.addEventListener('click',function(){
     var f=c.getAttribute('data-f'); POS_FILTER=(POS_FILTER===f)?null:f; renderPositions();
   }); });
 }
@@ -1827,33 +2162,89 @@ function removePosQuery(q){
     body:JSON.stringify({project:CUR.pid,action:'remove',query:q})})
     .then(function(r){return r.json();}).then(function(d){ if(d.ok) loadPositions(); });
 }
+// Импорт из Вебмастера: сначала тянем список запросов, показываем модалку с выбором,
+// по подтверждению добавляем только отмеченные.
 function importPositions(){
-  var b=document.getElementById('posImport'); if(b){b.disabled=true;b.textContent='Импортирую…';}
+  var b=document.getElementById('posImport'); if(b){b.disabled=true;b.textContent='Загружаю…';}
   fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
-    body:JSON.stringify({project:CUR.pid,action:'import'})})
+    body:JSON.stringify({project:CUR.pid,action:'wm_candidates',limit:100})})
     .then(function(r){return r.json();}).then(function(d){ if(b){b.disabled=false;b.textContent='Импорт из Вебмастера';}
-      if(!d.ok){ alert(d.error||'Ошибка'); return; } POS_FILTER=null; loadPositions();
-      if(!d.added) alert('Новых запросов не найдено (Вебмастер не привязан или запросы уже добавлены).');
+      if(!d.ok){ alert(wmErrText(d.error)); return; }
+      if(!d.candidates||!d.candidates.length){ alert('Вебмастер не вернул поисковых запросов за период (возможно, у сайта ещё нет показов в поиске).'); return; }
+      openWmModal(d.candidates);
     })
-    .catch(function(){ if(b){b.disabled=false;b.textContent='Импорт из Вебмастера';} });
+    .catch(function(){ if(b){b.disabled=false;b.textContent='Импорт из Вебмастера';} alert('Ошибка сети.'); });
+}
+// Человекочитаемые тексты ошибок Вебмастера
+function wmErrText(e){
+  if(e==='not_linked') return 'Сайт из Вебмастера не привязан к проекту. Подключите Вебмастер в настройках проекта.';
+  if(e==='reconnect') return 'Доступ к Вебмастеру истёк — переподключите его в настройках проекта.';
+  if(e==='no_user'||/403/.test(e||'')) return 'Приложению Яндекс OAuth не выдан доступ к Вебмастеру. Нужно включить права «Яндекс.Вебмастер» (hostinfo, verify) и переподключить.';
+  return 'Не удалось получить запросы из Вебмастера'+(e?(' ('+e+')'):'')+'.';
+}
+// Модалка выбора запросов для импорта
+function openWmModal(cand){
+  var ov=document.getElementById('wmModal'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='wmModal'; ov.className='pm-ov';
+  var rows=cand.map(function(c,i){
+    var dis=c.tracked?' disabled':'';
+    var meta=[]; if(c.shows!=null) meta.push(nf(c.shows)+' показов'); if(c.clicks!=null) meta.push(nf(c.clicks)+' кликов');
+    return '<label class="pm-row'+(c.tracked?' pm-row-off':'')+'">'+
+      '<input type="checkbox" class="pm-cb" data-q="'+esc(c.query)+'"'+(c.tracked?'':' checked')+dis+'>'+
+      '<span class="pm-q">'+esc(c.query)+(c.tracked?' <span class="muted" style="font-size:11px">(уже добавлен)</span>':'')+'</span>'+
+      '<span class="pm-meta">'+meta.join(' · ')+'</span></label>';
+  }).join('');
+  ov.innerHTML='<div class="pm-box">'+
+    '<div class="pm-hdr"><b>Запросы из Вебмастера</b>'+
+      '<button type="button" class="pm-x" id="wmX">×</button></div>'+
+    '<div class="pm-tools"><label class="pm-all"><input type="checkbox" id="wmAll" checked> Выбрать все</label>'+
+      '<span class="muted" id="wmCnt" style="font-size:12px"></span></div>'+
+    '<div class="pm-list" id="wmList">'+rows+'</div>'+
+    '<div class="pm-foot"><button type="button" class="btn btn-ghost mini" id="wmCancel">Отмена</button>'+
+      '<button type="button" class="btn btn-primary mini" id="wmOk">Добавить выбранные</button></div>'+
+    '</div>';
+  document.body.appendChild(ov);
+  function upd(){ var n=ov.querySelectorAll('.pm-cb:checked:not([disabled])').length; var c=document.getElementById('wmCnt'); if(c) c.textContent='Выбрано: '+n; }
+  function close(){ ov.remove(); }
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  document.getElementById('wmX').addEventListener('click',close);
+  document.getElementById('wmCancel').addEventListener('click',close);
+  document.getElementById('wmAll').addEventListener('change',function(){ var on=this.checked;
+    ov.querySelectorAll('.pm-cb:not([disabled])').forEach(function(cb){ cb.checked=on; }); upd(); });
+  ov.querySelectorAll('.pm-cb').forEach(function(cb){ cb.addEventListener('change',upd); });
+  document.getElementById('wmOk').addEventListener('click',function(){
+    var qs=[]; ov.querySelectorAll('.pm-cb:checked:not([disabled])').forEach(function(cb){ qs.push(cb.getAttribute('data-q')); });
+    if(!qs.length){ alert('Отметьте хотя бы один запрос.'); return; }
+    var btn=this; btn.disabled=true; btn.textContent='Добавляю…';
+    fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
+      body:JSON.stringify({project:CUR.pid,action:'add',queries:qs})})
+      .then(function(r){return r.json();}).then(function(d){
+        if(!d.ok){ btn.disabled=false; btn.textContent='Добавить выбранные'; alert(d.error||'Ошибка'); return; }
+        close(); POS_FILTER=null; loadPositions();
+      })
+      .catch(function(){ btn.disabled=false; btn.textContent='Добавить выбранные'; alert('Ошибка сети.'); });
+  });
+  upd();
 }
 // Групповой съём: синхронно обновляем ВСЕ запросы батчами (по offset), с прогрессом
 function checkAllPositions(){
   if(!POS_DATA.length){ alert('Сначала добавьте запросы.'); return; }
   var btn=document.getElementById('posCheck'); if(btn){btn.disabled=true;btn.textContent='Проверяю…';}
+  var BATCH=6, totalFailed=0;
   function batch(offset){
     fetch('/api/positions.php',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',
-      body:JSON.stringify({project:CUR.pid,action:'check_all',offset:offset,limit:6})})
+      body:JSON.stringify({project:CUR.pid,action:'check_all',offset:offset,limit:BATCH})})
       .then(function(r){return r.json();})
       .then(function(d){
         if(!d.ok){ if(btn){btn.disabled=false;btn.textContent='Проверить позиции';} alert(d.error||'Ошибка'); return; }
         if(d.note==='not_configured'){ if(btn){btn.disabled=false;btn.textContent='Проверить позиции';} alert('Поиск по API не настроен в проекте.'); return; }
-        var done=Math.min((d.offset||0)+6, d.total||0);
+        totalFailed+=(d.failed||0);
+        var done=Math.min((d.offset||0)+BATCH, d.total||0);
         if(btn) btn.textContent='Проверяю '+done+'/'+(d.total||0)+'…';
         if(d.next!=null){ batch(d.next); return; }
-        if(d.matrix) POS_MATRIX=d.matrix;
-        if(d.items) renderPositions(d.items,d.summary);
         if(btn){ btn.disabled=false; btn.textContent='Проверить позиции'; }
+        loadPositions(); // перечитываем с учётом выбранного периода
+        if(totalFailed>0) alert('Не удалось снять '+totalFailed+' запрос(ов) из-за лимитов Яндекса. Нажмите «Проверить позиции» ещё раз через минуту, чтобы дособрать.');
       })
       .catch(function(){ if(btn){ btn.disabled=false; btn.textContent='Проверить позиции'; } alert('Ошибка сети.'); });
   }
@@ -1865,12 +2256,12 @@ function pollPositions(attempt){
     body:JSON.stringify({project:CUR.pid,action:'poll'})})
     .then(function(r){return r.json();})
     .then(function(d){
-      if(d.ok){ POS_MATRIX=d.matrix||POS_MATRIX; renderPositions(d.items,d.summary); }
       if(d.ok && d.pending>0 && attempt<12){
         if(btn) btn.textContent='Собираю ('+d.pending+' в очереди)…';
         setTimeout(function(){ pollPositions(attempt+1); }, 10000);
       } else {
         if(btn){ btn.disabled=false; btn.textContent='Проверить позиции'; }
+        loadPositions(); // перечитываем с учётом выбранного периода
         if(d.ok && d.pending>0) alert('Часть запросов ещё обрабатывается Яндексом — позиции появятся позже сами (ночной крон дособерёт).');
       }
     })
@@ -3740,7 +4131,7 @@ function projPanelHtml(d){
   // Вкладки проекта (перетаскиваемые, состояние запоминается): Страница, Позиции, ИИ-советы, Wordstat, История
   var seed=(d.project.domain||'').split('.')[0];
   // Определение вкладок: id + подпись. Порядок по умолчанию; реальный порядок применяется в wireTabs().
-  var TABDEFS=[['pages','Аудиты'],['pos','Позиции'],['ai','Задачи'],['ws','Wordstat'],['art','Статьи'],['aivis','AI-видимость'],['stat','Статистика'],['camp','Реклама']];
+  var TABDEFS=[['pages','Аудиты'],['pos','Позиции'],['ai','Задачи'],['ws','Wordstat'],['art','Статьи'],['aivis','AI-видимость'],['stat','Статистика'],['camp','Реклама'],['tovar','Товары']];
   h+='<div id="projTabs" style="margin-top:16px">';
   // Полоса вкладок
   h+='<div class="tabnav" id="tabNav">'+TABDEFS.map(function(t){
@@ -3762,7 +4153,8 @@ function projPanelHtml(d){
   // ── Позиции в Яндексе ──
   h+='<section class="tabpanel card" data-tab="pos">'+
     '<div class="tab-head"><b>Позиции в Яндексе</b>'+
-      '<div class="tab-actions"><select id="posRegion" class="an-select" title="Регион съёма позиций">'+regionOptions()+'</select>'+
+      '<div class="tab-actions">'+
+       '<select id="posRegion" class="an-select" title="Регион съёма позиций">'+regionOptions()+'</select>'+
        '<button class="btn btn-ghost mini" id="posAi" type="button">✦ ИИ-подбор</button>'+
        '<button class="btn btn-ghost mini" id="posImport" type="button">Импорт из Вебмастера</button>'+
        '<button class="btn btn-primary mini" id="posCheck" type="button">Проверить позиции</button></div></div>'+
@@ -3822,6 +4214,12 @@ function projPanelHtml(d){
   h+='<section class="tabpanel card" data-tab="camp">'+
     '<div class="tab-head"><b>Реклама</b></div>'+
     '<div id="campBox"><div class="muted" style="font-size:13px">Загружаю…</div></div>'+
+    '</section>';
+
+  // ── Товары: продажи по товарам из Битрикс24 (read-only) ──
+  h+='<section class="tabpanel card" data-tab="tovar">'+
+    '<div class="tab-head"><b>Товары</b><span class="muted" style="font-size:12.5px;margin-left:8px">продажи по заказам Битрикс24 за период</span></div>'+
+    '<div id="tovarBox"><div class="muted" style="font-size:13px">Загружаю…</div></div>'+
     '</section>';
 
   h+='</div></div>'; // /tabpanels /projTabs

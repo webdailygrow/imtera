@@ -514,6 +514,39 @@ try {
             }
         }
     }
+    // Доход (электронная коммерция) по кампаниям из Метрики — привязываем по имени кампании,
+    // независимо от целей. Плюс считаем ДРР (доля рекламных расходов = расход / доход).
+    if (!empty($ints['yandex_metrika']['ext_id'])) {
+        if (!isset($mtoken)) $mtoken = project_get_token($project_id, 'yandex_metrika');
+        $rcounter = $ints['yandex_metrika']['ext_id'];
+        if ($mtoken) {
+            require_once __DIR__ . '/../lib/yandex.php';
+            // Переиспользуем результат из блока конверсий, если он уже получен (без лишнего запроса).
+            $rm = isset($cm) && is_array($cm) ? $cm : yandex_metrika_direct_conversions($mtoken, $rcounter, $ov['from'], $ov['to'], $goals);
+            // Общий доход сайта за период — чтобы показывать столбец, если ecommerce включён,
+            // даже когда по кампаниям выручка ещё не привязалась.
+            $siteRev = yandex_metrika_ecommerce_total($mtoken, $rcounter, $ov['from'], $ov['to']);
+            if (!isset($rm['error'])) {
+                $nrev = isset($rm['nrev']) ? $rm['nrev'] : array();
+                $normR = function($s){ return function_exists('mb_strtolower') ? mb_strtolower(trim(preg_replace('/\s+/u',' ',$s)), 'UTF-8') : strtolower(trim(preg_replace('/\s+/u',' ',$s))); };
+                $RV = array(); foreach ($nrev as $k=>$v) $RV[$normR($k)] = (isset($RV[$normR($k)])?$RV[$normR($k)]:0) + (float)$v;
+                $totRev = 0.0;
+                foreach ($ov['items'] as &$it) {
+                    $key = $normR($it['name']);
+                    $rv = isset($RV[$key]) ? (float)$RV[$key] : 0.0;
+                    $it['revenue'] = $rv;
+                    $it['drr'] = $rv > 0 ? round(((float)$it['cost']) / $rv * 100, 1) : null; // ДРР, %
+                    $totRev += $rv;
+                }
+                unset($it);
+                $ov['totals']['revenue'] = $totRev;
+                $ov['totals']['drr'] = $totRev > 0 ? round(((float)$ov['totals']['cost']) / $totRev * 100, 1) : null;
+                // Столбец показываем, если есть выручка по кампаниям ИЛИ ecommerce активен на сайте.
+                $ov['hasRevenue'] = ($totRev > 0 || $siteRev > 0);
+            }
+        }
+    }
+
     // Баланс счёта + оценка «на сколько ещё хватит» (по среднему расходу за период).
     // Попадает в суточный кэш overview — для примерной оценки этого достаточно.
     if (!empty($ov['account'])) {
