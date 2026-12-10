@@ -1,0 +1,23 @@
+# ── seo-audit-ai.ru ──────────────────────────────────────────────────────
+# Лендинг и кабинет переехали на imtera.ru/seo-audit/ (+ бэкенд app.imtera.ru).
+# Этот домен оставляем живым только ради серверных эндпоинтов /api/ (OAuth-коллбэки
+# Яндекса, токены). Всё остальное 301-редиректим на новый адрес.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # www -> без www (301), чтобы не плодить дубли
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
+  # Всё, КРОМЕ /api/, уводим на imtera.ru/seo-audit/ (301).
+  # /api/ не трогаем — там OAuth-коллбэки и служебные запросы.
+  RewriteCond %{REQUEST_URI} !^/api/ [NC]
+  RewriteRule ^ https://imtera.ru/seo-audit/ [R=301,L]
+</IfModule>
+
+# Служебные эндпоинты /api/ не должны попадать в поиск.
+<IfModule mod_headers.c>
+  SetEnvIf Request_URI "^/api/" NOINDEX_AREA
+  Header set X-Robots-Tag "noindex, nofollow" env=NOINDEX_AREA
+</IfModule>

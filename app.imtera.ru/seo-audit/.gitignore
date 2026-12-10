@@ -1,0 +1,31 @@
+# Секреты и локальные данные — НИКОГДА в репозиторий
+config.php
+SECRETS.local.md
+
+# Бэкапы кода и дампы БД (лежат вне SaaS, но на всякий случай)
+backups/
+*.sql
+*.zip
+
+# Системное
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# Доступы и выгрузки витрины клиентов — НЕ в git (секреты/PII)
+crm_users.php
+crm_dash_data.html
+
+# Доступы к разделу «AI Финансы» — НЕ в git (секрет/хэш пароля)
+fin_users.php
+
+# Раздел «ИИ-агент» витрины: настройки ящика (пароль), адреса клиентов и переписка — НЕ в git
+crm_agent_mail.php
+crm_agent_mail_imtera.php
+crm_agent_data.json
+crm_agent_state.json
+
+# Токен Модульбанка раздела «AI Финансы» — НЕ в git
+fin_modulbank.php
