@@ -23,31 +23,69 @@ const kinds=['Игра','Тренировка'],roles=['Игрок','Орган�
 const tg=window.Telegram?.WebApp
 tg?.ready()
 tg?.expand()
+let expired=false
+function signIn(){
+ expired=true
+ sheet('Войдите заново','<p>Закройте приложение и нажмите «Старт» в чате бота. После входа проверьте «Мои записи».</p>'+btn('Закрыть приложение','tg?.close?.()','primary wide'))
+}
 async function request(data){
- const res=await fetch('/api/mini.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,pid,initData:tg?.initData||''})})
- const body=await res.json().catch(()=>null)
- if(!res.ok||!body)throw Error(body?.error?.message||'Не удалось загрузить данные')
- return body
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),15000)
+ try{
+  const endpoint=data.action==='join'?'/api/mini.php?action=join':'/api/mini.php'
+  const res=await fetch(endpoint,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,pid,initData:tg?.initData||''})})
+  const body=await res.json().catch(()=>null)
+  if(!res.ok||!body||body.error){
+   const error=Error(body?.error?.message||'Нет ответа от сервера')
+   error.code=res.status===401?'auth':body?.error?.code||'network'
+   throw error
+  }
+  return body
+ }catch(e){
+  if(typeof e.code==='string'&&e.name==='Error')throw e
+  throw Object.assign(Error('Не удалось связаться с сервером. Проверьте подключение.'),{code:'network'})
+ }finally{clearTimeout(timeout)}
 }
 async function sync(data=null,message=''){
  if(busy)return
  revision++
  busy=true
+ const joining=data?.action==='join',clubBefore=pid
+ let saved=false,uncertain=false
  try{
-   if(data)await request(data)
+   if(data){
+    try{await request(data);saved=true}
+    catch(e){
+     if(!joining||e.code!=='network')throw e
+     uncertain=true
+     if($('#submitjoin'))$('#submitjoin').textContent='Проверяем запись…'
+    }
+   }
+   if(!joining)modal.close()
+   const result=await request({action:'list',launch:!data||data.action==='switch'})
    modal.close()
-   const result=await request({action:'list',launch:true})
    if(pid!==result.pid||(weekly?weekStart(day)<weekStart(result.today):day<result.today)){weekly=false;day=result.today;page=0;kind=-1;level=place=''}
    ;({slug,self:myself,trainers,games,role,projects,pid,club,playerGames,places,today}=result)
    places=[...new Set(places.filter(Boolean))]
    if(!places.includes(place))place=''
    if(!role&&!playerGames&&page===2)page=0
    render()
+   if(joining){
+    const g=pid===clubBefore&&get(data.id),r=g&&mine(g)
+    if(r&&r.n===data.n&&g.state!=='cancel')message=r.wait?'Запись подтверждена · резерв':'Запись подтверждена · основной состав'
+    else {
+     const retry=g&&g.state==='open'&&!r&&!data.reg?btn('Повторить запись','join('+g.id+',false,'+data.n+')','primary wide'):''
+     sheet('Проверьте запись','<p>Не удалось подтвердить выбранное число мест. Сверьтесь с текущим составом.</p>'+retry+btn('Мои записи','modal.close();go(1)','soft wide'))
+     return
+    }
+   }
    if(message)toast(message)
    if(!data)queueMicrotask(()=>checkRelease(result.release))
  }catch(e){
    modal.close()
-   sheet('Расписание','<p>'+esc(e.message)+'</p>'+btn('Обновить','sync()','primary wide'))
+   if(e.code==='auth')return signIn()
+   const info=saved?'Изменения сохранены. Обновите расписание для проверки.':uncertain?'Связь прервалась. Проверьте «Мои записи» перед повторной заявкой.':e.message
+   sheet('Расписание','<p>'+esc(info)+'</p>'+btn('Обновить','sync()','primary wide'))
  }finally{busy=false}
 }
 const can=g=>role===2||(role===1||playerGames)&&g.owner, get=id=>games.find(g=>g.id===id), mine=g=>g.rows.find(r=>r.me),sum=rows=>rows.reduce((n,r)=>n+r.n,0),free=g=>g.cap-g.extra-sum(g.rows.filter(r=>!r.wait))
@@ -84,25 +122,53 @@ ${btn(g.rows.filter(r=>!r.wait).slice(0,4).map((r,i)=>avatar(r,i)).join('')+'<b>
 function render(){
 let list=games.filter(g=>page===0?(weekly?g.day>=day&&g.day<=date(6,at(day)):g.day===day)&&matches(g):page===1?mine(g):can(g)).sort((a,b)=>(a.day+a.start).localeCompare(b.day+b.start))
 $('main').innerHTML=`<header>
-<div class="flex">${slug==='sunvolley'?'<img class="logo" alt="SunVolley" src="logo.webp?v=${release}">':'<strong>Imtera</strong>'}${role===2?btn('Проекты '+icon('down'),'choose()','role'):''}</div><div><h1>${tabs[page]}</h1></div></header>
+<div class="flex">${slug==='sunvolley'?'<img class="logo" alt="SunVolley" src="logo.webp?v=${release}">':'<strong>Imtera</strong>'}<div class="flex">${btn(myself.skill?myself.skill+'.0':'Уровень','skillGuide()','skill-badge','Мой уровень')}${btn(avatar(myself),'go(3)','my-avatar','Открыть профиль')}</div></div><div class="flex"><h1>${tabs[page]}</h1>${role===2?btn('Проекты '+icon('down'),'choose()','role'):''}</div></header>
 <section>${page===0?calendar():''}${page===3?profile():`${(role||playerGames)&&page!==1?btn(icon('plus')+'Создать игру','edit()','acid wide'):''}${list.map(card).join('')||'<article class="empty"><h3>Здесь пока пусто</h3>'+btn('К расписанию','weekly=false;day=today;go(0)','soft wide')+'</article>'}`}</section>
 <nav>${tabs.map((t,i)=>i===2&&!role&&!playerGames?'':btn(icon(['cal','list','gear','user'][i])+t,'go('+i+')',i===page?'on':'')).join('')}</nav>`
 }
 function profile(){
- return '<article>'+btn(avatar(myself)+esc(myself.name),'player('+myself.player+')','player-link')+'<small>'+esc(club)+' · '+roles[role]+'</small>'+btn('История записей','player('+myself.player+')','primary wide')+btn('Обновить расписание','sync()','soft wide')+'</article>'
+ return '<article>'+btn(avatar(myself)+esc(myself.name),'player('+myself.player+')','player-link')+'<small>'+esc(club)+' · '+roles[role]+'</small>'+btn('Настройки','settings()','soft wide')+btn('История записей','player('+myself.player+')','primary wide')+btn('Обновить расписание','sync()','soft wide')+'</article>'
+}
+function settings(){
+ sheet('Настройки','<h3>Пляжный волейбол</h3>'+btn((myself.skill?myself.skill+'.0 · '+skillLevels[myself.skill-1]:'Выбрать уровень')+icon('right'),'skillGuide()','primary wide')+'<p>Ваш уровень сохраняется для всех клубов в этом аккаунте.</p>'+(myself.skill?btn('Скрыть уровень','saveSkill(0)','soft wide'):''))
+}
+function saveSkill(skill){sync({action:'setLevel',skill},skill?'Уровень сохранён':'Уровень сброшен')}
+function skillGuide(){
+ const hints=[
+  'Осваиваю движение по песку. Получается подать через сетку, но после приёма мяч часто уходит от напарника.',
+  'Принимаю простую подачу и зову мяч. С напарником иногда удаётся сыграть в три касания.',
+  'Регулярно довожу приём до напарника, даю удобную передачу и направляю атаку в свободную зону.',
+  'Выбираю между ударом и накатом, подаю в заданную зону. Договариваюсь с напарником, кто закрывает линию и диагональ.',
+  'Держу приём под давлением, читаю блок и меняю направление атаки. После защиты быстро перехожу в нападение.',
+  'Стабильно играю на турнирах против сильных пар. Меняю тактику по ходу сета, учитываю ветер и сохраняю точность на решающих мячах.'
+ ]
+ sheet('Мой уровень','<h3>Пляжный волейбол · 2 × 2</h3><p>Вспомните последние несколько игр. Выберите то, что получается регулярно. Если сомневаетесь между ступенями, начните с меньшей.</p><form id="skills">'+skillLevels.map((label,i)=>`<label class="skill-option"><input type="radio" name="skill" value="${i+1}" ${myself.skill===i+1?'checked':''}><span><b>${i+1}.0 · ${label}</b><small>${hints[i]}</small></span></label>`).join('')+'<p>Это самооценка. Она не ограничивает запись на игры.</p><button class="primary wide" disabled>Сохранить уровень</button></form>')
+ const form=$('#skills')
+ form.onchange=()=>{form.querySelector('button').disabled=false}
+ form.onsubmit=e=>{e.preventDefault();saveSkill(Number(new FormData(form).get('skill')))}
 }
 function select(label,id,items,value){return '<label>'+label+'<select id="'+id+'">'+items.map(x=>'<option value="'+esc(x)+'" '+(x===value?'selected':'')+'>'+esc(x||'Все')+'</option>').join('')+'</select></label>'}
 function filters(){sheet('Фильтры',select('Площадка','loc',['',...new Set([...places,...games.map(g=>g.place).filter(Boolean)])],place)+select('Уровень','lvl',['',...new Set([...skillLevels,...games.flatMap(g=>parseLevels(g.level))])],level)+btn('Применить',"place=$('#loc').value;level=$('#lvl').value;modal.close();render()",'primary wide'))}
-function join(id,admin=false){
+function join(id,admin=false,seats=1){
 let g=get(id),me=admin?null:mine(g)
 sheet(admin?'Добавить участника':me?'Моя запись':'Запись на занятие',`<h3>${esc(g.name)}</h3><small>${fmt(g.day)} · ${g.start} · ${esc(g.place)}</small>
 <form id="joinform">${admin?'<label>Имя участника<input required maxlength="35" placeholder="Имя и фамилия" id="guest"></label>':''}
-${select('Количество мест','count',[1,2,3,4,5],me?.n||1)}<p id="cost"></p><button class="primary wide" id="submitjoin"></button></form>`)
+${select('Количество мест','count',[1,2,3,4,5],me?.n||seats)}<p id="cost"></p><button class="primary wide" type="button" aria-live="polite" id="submitjoin"></button></form>`)
 let wait,n
 function calc(){n=+$('#count').value;wait=n>free(g)+(me&&!me.wait?me.n:0);$('#cost').textContent=(wait?'Вся группа попадёт в резерв. ':'')+'Итого '+(n*g.price).toLocaleString('ru')+' ₽';$('#submitjoin').textContent=wait?'Подтвердить резерв':me?'Сохранить':admin?'Добавить':'Подтвердить запись'}
 calc();$('#count').onchange=calc
-$('#joinform').onsubmit=e=>{e.preventDefault();let name=admin?$('#guest').value.trim():'Вы'
+const form=$('#joinform'),submit=$('#submitjoin')
+form.onsubmit=e=>{e.preventDefault();submit.click()}
+submit.onclick=()=>{
+if(submit.disabled)return
+if(busy){$('#cost').textContent='Дождитесь ответа на предыдущий запрос';return}
+if(admin&&!form.reportValidity())return
+calc()
+let name=admin?$('#guest').value.trim():'Вы'
 if(!name||admin&&g.rows.some(r=>r.name.toLowerCase()===name.toLowerCase())){$('#cost').textContent='Укажите другое имя';return}
+submit.disabled=true
+submit.textContent='Отправляем заявку…'
+$('#count').disabled=true
 sync({action:admin?'guest':'join',id,n,wait,name,reg:me?.id},wait?'Запись в резерве':'Запись сохранена')}
 }
 function venue(id,manage){
@@ -187,7 +253,7 @@ sync({...data,id,key,action:id?'update':'create'},id?'Изменения сох�
 // Ignore an in-flight read if a write or another dialog superseded it.
 let revision=0,refreshing=false
 async function refreshGames(){
- if(document.hidden||busy||refreshing||!pid||(modal.open&&!rosterView))return
+ if(expired||document.hidden||busy||refreshing||!pid||(modal.open&&!rosterView))return
  const version=revision,view=modal.open?rosterView:null
  refreshing=true
  try{
@@ -196,13 +262,14 @@ async function refreshGames(){
   if(checkRelease(next.release))return
   if(next.pid!==pid||next.role!==role||next.playerGames!==playerGames||next.today!==today){await sync();return}
   trainers=next.trainers
-  if(JSON.stringify(next.games)===JSON.stringify(games)&&JSON.stringify(next.places)===JSON.stringify(places))return
+  if(next.self.skill===myself.skill&&JSON.stringify(next.games)===JSON.stringify(games)&&JSON.stringify(next.places)===JSON.stringify(places))return
+  myself=next.self
   games=next.games
   places=[...new Set(next.places.filter(Boolean))]
   if(!places.includes(place))place=''
   render()
   if(view){if(get(view.id))detail(view.id,view.manage);else modal.close()}
- }catch(e){toast(e.message)}finally{refreshing=false}
+ }catch(e){if(e.code==='auth'&&!busy&&version===revision&&!modal.open)signIn();else toast(e.message)}finally{refreshing=false}
 }
 setInterval(refreshGames,15000)
 document.addEventListener('visibilitychange',refreshGames)

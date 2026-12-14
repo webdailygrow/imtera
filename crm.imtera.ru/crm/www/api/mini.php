@@ -60,6 +60,15 @@ if ($action==='switch') {
     queryMini("UPDATE bot_users SET active_project_id=? WHERE tg_id=?",[$target,$tg]);
     json_out(['ok'=>true]);
 }
+// A player's beach volleyball self-assessment follows their signed Telegram account.
+if ($action==='setLevel') {
+    if (($in['pid']??0)!==$pid) forbidden();
+    $skill=$in['skill']??null;
+    if (!is_int($skill) || $skill<0 || $skill>6) fail('skill','Выберите уровень из списка');
+    if (!$skill) queryMini("DELETE FROM mini_player_levels WHERE tg_id=?",[$tg]);
+    else queryMini("INSERT INTO mini_player_levels(tg_id,skill) VALUES(?,?) ON DUPLICATE KEY UPDATE skill=VALUES(skill)",[$tg,$skill]);
+    json_out(['ok'=>true]);
+}
 if ($action==='profile') {
     if (($in['pid']??0)!==$pid) forbidden();
     json_out(playerProfile($pid,(int)($in['player']??$cid),$cid));
@@ -119,7 +128,7 @@ if ($action==='list') {
     $entry=dirname(__DIR__).'/mini/index.html';
     $release=null;
     if (is_file($entry) && preg_match('~app[.]js[?]v=([a-f0-9]{16})"~',file_get_contents($entry),$match)) $release=$match[1];
-    json_out(['release'=>$release,'slug'=>$actor['slug'],'self'=>['player'=>$cid,'name'=>$profile?:'Мой профиль','photo'=>$photo],'role'=>$role,'projects'=>$projects,'pid'=>$pid,'playerGames'=>$playerGames,'club'=>$actor['name'],'today'=>$today,'games'=>$items,
+    json_out(['release'=>$release,'slug'=>$actor['slug'],'self'=>['skill'=>(int)queryMini('SELECT skill FROM mini_player_levels WHERE tg_id=?',[$tg])->fetchColumn(),'player'=>$cid,'name'=>$profile?:'Мой профиль','photo'=>$photo],'role'=>$role,'projects'=>$projects,'pid'=>$pid,'playerGames'=>$playerGames,'club'=>$actor['name'],'today'=>$today,'games'=>$items,
       'trainers'=>$role?queryMini("SELECT name FROM trainers WHERE project_id=? AND active=1 ORDER BY sort,id",[$pid])->fetchAll(PDO::FETCH_COLUMN):[],
       'places'=>array_column($venues,'name')]);
 }
