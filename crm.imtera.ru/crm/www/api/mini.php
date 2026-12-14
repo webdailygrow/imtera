@@ -98,9 +98,10 @@ if ($action==='list') {
     $items=[];
     $today=date('Y-m-d');
     $games=queryMini($base." AND g.d>=? ORDER BY g.d,g.time_start",[$pid,$today]);
-    $rows=queryMini("SELECT r.id,r.game_id,r.seats,r.status,r.paid,c.name,c.id AS cid,a.photo FROM game_registrations r
+    $rows=queryMini("SELECT r.id,r.game_id,r.seats,r.status,r.paid,c.name,c.id AS cid,a.photo,l.skill FROM game_registrations r
         JOIN games g ON g.id=r.game_id AND g.project_id=r.project_id
         JOIN clients c ON c.id=r.client_id AND c.project_id=g.project_id
+        LEFT JOIN mini_player_levels l ON l.tg_id=c.tg_id
         LEFT JOIN mini_avatars a ON a.client_id=c.id AND a.project_id=g.project_id
         WHERE g.project_id=? AND g.d>=? AND r.status IN ('active','reserve') ORDER BY r.created_at,r.id",[$pid,$today]);
     $groups=[];
@@ -113,7 +114,7 @@ if ($action==='list') {
         foreach ($groups[$g['id']]??[] as $r) {
             $me=(int)$r['cid']===$cid;
             $joined=$joined||$me;
-            $members[]=['player'=>(int)$r['cid'],'photo'=>$me?$photo:$r['photo'],'id'=>($admin||$me)?(int)$r['id']:null,'me'=>$me,
+            $members[]=['player'=>(int)$r['cid'],'skill'=>(int)$r['skill'],'photo'=>$me?$photo:$r['photo'],'id'=>($admin||$me)?(int)$r['id']:null,'me'=>$me,
               'name'=>$me?(($profile?:$r['name']).' (Вы)'):($admin?$r['name']:tg_short_name($r['name'])),
               'n'=>(int)$r['seats'],'wait'=>$r['status']==='reserve','paid'=>(bool)$r['paid']];
         }

@@ -3,10 +3,11 @@ declare(strict_types=1);
 
 // Loaded by mini.php only after Telegram verification and club selection.
 function playerInfo(int $pid,int $id): array {
-    $row=queryMini("SELECT c.name,a.photo FROM clients c LEFT JOIN mini_avatars a
-        ON a.client_id=c.id AND a.project_id=c.project_id WHERE c.project_id=? AND c.id=?",[$pid,$id])->fetch();
+    $row=queryMini("SELECT c.name,a.photo,l.skill FROM clients c LEFT JOIN mini_avatars a
+        ON a.client_id=c.id AND a.project_id=c.project_id
+        LEFT JOIN mini_player_levels l ON l.tg_id=c.tg_id WHERE c.project_id=? AND c.id=?",[$pid,$id])->fetch();
     if (!$row) forbidden();
-    return ['player'=>$id,'name'=>tg_short_name($row['name']),'photo'=>$row['photo']];
+    return ['player'=>$id,'skill'=>(int)$row['skill'],'name'=>tg_short_name($row['name']),'photo'=>$row['photo']];
 }
 
 function playerProfile(int $pid,int $id,int $self): array {

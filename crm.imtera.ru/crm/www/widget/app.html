@@ -29,8 +29,8 @@ nav .on svg{background:#f7e38b;border-radius:10px;width:40px;padding:2px 0}
 nav .on{font-weight:700}
 .week .on i{background:#f7e38b}
 .tag.warm{background:#ffead2;color:#914900}
-@font-face{font-family:Gilroy;src:url(body.ttf?v=f1b2176224e7dc35)}
-@font-face{font-family:Bebas;src:url(head.ttf?v=f1b2176224e7dc35)}
+@font-face{font-family:Gilroy;src:url(body.ttf?v=54e75f25e06b3f5c)}
+@font-face{font-family:Bebas;src:url(head.ttf?v=54e75f25e06b3f5c)}
 
 .avatar{position:relative;overflow:hidden;background:#f7e38b;flex-shrink:0}
 .avatar img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
@@ -64,7 +64,16 @@ dialog input,dialog select,dialog textarea{color-scheme:light;caret-color:#173c8
 .paid{color:#146044;background:#dcf6df;padding:4px 7px;border-radius:15px;white-space:nowrap;font-size:12px}
 .my-avatar{padding:0;color:#323131}
 .my-avatar .avatar{width:38px;height:38px;border-color:#fff5}
-.skill-badge{border-radius:20px;padding:7px 13px;background:#f7e38b;color:#262421;font-weight:700;min-height:34px}
+.rated{position:relative;min-width:0}
+.rated .player-link{gap:20px;max-width:100%}
+.rated .player-link .avatar{flex:0 0 44px;height:44px;font-size:15px}
+.rated .skill-badge{position:absolute;top:0;left:27px;min-height:28px;min-width:28px;padding:0 4px;color:white;background:#22794f;border:2px solid white;border-radius:18px;font:700 12px/1 Arial;font-variant-numeric:tabular-nums}
+.rated .skill-badge:after{content:'';position:absolute;inset:-6px}
+.player-hero .rated{flex:none;margin-right:8px}
+.player-hero .skill-badge{top:-4px;left:42px;min-height:32px;min-width:32px;font-size:13px}
+.player-hero small{display:block}
+.person>span{flex:0 0 auto}
+.person>.soft{flex-shrink:0}
 header .role{margin-top:12px;padding:7px 10px;gap:3px}
 #skills .skill-option{display:flex;align-items:flex-start;gap:12px;padding:14px 12px;margin:8px 0;border:1px solid #dedbd3;border-radius:16px;background:#fff;color:#323131}
 #skills input{flex:0 0 18px;width:18px;height:18px;padding:0;margin:0;accent-color:#323131;appearance:auto}
@@ -72,7 +81,7 @@ header .role{margin-top:12px;padding:7px 10px;gap:3px}
 .skill-option b{font-size:16px}
 .skill-option small{display:block;font-weight:400;margin-top:5px;font-size:14px;color:#514f49}
 #skills button{position:sticky;bottom:0}
-</style><link rel="stylesheet" href="/mini/levels.css?v=f1b2176224e7dc35"><script src="/mini/levels.js?v=f1b2176224e7dc35"></script>
+</style><link rel="stylesheet" href="/mini/levels.css?v=54e75f25e06b3f5c"><script src="/mini/levels.js?v=54e75f25e06b3f5c"></script>
 <main><section>Загружаем расписание…</section></main><dialog></dialog><aside></aside>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=f1b2176224e7dc35"></script></html>
+<script src="app.js?v=54e75f25e06b3f5c"></script></html>

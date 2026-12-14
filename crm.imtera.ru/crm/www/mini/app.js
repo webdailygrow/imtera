@@ -122,19 +122,18 @@ ${btn(g.rows.filter(r=>!r.wait).slice(0,4).map((r,i)=>avatar(r,i)).join('')+'<b>
 function render(){
 let list=games.filter(g=>page===0?(weekly?g.day>=day&&g.day<=date(6,at(day)):g.day===day)&&matches(g):page===1?mine(g):can(g)).sort((a,b)=>(a.day+a.start).localeCompare(b.day+b.start))
 $('main').innerHTML=`<header>
-<div class="flex">${slug==='sunvolley'?'<img class="logo" alt="SunVolley" src="logo.webp?v=${release}">':'<strong>Imtera</strong>'}<div class="flex">${btn(myself.skill?myself.skill+'.0':'Уровень','skillGuide()','skill-badge','Мой уровень')}${btn(avatar(myself),'go(3)','my-avatar','Открыть профиль')}</div></div><div class="flex"><h1>${tabs[page]}</h1>${role===2?btn('Проекты '+icon('down'),'choose()','role'):''}</div></header>
+<div class="flex">${slug==='sunvolley'?'<img class="logo" alt="SunVolley" src="logo.webp?v=${release}">':'<strong>Imtera</strong>'}<div class="flex">${btn(avatar(myself),'go(3)','my-avatar','Открыть профиль')}</div></div><div class="flex"><h1>${tabs[page]}</h1>${role===2?btn('Проекты '+icon('down'),'choose()','role'):''}</div></header>
 <section>${page===0?calendar():''}${page===3?profile():`${(role||playerGames)&&page!==1?btn(icon('plus')+'Создать игру','edit()','acid wide'):''}${list.map(card).join('')||'<article class="empty"><h3>Здесь пока пусто</h3>'+btn('К расписанию','weekly=false;day=today;go(0)','soft wide')+'</article>'}`}</section>
 <nav>${tabs.map((t,i)=>i===2&&!role&&!playerGames?'':btn(icon(['cal','list','gear','user'][i])+t,'go('+i+')',i===page?'on':'')).join('')}</nav>`
 }
 function profile(){
- return '<article>'+btn(avatar(myself)+esc(myself.name),'player('+myself.player+')','player-link')+'<small>'+esc(club)+' · '+roles[role]+'</small>'+btn('Настройки','settings()','soft wide')+btn('История записей','player('+myself.player+')','primary wide')+btn('Обновить расписание','sync()','soft wide')+'</article>'
+ return '<article>'+ratedPlayer(myself)+'<small>'+esc(club)+' · '+roles[role]+'</small>'+btn('Настройки','settings()','soft wide')+btn('История записей','player('+myself.player+')','primary wide')+btn('Обновить расписание','sync()','soft wide')+'</article>'
 }
 function settings(){
  sheet('Настройки','<h3>Пляжный волейбол</h3>'+btn((myself.skill?myself.skill+'.0 · '+skillLevels[myself.skill-1]:'Выбрать уровень')+icon('right'),'skillGuide()','primary wide')+'<p>Ваш уровень сохраняется для всех клубов в этом аккаунте.</p>'+(myself.skill?btn('Скрыть уровень','saveSkill(0)','soft wide'):''))
 }
 function saveSkill(skill){sync({action:'setLevel',skill},skill?'Уровень сохранён':'Уровень сброшен')}
-function skillGuide(){
- const hints=[
+const skillHints=[
   'Осваиваю движение по песку. Получается подать через сетку, но после приёма мяч часто уходит от напарника.',
   'Принимаю простую подачу и зову мяч. С напарником иногда удаётся сыграть в три касания.',
   'Регулярно довожу приём до напарника, даю удобную передачу и направляю атаку в свободную зону.',
@@ -142,7 +141,21 @@ function skillGuide(){
   'Держу приём под давлением, читаю блок и меняю направление атаки. После защиты быстро перехожу в нападение.',
   'Стабильно играю на турнирах против сильных пар. Меняю тактику по ходу сета, учитываю ветер и сохраняю точность на решающих мячах.'
  ]
- sheet('Мой уровень','<h3>Пляжный волейбол · 2 × 2</h3><p>Вспомните последние несколько игр. Выберите то, что получается регулярно. Если сомневаетесь между ступенями, начните с меньшей.</p><form id="skills">'+skillLevels.map((label,i)=>`<label class="skill-option"><input type="radio" name="skill" value="${i+1}" ${myself.skill===i+1?'checked':''}><span><b>${i+1}.0 · ${label}</b><small>${hints[i]}</small></span></label>`).join('')+'<p>Это самооценка. Она не ограничивает запись на игры.</p><button class="primary wide" disabled>Сохранить уровень</button></form>')
+function badge(skill,back){
+ if(!skillLevels[skill-1])return ''
+ return btn(skill+'.0','showSkill('+skill+','+back+')','skill-badge','Уровень '+skill+'.0 · '+skillLevels[skill-1])
+}
+function ratedPlayer(r,game=0,manage=false){
+ const open='player('+r.player+','+game+','+manage+')'
+ const back=game?'()=>detail('+game+','+manage+')':'()=>modal.close()'
+ return '<div class="rated">'+btn(avatar(r)+esc(r.name),open,'player-link')+badge(r.skill,back)+'</div>'
+}
+function showSkill(skill,back){
+ sheet('Уровень игрока','<h3>'+skill+'.0 · '+esc(skillLevels[skill-1])+'</h3><p>'+skillHints[skill-1]+'</p><p>Игрок выбрал этот уровень сам. Изменить свой можно в профиле в разделе «Настройки».</p>'+btn('Назад','','primary wide'))
+ modal.querySelector('.primary').onclick=back
+}
+function skillGuide(){
+ sheet('Мой уровень','<h3>Пляжный волейбол · 2 × 2</h3><p>Вспомните последние несколько игр. Выберите то, что получается регулярно. Если сомневаетесь между ступенями, начните с меньшей.</p><form id="skills">'+skillLevels.map((label,i)=>`<label class="skill-option"><input type="radio" name="skill" value="${i+1}" ${myself.skill===i+1?'checked':''}><span><b>${i+1}.0 · ${label}</b><small>${skillHints[i]}</small></span></label>`).join('')+'<p>Это самооценка. Она не ограничивает запись на игры.</p><button class="primary wide" disabled>Сохранить уровень</button></form>')
  const form=$('#skills')
  form.onchange=()=>{form.querySelector('button').disabled=false}
  form.onsubmit=e=>{e.preventDefault();saveSkill(Number(new FormData(form).get('skill')))}
@@ -195,7 +208,7 @@ function confirmDemo(id){
 }
 function detail(id,manage=false){
 let g=get(id),me=mine(g),open=g.state==='open',admin=manage&&can(g)&&g.state!=='cancel'
-let rows=[false,true].map(wait=>'<h3>'+(wait?'Резерв':'Основной состав')+' · '+sum(g.rows.filter(r=>r.wait===wait))+'</h3>'+(g.rows.map((r,i)=>r.wait!==wait?'':`<div class="flex person">${btn(avatar(r)+esc(r.name),'player('+r.player+','+id+','+admin+')','player-link')}<span>${r.n>1?'× '+r.n:''} ${r.paid?'<b class="paid" aria-label="Оплачено" title="Оплачено">✓</b>':demoPaid(g,r)?'<b class="paid" aria-label="Тестовая оплата">✓</b>':''}</span>${admin?btn('Изменить','person('+id+','+i+')','soft'):''}</div>`).join('')||'<small>Пока никого</small>')).join('')
+let rows=[false,true].map(wait=>'<h3>'+(wait?'Резерв':'Основной состав')+' · '+sum(g.rows.filter(r=>r.wait===wait))+'</h3>'+(g.rows.map((r,i)=>r.wait!==wait?'':`<div class="flex person">${ratedPlayer(r,id,admin)}<span>${r.n>1?'× '+r.n:''} ${r.paid?'<b class="paid" aria-label="Оплачено" title="Оплачено">✓</b>':demoPaid(g,r)?'<b class="paid" aria-label="Тестовая оплата">✓</b>':''}</span>${admin?btn('Изменить','person('+id+','+i+')','soft'):''}</div>`).join('')||'<small>Пока никого</small>')).join('')
 sheet(g.name,`<p>${kinds[g.kind]} · ${fmt(g.day)} · ${g.start} – ${g.end} · ${g.price} ₽</p>
 ${btn(icon('pin')+esc(g.place)+icon('right'),'venue('+id+','+admin+')','soft wide')}${g.court?'<p>'+esc(g.court)+'</p>':''}
 ${admin?btn('Редактировать','edit('+id+')','soft wide')+ (open?btn('+ Добавить участника','join('+id+',true)','acid wide'):''):can(g)&&g.state!=='cancel'?btn('Управление игрой','detail('+id+',true)','soft wide'):''}
@@ -287,7 +300,7 @@ async function player(id,game=0,manage=false){
   const d=await request({action:'profile',player:id})
   const me=id===myself.player
   const events=d.events.map(e=>line(e.title||(e.kind==='game'?'Игра':'Тренировка'),fullDay(e.d)+' · '+e.time_start)).join('')
-  sheet('Профиль игрока',`<div class="player-hero">${avatar(me?myself:d)}<div><h2>${esc(me?myself.name:d.name)}</h2><small>${esc(club)}</small></div></div>
+  sheet('Профиль игрока',`<div class="player-hero"><div class="rated">${avatar(me?myself:d)}${badge(d.skill,'()=>player('+id+','+game+','+manage+')')}</div><div><h2>${esc(me?myself.name:d.name)}</h2><small>${esc(club)}</small>${d.skill?'<small>'+esc(skillLevels[d.skill-1])+'</small>':''}</div></div>
     <h3>История записей</h3><p>Игры · ${d.counts.game} &nbsp; Тренировки · ${d.counts.training}</p>
     ${events?'<small>Последние записи в основном составе</small>'+events:'<p>Пока нет прошедших занятий.</p>'}
     ${d.tournaments.length?'<h3>Турниры</h3>'+d.tournaments.map(t=>line(t.name,fullDay(t.day))).join(''):''}
