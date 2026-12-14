@@ -160,11 +160,11 @@ function ratedPlayer(r,game=0,manage=false){
  return '<div class="rated">'+btn(avatar(r)+esc(r.name),open,'player-link')+badge(r.skill,back)+'</div>'
 }
 function showSkill(skill,back){
- sheet('Уровень игрока','<h3>'+skill+'.0 · '+esc(skillLevels[skill-1])+'</h3><p>'+skillHints[skill-1]+'</p><p>Это самооценка по клубной шкале. Изменить свой можно в профиле в разделе «Настройки».</p>'+btn('Назад','','primary wide'))
+ sheet('Уровень игрока','<h3>'+skill+'.0 · '+esc(skillLevels[skill-1])+'</h3><p>'+skillHints[skill-1]+'</p>'+btn('Назад','','primary wide'))
  modal.querySelector('.primary').onclick=back
 }
 function skillGuide(){
- sheet('Мой уровень','<h3>Пляжный волейбол · 2 × 2</h3><p>Вспомните последние несколько игр. Выберите то, что получается регулярно. Если сомневаетесь между ступенями, начните с меньшей.</p><form id="skills">'+skillLevels.map((label,i)=>`<label class="skill-option"><input type="radio" name="skill" value="${i+1}" ${myself.skill===i+1?'checked':''}><span><b>${i+1}.0 · ${label}</b><small>${skillHints[i]}</small></span></label>`).join('')+'<p>Это клубная самооценка. Она не присваивает спортивный разряд и не ограничивает запись на игры.</p><button class="primary wide" disabled>Сохранить уровень</button></form>')
+ sheet('Мой уровень','<h3>Пляжный волейбол · 2 × 2</h3><p>Вспомните последние несколько игр. Выберите то, что получается регулярно. Если сомневаетесь между ступенями, начните с меньшей.</p><form id="skills">'+skillLevels.map((label,i)=>`<label class="skill-option"><input type="radio" name="skill" value="${i+1}" ${myself.skill===i+1?'checked':''}><span><b>${i+1}.0 · ${label}</b><small>${skillHints[i]}</small></span></label>`).join('')+'<button class="primary wide" disabled>Сохранить уровень</button></form>')
  const form=$('#skills')
  form.onchange=()=>{form.querySelector('button').disabled=false}
  form.onsubmit=e=>{e.preventDefault();saveSkill(Number(new FormData(form).get('skill')))}
