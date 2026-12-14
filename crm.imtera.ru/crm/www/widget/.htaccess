@@ -1,2 +1,7 @@
 AddType "application/javascript; charset=utf-8" .js
 AddType "text/css; charset=utf-8" .css
+<IfModule mod_headers.c>
+  <FilesMatch "^(index|app)[.]html$">
+    Header always set Cache-Control "no-store, max-age=0"
+  </FilesMatch>
+</IfModule>
