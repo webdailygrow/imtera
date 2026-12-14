@@ -21,7 +21,7 @@ function tg_filled_others(PDO $pdo, array $g, int $exceptCid): int {
 
 // Карточка: ['text'=>..., 'reply_markup'=>json]. null — если тренировка не найдена.
 function tg_event_card(PDO $pdo, int $gid): ?array {
-    $st = $pdo->prepare("SELECT * FROM games WHERE id=? AND kind='training'");
+    $st = $pdo->prepare("SELECT * FROM games WHERE id=? AND kind IN ('game','training')");
     $st->execute([$gid]); $g = $st->fetch();
     if (!$g) return null;
 
@@ -32,7 +32,7 @@ function tg_event_card(PDO $pdo, int $gid): ?array {
     $ps->execute([$gid]); $people = $ps->fetchAll();
 
     $cap = (int)$g['capacity'];
-    $title = trim((string)$g['title']) ?: 'Тренировка';
+    $title = trim((string)$g['title']) ?: ($g['kind']==='game'?'Игра':'Тренировка');
     $when  = ru_when($g['d'], $g['time_start'], $g['time_end']);
     $loc   = trim((string)$g['location']);
     $tr    = trim((string)$g['courts_label']);
@@ -79,21 +79,29 @@ function tg_profile_link(string $name, ?string $username, int $tgId): string {
 }
 
 // Отправить карточку события в чат.
-function tg_event_post(PDO $pdo, $chatId, int $gid): void {
-    $card = tg_event_card($pdo, $gid);
-    if (!$card) { tg_api('sendMessage', ['chat_id' => (string)$chatId, 'text' => 'Тренировка не найдена или снята.']); return; }
+function tg_event_post(PDO $pdo, $chatId, int $gid, int $tgId): void {
+    $check=$pdo->prepare("SELECT 1 FROM games g JOIN bot_users b ON b.active_project_id=g.project_id WHERE g.id=? AND b.tg_id=?");
+    $check->execute([$gid,$tgId]);
+    $card = $check->fetchColumn() ? tg_event_card($pdo, $gid) : null;
+    if (!$card) { tg_api('sendMessage', ['chat_id' => (string)$chatId, 'text' => 'Событие не найдено или снята.']); return; }
     tg_api('sendMessage', ['chat_id' => (string)$chatId, 'text' => $card['text'],
         'parse_mode' => 'HTML', 'disable_web_page_preview' => 'true', 'reply_markup' => $card['reply_markup']]);
 }
 
 // Применить действие (join/leave/plus/minus) по callback. Возвращает текст тоста.
 function tg_event_apply(PDO $pdo, int $gid, int $tgId, string $action, array $from): string {
-    $st = $pdo->prepare("SELECT * FROM games WHERE id=? AND kind='training'");
+    $st = $pdo->prepare("SELECT * FROM games WHERE id=? AND kind IN ('game','training') FOR UPDATE");
     $st->execute([$gid]); $g = $st->fetch();
-    if (!$g) return 'Тренировка не найдена';
+    if (!$g) return 'Событие не найдено';
     if (($g['status'] ?? '') !== 'open') return 'Запись закрыта';
 
+    $tz=new DateTimeZone('Europe/Moscow');
+    if ($action!=='leave' && ((new DateTimeImmutable($g['d'].' '.$g['time_start'],$tz))->getTimestamp()<=time()
+        || ($g['reg_deadline'] && (new DateTimeImmutable($g['reg_deadline'],$tz))->getTimestamp()<time()))) return 'Запись завершена';
     $projId = (int)$g['project_id'];
+    $active=$pdo->prepare("SELECT active_project_id FROM bot_users WHERE tg_id=?");
+    $active->execute([$tgId]);
+    if ((int)$active->fetchColumn()!==$projId) return 'Откройте клуб через кнопку «Старт»';
     $cid = ensure_client($pdo, $projId, $tgId, $from['first_name'] ?? null, $from['last_name'] ?? null);
 
     // текущая регистрация клиента
@@ -145,7 +153,9 @@ function tg_handle_callback(PDO $pdo, array $cq): void {
         tg_api('answerCallbackQuery', ['callback_query_id' => $cbId]);
         return;
     }
+    $pdo->beginTransaction();
     $toast = tg_event_apply($pdo, (int)$m[2], $tgId, $m[1], $from);
+    $pdo->commit();
     tg_api('answerCallbackQuery', ['callback_query_id' => $cbId, 'text' => $toast]);
     // обновить ту же карточку
     $msg = $cq['message'] ?? null;
@@ -167,7 +177,7 @@ function tg_event_promote_reserve(PDO $pdo, array $g): void {
     $gid = (int)$g['id'];
     $free = (int)$g['capacity'] - tg_filled_others($pdo, $g, 0);
     if ($free <= 0) return;
-    $rs = $pdo->prepare("SELECT id, seats FROM game_registrations WHERE game_id=? AND status='reserve' ORDER BY created_at");
+    $rs = $pdo->prepare("SELECT id, seats FROM game_registrations WHERE game_id=? AND status='reserve' ORDER BY created_at,id");
     $rs->execute([$gid]);
     foreach ($rs as $res) {
         if ((int)$res['seats'] <= $free) {

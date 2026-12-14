@@ -46,20 +46,24 @@ function tg_process_update(PDO $pdo, array $u): bool {
 
     // команда /t<id> (с опц. @bot) — постим карточку события в этот чат, триггер-сообщение удаляем
     if (preg_match('~^/t_?(\d+)(@\w+)?~', $text, $cm)) {
-        tg_event_post($pdo, $chatId, (int)$cm[1]);
+        tg_event_post($pdo, $chatId, (int)$cm[1], $tgId);
         tg_api('deleteMessage', ['chat_id' => (string)$chatId, 'message_id' => (int)($msg['message_id'] ?? 0)]);
         return true;
     }
+
+    if ($text === '/games' && $chatId == $tgId) $text='/start';
 
     // /start [payload] — deep-link на событие (t_<id>) или привязка к проекту (slug)
     if (strpos($text, '/start') === 0) {
         $slug = trim(substr($text, 6));
         if (preg_match('~^t_?(\d+)$~', $slug, $sm)) {
-            tg_event_post($pdo, $chatId, (int)$sm[1]);
+            tg_event_post($pdo, $chatId, (int)$sm[1], $tgId);
             tg_api('deleteMessage', ['chat_id' => (string)$chatId, 'message_id' => (int)($msg['message_id'] ?? 0)]);
             return true;
         }
-        $projId = 1;
+        $active=$pdo->prepare("SELECT active_project_id FROM bot_users WHERE tg_id=?");
+        $active->execute([$tgId]);
+        $projId=(int)($active->fetchColumn() ?: 1);
         if ($slug !== '') {
             $ps = $pdo->prepare("SELECT id FROM projects WHERE slug=?");
             $ps->execute([$slug]); $pid = $ps->fetchColumn();
@@ -67,8 +71,9 @@ function tg_process_update(PDO $pdo, array $u): bool {
         }
         $pdo->prepare("UPDATE bot_users SET active_project_id=? WHERE tg_id=?")->execute([$projId, $tgId]);
         ensure_client($pdo, $projId, $tgId, $fn, $ln);
-        tg_api('sendMessage', ['chat_id' => (string)$tgId,
-            'text' => 'Вы на связи с клубом. Нажмите кнопку «Тренировки» внизу, чтобы записаться. Здесь же будут приходить уведомления о записях.']);
+        if ($chatId == $tgId) {
+            tg_api('deleteMessage', ['chat_id'=>(string)$chatId, 'message_id'=>(int)$msg['message_id']]);
+        }
         return true;
     }
 

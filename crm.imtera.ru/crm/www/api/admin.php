@@ -3,6 +3,7 @@
 // Роли: superadmin (видит/переключает все проекты, подтверждает регистрации), admin, manager.
 declare(strict_types=1);
 require dirname(__DIR__) . '/_lib.php';
+require_once __DIR__.'/tg_events.php';
 require dirname(__DIR__) . '/_channels.php';
 admin_start();
 
@@ -336,12 +337,35 @@ if ($r === 'bookings') {
     fail('method', 'GET/POST', 405);
 }
 
+if ($r === 'mini_role') {
+    if ($method !== 'POST' || ($_SERVER['HTTP_X_MINI_ROLE'] ?? '') !== '1'
+        || !in_array($me['role'], ['admin','superadmin'], true)) fail('denied','Только администратор',403);
+    $in = body_json();
+    if (isset($in['player_games'])) {
+        if (($in['pid']??0)!==$PROJ) fail('project','Обновите страницу',409);
+        $pdo->prepare("INSERT INTO mini_settings(project_id,player_games) VALUES(?,?) ON DUPLICATE KEY UPDATE player_games=VALUES(player_games)")
+            ->execute([$PROJ,(int)(bool)$in['player_games']]);
+        json_out(['ok'=>true]);
+    }
+    $level = $in['level'] ?? null;
+    if (!in_array($level,[0,1,2],true)) fail('invalid','Неверная роль');
+    $st = $pdo->prepare("SELECT c.tg_id FROM clients c JOIN bot_users b ON b.tg_id=c.tg_id WHERE c.id=? AND c.project_id=? AND c.tg_id=?");
+    $st->execute([$in['id']??0,$PROJ,$in['tg']??0]);
+    $tg = $st->fetchColumn();
+    if (!$tg) fail('missing','Сначала откройте бота через /start',404);
+    $pdo->prepare("INSERT INTO mini_roles(project_id,tg_id,access_level,granted_by) VALUES(?,?,?,?)
+        ON DUPLICATE KEY UPDATE access_level=VALUES(access_level), granted_by=VALUES(granted_by)")
+        ->execute([$PROJ,$tg,$level,$me['id']]);
+    json_out(['ok'=>true]);
+}
+
 if ($r === 'clients') {
     $q = trim((string)($_GET['q'] ?? ''));
     $args = [$PROJ];
     $where = "WHERE cl.project_id=?";
     if ($q !== '') { $where .= " AND (cl.name LIKE ? OR cl.phone LIKE ?)"; $args[] = "%$q%"; $args[] = "%$q%"; }
     $sql = "SELECT cl.id, cl.name, cl.phone, cl.tg_id, cl.messenger, cl.created_at,
+                   (SELECT access_level FROM mini_roles WHERE project_id=cl.project_id AND tg_id=cl.tg_id) AS mini_role,
                    (SELECT COUNT(*) FROM bookings b WHERE b.client_id=cl.id) AS total,
                    (SELECT COUNT(*) FROM bookings b WHERE b.client_id=cl.id AND b.status IN('new','confirmed')) AS active,
                    (SELECT COUNT(*) FROM messages m WHERE m.client_id=cl.id AND m.direction='in' AND m.read_at IS NULL) AS unread
@@ -365,7 +389,9 @@ if ($r === 'clients') {
         $row['next']  = $n ? ['court' => $n['court'], 'd' => $n['d'], 'hour' => (int)$n['hour']] : null;
     }
     unset($row);
-    json_out(['items' => $rows]);
+    $setting=$pdo->prepare("SELECT player_games FROM mini_settings WHERE project_id=?");
+    $setting->execute([$PROJ]);
+    json_out(['items' => $rows,'pid'=>$PROJ,'player_games'=>(bool)$setting->fetchColumn(),'grant'=>in_array($me['role'],['admin','superadmin'],true)]);
 }
 
 if ($r === 'courts') {
@@ -431,7 +457,7 @@ function adm_game_row(array $g): array {
         'time_start' => $g['time_start'], 'time_end' => $g['time_end'],
         'time' => $g['time_start'] . '–' . $g['time_end'],
         'kind' => $g['kind'], 'title' => $g['title'], 'location' => $g['location'],
-        'trainer' => $g['courts_label'] ?? '',
+        'trainer' => $g['courts_label'] ?? '', 'level'=>$g['level'],
         'price' => (int)$g['price'], 'capacity' => (int)$g['capacity'],
         'filled_extra' => (int)$g['filled_extra'], 'status' => $g['status'],
         'reg_deadline' => $g['reg_deadline'],
@@ -467,7 +493,10 @@ if ($r === 'games') {
             if ($ts === '' || $te === '') fail('bad', 'Нужно время начала и конца');
             $kind = ($in['kind'] ?? 'game') === 'training' ? 'training' : 'game';
             $title = trim((string)($in['title'] ?? ''));
+            if ($title==='') $title=$kind==='training'?'Тренировка':'Пляжный волейбол';
             $location = trim((string)($in['location'] ?? ''));
+            $skill=trim((string)($in['level']??'Любой'))?:'Любой';
+            if (mb_strlen($skill)>160) fail('bad','Слишком длинный список уровней');
             $trainer = $kind === 'training' ? trim((string)($in['trainer'] ?? '')) : '';
             $price = max(0, (int)($in['price'] ?? 0));
             $capacity = max(1, (int)($in['capacity'] ?? 6));
@@ -475,15 +504,26 @@ if ($r === 'games') {
             $deadline = (string)($in['reg_deadline'] ?? '');
             $deadline = preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $deadline) ? str_replace('T', ' ', $deadline) : null;
             if ($action === 'create') {
-                $pdo->prepare("INSERT INTO games (project_id,d,time_start,time_end,kind,title,location,courts_label,price,capacity,status,reg_deadline)
-                               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
-                    ->execute([$PROJ,$d,$ts,$te,$kind,$title,$location,$trainer,$price,$capacity,$status,$deadline]);
+                $pdo->prepare("INSERT INTO games (project_id,d,time_start,time_end,kind,title,location,courts_label,level,price,capacity,status,reg_deadline)
+                               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+                    ->execute([$PROJ,$d,$ts,$te,$kind,$title,$location,$trainer,$skill,$price,$capacity,$status,$deadline]);
                 json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
             }
             $id = (int)($in['id'] ?? 0);
             if (!$id) fail('bad', 'Нет id');
-            $pdo->prepare("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,courts_label=?,price=?,capacity=?,status=?,reg_deadline=? WHERE id=? AND project_id=?")
-                ->execute([$d,$ts,$te,$kind,$title,$location,$trainer,$price,$capacity,$status,$deadline,$id,$PROJ]);
+            $pdo->beginTransaction();
+            $lock=$pdo->prepare("SELECT * FROM games WHERE id=? AND project_id=? FOR UPDATE");
+            $lock->execute([$id,$PROJ]);
+            $event=$lock->fetch();
+            if (!$event) fail('missing','Игра не найдена',404);
+            if ($capacity<tg_filled_others($pdo,$event,0)) fail('full','В составе больше мест, чем новый лимит',409);
+            if (!isset($in['level'])) $skill=$event['level'];
+            if ($kind==='game' && $event['kind']==='game') $trainer=$event['courts_label'];
+            $pdo->prepare("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,courts_label=?,level=?,price=?,capacity=?,status=?,reg_deadline=? WHERE id=? AND project_id=?")
+                ->execute([$d,$ts,$te,$kind,$title,$location,$trainer,$skill,$price,$capacity,$status,$deadline,$id,$PROJ]);
+            $event['capacity']=$capacity;
+            if ($status==='open') tg_event_promote_reserve($pdo,$event);
+            $pdo->commit();
             json_out(['ok' => true]);
         }
         $id = (int)($in['id'] ?? 0);
@@ -506,10 +546,10 @@ if ($r === 'game') {
     if (!$g) fail('not_found', 'Запись не найдена', 404);
     $rs = $pdo->prepare("SELECT r.id, r.seats, r.paid, r.status, r.partner_name, r.created_at,
                                 cl.id AS client_id, cl.name, cl.phone, cl.tg_id, cl.messenger
-                         FROM game_registrations r JOIN clients cl ON cl.id=r.client_id
-                         WHERE r.game_id=? AND r.status IN('active','reserve')
+                         FROM game_registrations r JOIN clients cl ON cl.id=r.client_id AND cl.project_id=r.project_id
+                         WHERE r.game_id=? AND r.project_id=? AND r.status IN('active','reserve')
                          ORDER BY r.created_at");
-    $rs->execute([$id]);
+    $rs->execute([$id,$PROJ]);
     $main = []; $reserve = [];
     foreach ($rs as $row) {
         $item = ['id' => (int)$row['id'], 'client_id' => (int)$row['client_id'], 'name' => $row['name'], 'phone' => $row['phone'],
@@ -532,8 +572,10 @@ if ($r === 'reg') {
         $status = ($in['status'] ?? 'active') === 'reserve' ? 'reserve' : 'active';
         if (!$gid) fail('bad', 'Нет записи');
         if ($name === '') fail('bad', 'Нужно имя участника');
-        $g = $pdo->prepare("SELECT id FROM games WHERE id=? AND project_id=?"); $g->execute([$gid, $PROJ]);
-        if (!$g->fetch()) fail('not_found', 'Запись не найдена', 404);
+        $pdo->beginTransaction();
+        $g = $pdo->prepare("SELECT * FROM games WHERE id=? AND project_id=? FOR UPDATE"); $g->execute([$gid, $PROJ]);
+        if (!($event=$g->fetch())) fail('not_found','Запись не найдена',404);
+        if ($status==='active' && tg_filled_others($pdo,$event,0)+$seats>$event['capacity']) fail('full','Недостаточно мест',409);
         $cid = null;
         if ($phone !== '') { $s = $pdo->prepare("SELECT id FROM clients WHERE phone=? AND project_id=?"); $s->execute([$phone, $PROJ]); $cid = $s->fetchColumn(); }
         if (!$cid) { $pdo->prepare("INSERT INTO clients (project_id, name, phone) VALUES (?,?,?)")->execute([$PROJ, $name, $phone]); $cid = (int)$pdo->lastInsertId(); }
@@ -543,7 +585,9 @@ if ($r === 'reg') {
         if ($ex->fetch()) fail('already', 'Этот клиент уже в составе', 409);
         $pdo->prepare("INSERT INTO game_registrations (project_id, game_id, client_id, seats, status) VALUES (?,?,?,?,?)")
             ->execute([$PROJ, $gid, $cid, $seats, $status]);
-        json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+        $newId=(int)$pdo->lastInsertId();
+        $pdo->commit();
+        json_out(['ok' => true, 'id' => $newId], 201);
     }
     $id = (int)($in['id'] ?? 0);
     if (!$id) fail('bad', 'Нет id записи');
@@ -555,9 +599,18 @@ if ($r === 'reg') {
         $pdo->prepare("UPDATE game_registrations SET paid=? WHERE id=?")->execute([$paid, $id]);
         json_out(['ok' => true, 'paid' => $paid]);
     }
-    if ($action === 'to_reserve') { $pdo->prepare("UPDATE game_registrations SET status='reserve' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
-    if ($action === 'to_active')  { $pdo->prepare("UPDATE game_registrations SET status='active' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
-    if ($action === 'cancel')     { $pdo->prepare("UPDATE game_registrations SET status='cancelled' WHERE id=?")->execute([$id]); json_out(['ok' => true]); }
+    if (in_array($action,['to_reserve','to_active','cancel'],true)) {
+        $pdo->beginTransaction();
+        $lock=$pdo->prepare("SELECT g.*,r.seats,r.client_id FROM games g JOIN game_registrations r ON g.id=r.game_id AND g.project_id=r.project_id WHERE r.id=? AND g.project_id=? AND r.status<>'cancelled' FOR UPDATE");
+        $lock->execute([$id,$PROJ]); $event=$lock->fetch();
+        if (!$event) fail('missing','Запись не найдена',404);
+        if ($action==='to_active' && tg_filled_others($pdo,$event,(int)$event['client_id'])+$event['seats']>$event['capacity']) fail('full','Недостаточно мест',409);
+        $status=['to_reserve'=>'reserve','to_active'=>'active','cancel'=>'cancelled'][$action];
+        $pdo->prepare("UPDATE game_registrations SET status=? WHERE id=?")->execute([$status,$id]);
+        if ($action==='cancel' && $event['status']==='open') tg_event_promote_reserve($pdo,$event);
+        $pdo->commit();
+        json_out(['ok'=>true]);
+    }
     fail('bad_action', 'add|paid|to_reserve|to_active|cancel');
 }
 
@@ -648,7 +701,21 @@ if ($r === 'venues' || $r === 'trainers') {
         if ($action === 'rename') {
             $name = trim((string)($in['name'] ?? ''));
             if ($name === '') fail('bad', 'Нужно название');
-            $pdo->prepare("UPDATE $tbl SET name=? WHERE id=?")->execute([$name, $id]);
+            $pdo->beginTransaction();
+            $old=$pdo->prepare("SELECT name FROM $tbl WHERE id=? AND project_id=? FOR UPDATE");
+            $old->execute([$id,$PROJ]);
+            $previous=$old->fetchColumn();
+            if ($previous===false) fail('missing','Запись не найдена',404);
+            if ($tbl==='venues') {
+                if (mb_strlen($name)>160) fail('name','Слишком длинное название площадки');
+                $dup=$pdo->prepare("SELECT id FROM venues WHERE project_id=? AND id<>? AND name IN (?,?) LIMIT 1");
+                $dup->execute([$PROJ,$id,$previous,$name]);
+                if ($dup->fetchColumn()) fail('duplicate','Названия площадок должны различаться',409);
+                $pdo->prepare("UPDATE games SET location=? WHERE project_id=? AND location=? AND d>=?")
+                    ->execute([$name,$PROJ,$previous,(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d')]);
+            }
+            $pdo->prepare("UPDATE $tbl SET name=? WHERE id=? AND project_id=?")->execute([$name,$id,$PROJ]);
+            $pdo->commit();
             json_out(['ok' => true]);
         }
         if ($action === 'toggle') {

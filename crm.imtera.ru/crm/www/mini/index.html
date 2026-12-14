@@ -1,0 +1,66 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Imtera · Расписание</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6e3db;color:#323131;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--green:#323131;--lime:#f7e38b;--line:#eeeae1}
+main,nav,dialog{width:min(100%,480px);margin:auto;background:#f7f5ef}main{min-height:100dvh;padding-bottom:115px;box-shadow:0 0 80px #312a1812}
+header{background:#323131;color:white;padding:18px 18px 24px;position:relative;overflow:hidden;border-radius:0 0 28px 28px}
+header>div{position:relative}header strong{font-size:20px;letter-spacing:-1px;font-style:italic}em{color:var(--lime)}
+.flex,button,nav,.tabs,.stack{display:flex;align-items:center;gap:8px}.flex{justify-content:space-between}button,input,select{font:inherit;color:inherit;border:0;border-radius:13px;min-width:0}button{background:transparent;cursor:pointer;font-weight:600;justify-content:center;padding:10px;min-height:37px}button:active{transform:scale(.97)}button:disabled{opacity:.55;cursor:default}
+button svg,small svg{width:19px;height:19px;flex:none;vertical-align:middle}.role{background:#ffffff1f;font-size:13px;backdrop-filter:blur(14px)}h1{font-size:29px;letter-spacing:-1px;margin:23px 0 6px}header small{color:#e7e3dc}
+section{padding:16px}h2,h3,p{margin:0}h2{font-size:20px;letter-spacing:-.6px}h3{font-size:17px;letter-spacing:-.3px;margin:12px 0 6px}small{color:#716c64;font-size:13px;line-height:1.5}small svg{width:15px;height:15px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0 16px}.week button{display:block;padding:7px 0;background:white;font-size:16px;border-radius:15px}.week small{display:block;font-size:11px;margin-bottom:4px}.week i{display:block;width:5px;height:5px;margin:5px auto 0;border-radius:100%;background:#f3ac37}.week .on,.primary{background:var(--green);color:white}.on small{color:#f7e38b}.on i{background:var(--lime)}
+.tabs{gap:5px;margin-bottom:18px}.tabs button{background:#eae6dc;font-size:13px;padding:9px 13px;border-radius:24px}.tabs .on,.acid{background:var(--lime);color:#262421}.tabs button:last-child{margin-left:auto}
+article{background:white;border:1px solid #eeeae2;border-radius:21px;padding:17px;margin:12px 0;box-shadow:0 4px 12px #322e2408;overflow-wrap:anywhere}
+.tag{display:inline-block;color:#594713;background:#fff4bf;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:600}.warm{background:#fff0d9;color:#905111}.purple{background:#eee9ff;color:#6749a3}
+.stack{gap:0;padding:0;width:100%;justify-content:flex-start;margin:11px 0;font-size:13px}.avatar{display:grid;place-items:center;border:2px solid white;border-radius:50%;width:32px;height:32px;font-weight:700;font-size:11px;color:#323131}.stack .avatar+.avatar{margin-left:-9px}.stack b{margin-left:8px}.stack svg{margin-left:auto}
+.footer{border-top:1px solid var(--line);padding-top:13px}.footer b{font-size:18px}.footer small{display:block;font-size:11px}.primary,.acid,.soft,.danger{min-height:43px;padding:11px 16px}.soft{background:#f3f0e8}.danger{background:#fff0ed;color:#b33928}.wide{width:100%;margin-top:12px}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:white;border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:0}nav button{flex:1;flex-direction:column;gap:5px;font-size:11px;color:#736f69;padding:6px 0}nav .on{color:var(--green)}nav svg{width:22px;height:22px}
+dialog{border:0;color:inherit;border-radius:26px 26px 0 0;background:white;padding:20px 18px calc(25px + env(safe-area-inset-bottom));margin:auto auto 0;max-width:100%;max-height:90dvh;overflow-wrap:anywhere}dialog::backdrop{background:#211e1977;backdrop-filter:blur(3px)}body:has(dialog[open]){overflow:hidden}label{display:block;font-size:13px;font-weight:600;margin-top:15px;flex:1;min-width:0}input,select{display:block;width:100%;background:#f7f5ef;font-size:16px;padding:12px;margin-top:6px;min-height:45px}p{line-height:1.5;margin-top:10px}.person{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.person button{font-size:12px;padding:7px}.person span{flex:1}.empty{text-align:center;padding:32px 14px}aside{position:fixed;bottom:98px;left:50%;transform:translateX(-50%);background:#323131;color:white;padding:13px 18px;border-radius:14px;width:max-content;max-width:90%;pointer-events:none}aside:empty{display:none}
+@media(max-width:370px){section{padding:11px}.tabs button,.footer button{padding:9px}article{padding:12px}.stack b{font-size:12px}.role{font-size:12px}}
+
+.logo{width:126px;height:44px;object-fit:contain;object-position:left center}
+body{font-family:Gilroy,Arial,sans-serif}
+h1{font:normal 40px/1 Bebas,Arial,sans-serif;letter-spacing:.3px;margin:18px 0 4px}
+header{padding:13px 18px 19px}
+
+.role{background:#454442;border:1px solid #ffffff30;border-radius:22px}
+.primary{background:#f7e38b;color:#262421}
+.acid{background:#323131;color:#f7e38b}
+nav .on svg{background:#f7e38b;border-radius:10px;width:40px;padding:2px 0}
+nav .on{font-weight:700}
+.week .on i{background:#f7e38b}
+.tag.warm{background:#ffead2;color:#914900}
+@font-face{font-family:Gilroy;src:url(body.ttf)}
+@font-face{font-family:Bebas;src:url(head.ttf)}
+
+.avatar{position:relative;overflow:hidden;background:#f7e38b;flex-shrink:0}
+.avatar img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+.player-link,.person .player-link{font-size:15px;padding:5px 0;text-align:left;justify-content:flex-start;overflow-wrap:anywhere}
+.player-link:hover{text-decoration:underline}
+.player-hero{display:flex;gap:14px;align-items:center;padding:18px 0}
+.player-hero .avatar{height:66px;width:66px;font-size:24px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0 18px}
+.stats div{background:#f7f5ef;padding:14px 4px;border-radius:15px;text-align:center}
+.stats b{font-size:24px;display:block}
+.stats div:first-child{background:#f7e38b}
+.profile-row{border-bottom:1px solid #eeeae1;padding:10px 0}
+.profile-row b{display:block;margin-bottom:3px}
+dialog details{padding:14px 0;border-top:1px solid #eeeae1}
+dialog summary{cursor:pointer;font-weight:bold;font-size:16px}
+
+#eventform .time-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.time-pair label{overflow:hidden}
+.time-pair input[type=time],#eventform input[type=date]{display:block;max-width:100%;min-width:0;width:100%;height:48px;box-sizing:border-box;appearance:none;-webkit-appearance:none;border:1px solid #d8d6cd;background:#fff;padding:10px}
+.time-pair input::-webkit-date-and-time-value{text-align:center;margin:0}
+.week button.inweek{background:#f7e38b;color:#323131}
+.week button.inweek small{color:#323131}
+#eventform [hidden]{display:none}
+dialog input,dialog select,dialog textarea{color-scheme:light;caret-color:#173c85;color:#252525;-webkit-text-fill-color:#252525}
+.game{cursor:pointer}
+.week button:disabled{opacity:.45}
+.contacts{display:flex;gap:6px}
+.contacts a{display:grid;justify-items:center;gap:6px;padding:14px 3px;flex:1;background:#f7e38b;border-radius:14px;font-size:12px;font-weight:600;color:#323131;text-decoration:none}
+.paid{color:#146044;background:#dcf6df;padding:4px 7px;border-radius:15px;white-space:nowrap;font-size:12px}
+</style><link rel="stylesheet" href="/mini/levels.css"><script src="/mini/levels.js"></script>
+<main><section>Загружаем расписание…</section></main><dialog></dialog><aside></aside>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="app.js?v=20261214b"></script></html>
