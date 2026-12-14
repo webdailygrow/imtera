@@ -134,16 +134,25 @@ function settings(){
 }
 function saveSkill(skill){sync({action:'setLevel',skill},skill?'Уровень сохранён':'Уровень сброшен')}
 const skillHints=[
-  'Осваиваю движение по песку. Получается подать через сетку, но после приёма мяч часто уходит от напарника.',
-  'Принимаю простую подачу и зову мяч. С напарником иногда удаётся сыграть в три касания.',
-  'Регулярно довожу приём до напарника, даю удобную передачу и направляю атаку в свободную зону.',
-  'Выбираю между ударом и накатом, подаю в заданную зону. Договариваюсь с напарником, кто закрывает линию и диагональ.',
-  'Держу приём под давлением, читаю блок и меняю направление атаки. После защиты быстро перехожу в нападение.',
-  'Стабильно играю на турнирах против сильных пар. Меняю тактику по ходу сета, учитываю ветер и сохраняю точность на решающих мячах.'
- ]
+ 'Осваиваю перемещения по песку и подачу с места. После приёма пока редко удаётся направить мяч напарнику.',
+ 'Стабильно подаю через сетку и принимаю простую подачу в сторону напарника. Зову мяч и иногда завершаю розыгрыш в три касания.',
+ 'Регулярно играю в три касания. После приёма выхожу на атаку, даю удобную передачу напарнику и направляю мяч в свободную зону.',
+ 'Подаю в выбранную зону, чередую удар и накат. Договариваюсь с напарником, кто закрывает линию и диагональ, страхую его после атаки.',
+ 'Сохраняю точность приёма против сложных подач. Замечаю положение блока, меняю направление удара и после защиты быстро перехожу в атаку.',
+ 'По ходу сета меняю тактику подачи и взаимодействие блока с защитой под конкретную пару. Даже после сложного приёма создаю варианты атаки и сохраняю точность в концовке.'
+]
+function eventSkills(value){
+ const levels=parseLevels(value)
+ if(!levels.length)return ''
+ const labels=levels.map(label=>{
+  const skill=skillLevels.indexOf(label)+1
+  return skill?`<span><b class="skill-tone tone-${skill}">${skill}.0</b>${esc(label)}</span>`: '<span>'+esc(label)+'</span>'
+ })
+ return '<div class="event-skills"><small>Уровень группы</small>'+labels.join('')+'</div>'
+}
 function badge(skill,back){
  if(!skillLevels[skill-1])return ''
- return btn(skill+'.0','showSkill('+skill+','+back+')','skill-badge','Уровень '+skill+'.0 · '+skillLevels[skill-1])
+ return btn(skill+'.0','showSkill('+skill+','+back+')','skill-badge skill-tone tone-'+skill,'Уровень '+skill+'.0 · '+skillLevels[skill-1])
 }
 function ratedPlayer(r,game=0,manage=false){
  const open='player('+r.player+','+game+','+manage+')'
@@ -151,11 +160,11 @@ function ratedPlayer(r,game=0,manage=false){
  return '<div class="rated">'+btn(avatar(r)+esc(r.name),open,'player-link')+badge(r.skill,back)+'</div>'
 }
 function showSkill(skill,back){
- sheet('Уровень игрока','<h3>'+skill+'.0 · '+esc(skillLevels[skill-1])+'</h3><p>'+skillHints[skill-1]+'</p><p>Игрок выбрал этот уровень сам. Изменить свой можно в профиле в разделе «Настройки».</p>'+btn('Назад','','primary wide'))
+ sheet('Уровень игрока','<h3>'+skill+'.0 · '+esc(skillLevels[skill-1])+'</h3><p>'+skillHints[skill-1]+'</p><p>Это самооценка по клубной шкале. Изменить свой можно в профиле в разделе «Настройки».</p>'+btn('Назад','','primary wide'))
  modal.querySelector('.primary').onclick=back
 }
 function skillGuide(){
- sheet('Мой уровень','<h3>Пляжный волейбол · 2 × 2</h3><p>Вспомните последние несколько игр. Выберите то, что получается регулярно. Если сомневаетесь между ступенями, начните с меньшей.</p><form id="skills">'+skillLevels.map((label,i)=>`<label class="skill-option"><input type="radio" name="skill" value="${i+1}" ${myself.skill===i+1?'checked':''}><span><b>${i+1}.0 · ${label}</b><small>${skillHints[i]}</small></span></label>`).join('')+'<p>Это самооценка. Она не ограничивает запись на игры.</p><button class="primary wide" disabled>Сохранить уровень</button></form>')
+ sheet('Мой уровень','<h3>Пляжный волейбол · 2 × 2</h3><p>Вспомните последние несколько игр. Выберите то, что получается регулярно. Если сомневаетесь между ступенями, начните с меньшей.</p><form id="skills">'+skillLevels.map((label,i)=>`<label class="skill-option"><input type="radio" name="skill" value="${i+1}" ${myself.skill===i+1?'checked':''}><span><b>${i+1}.0 · ${label}</b><small>${skillHints[i]}</small></span></label>`).join('')+'<p>Это клубная самооценка. Она не присваивает спортивный разряд и не ограничивает запись на игры.</p><button class="primary wide" disabled>Сохранить уровень</button></form>')
  const form=$('#skills')
  form.onchange=()=>{form.querySelector('button').disabled=false}
  form.onsubmit=e=>{e.preventDefault();saveSkill(Number(new FormData(form).get('skill')))}
@@ -210,6 +219,7 @@ function detail(id,manage=false){
 let g=get(id),me=mine(g),open=g.state==='open',admin=manage&&can(g)&&g.state!=='cancel'
 let rows=[false,true].map(wait=>'<h3>'+(wait?'Резерв':'Основной состав')+' · '+sum(g.rows.filter(r=>r.wait===wait))+'</h3>'+(g.rows.map((r,i)=>r.wait!==wait?'':`<div class="flex person">${ratedPlayer(r,id,admin)}<span>${r.n>1?'× '+r.n:''} ${r.paid?'<b class="paid" aria-label="Оплачено" title="Оплачено">✓</b>':demoPaid(g,r)?'<b class="paid" aria-label="Тестовая оплата">✓</b>':''}</span>${admin?btn('Изменить','person('+id+','+i+')','soft'):''}</div>`).join('')||'<small>Пока никого</small>')).join('')
 sheet(g.name,`<p>${kinds[g.kind]} · ${fmt(g.day)} · ${g.start} – ${g.end} · ${g.price} ₽</p>
+${eventSkills(g.level)}
 ${btn(icon('pin')+esc(g.place)+icon('right'),'venue('+id+','+admin+')','soft wide')}${g.court?'<p>'+esc(g.court)+'</p>':''}
 ${admin?btn('Редактировать','edit('+id+')','soft wide')+ (open?btn('+ Добавить участника','join('+id+',true)','acid wide'):''):can(g)&&g.state!=='cancel'?btn('Управление игрой','detail('+id+',true)','soft wide'):''}
 ${rows}${admin?btn(open?'Закрыть запись':'Открыть запись','toggle('+id+')','soft wide')+btn('Отменить игру','cancelGame('+id+')','danger wide'):g.state==='cancel'?'<p>Событие отменено</p>':(me&&!me.wait&&!me.paid&&g.price>0&&!demoPaid(g,me)?btn('Оплатить','checkout('+id+')','primary wide'):'')+(open&&me?.paid?'':open?btn(me?'Изменить число мест':free(g)?'Записаться':'Встать в резерв','join('+id+')','primary wide'):'<p>Запись закрыта</p>')+(me?btn('Отменить запись','removeRow('+id+','+g.rows.indexOf(me)+')','danger wide'):'')}`)
