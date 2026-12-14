@@ -115,7 +115,11 @@ if ($action==='list') {
           'price'=>(int)$g['price'],'cap'=>(int)$g['capacity'],'extra'=>(int)$g['filled_extra'],
           'state'=>$g['status']==='cancelled'?'cancel':$g['status'],'rows'=>$members];
     }
-    json_out(['slug'=>$actor['slug'],'self'=>['player'=>$cid,'name'=>$profile?:'Мой профиль','photo'=>$photo],'role'=>$role,'projects'=>$projects,'pid'=>$pid,'playerGames'=>$playerGames,'club'=>$actor['name'],'today'=>$today,'games'=>$items,
+    // The HTML entry point is published last and identifies the active release.
+    $entry=dirname(__DIR__).'/mini/index.html';
+    $release=null;
+    if (is_file($entry) && preg_match('~app[.]js[?]v=([a-f0-9]{16})"~',file_get_contents($entry),$match)) $release=$match[1];
+    json_out(['release'=>$release,'slug'=>$actor['slug'],'self'=>['player'=>$cid,'name'=>$profile?:'Мой профиль','photo'=>$photo],'role'=>$role,'projects'=>$projects,'pid'=>$pid,'playerGames'=>$playerGames,'club'=>$actor['name'],'today'=>$today,'games'=>$items,
       'trainers'=>$role?queryMini("SELECT name FROM trainers WHERE project_id=? AND active=1 ORDER BY sort,id",[$pid])->fetchAll(PDO::FETCH_COLUMN):[],
       'places'=>array_column($venues,'name')]);
 }

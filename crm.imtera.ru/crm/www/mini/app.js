@@ -1,5 +1,15 @@
 
 const $=s=>document.querySelector(s), modal=$('dialog')
+const release=new URL(document.currentScript.src).searchParams.get('v')
+function checkRelease(next){
+ if(!next||next===release||busy||modal.open||document.hidden)return
+ // Keep Telegram's launch parameters and prevent repeated reloads on a stale mirror.
+ const url=new URL(location.href)
+ if(url.searchParams.get('release')===next)return
+ url.searchParams.set('release',next)
+ location.replace(url.href)
+ return true
+}
 const paths={phone:'M3 4h5l2 5-3 2q2 4 6 6l2-3 5 2v5Q4 21 3 4Z',chat:'M3 4h18v13H9l-6 4zM7 9h10M7 13h6',cal:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 15h3',list:'M9 6h12M9 12h12M9 18h12M3 5l1 1 2-2M3 11l1 1 2-2M3 17l1 1 2-2',user:'M4 21a8 7 0 0116 0M16 7a4 4 0 11-8 0 4 4 0 018 0',plus:'M5 12h14M12 5v14',right:'M9 6l6 6-6 6',left:'M15 6l-6 6 6 6',down:'M6 9l6 6 6-6',close:'M6 6l12 12M6 18L18 6',pin:'M12 22S4 14 4 10a8 8 0 1116 0c0 4-8 12-8 12M15 10a3 3 0 11-6 0 3 3 0 016 0',filter:'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',gear:'M4 7h16M4 17h16M9 4v6m6 4v6'}
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
 const btn=(label,action,cls='',title='')=>`<button type="button" class="${cls}" onclick="${action}" ${title?'aria-label="'+title+'"':''}>${label}</button>`
@@ -34,6 +44,7 @@ async function sync(data=null,message=''){
    if(!role&&!playerGames&&page===2)page=0
    render()
    if(message)toast(message)
+   if(!data)queueMicrotask(()=>checkRelease(result.release))
  }catch(e){
    modal.close()
    sheet('Расписание','<p>'+esc(e.message)+'</p>'+btn('Обновить','sync()','primary wide'))
@@ -73,7 +84,7 @@ ${btn(g.rows.filter(r=>!r.wait).slice(0,4).map((r,i)=>avatar(r,i)).join('')+'<b>
 function render(){
 let list=games.filter(g=>page===0?(weekly?g.day>=day&&g.day<=date(6,at(day)):g.day===day)&&matches(g):page===1?mine(g):can(g)).sort((a,b)=>(a.day+a.start).localeCompare(b.day+b.start))
 $('main').innerHTML=`<header>
-<div class="flex">${slug==='sunvolley'?'<img class="logo" alt="SunVolley" src="logo.webp">':'<strong>Imtera</strong>'}${role===2?btn('Проекты '+icon('down'),'choose()','role'):''}</div><div><h1>${tabs[page]}</h1></div></header>
+<div class="flex">${slug==='sunvolley'?'<img class="logo" alt="SunVolley" src="logo.webp?v=${release}">':'<strong>Imtera</strong>'}${role===2?btn('Проекты '+icon('down'),'choose()','role'):''}</div><div><h1>${tabs[page]}</h1></div></header>
 <section>${page===0?calendar():''}${page===3?profile():`${(role||playerGames)&&page!==1?btn(icon('plus')+'Создать игру','edit()','acid wide'):''}${list.map(card).join('')||'<article class="empty"><h3>Здесь пока пусто</h3>'+btn('К расписанию','weekly=false;day=today;go(0)','soft wide')+'</article>'}`}</section>
 <nav>${tabs.map((t,i)=>i===2&&!role&&!playerGames?'':btn(icon(['cal','list','gear','user'][i])+t,'go('+i+')',i===page?'on':'')).join('')}</nav>`
 }
@@ -118,7 +129,7 @@ function confirmDemo(id){
 }
 function detail(id,manage=false){
 let g=get(id),me=mine(g),open=g.state==='open',admin=manage&&can(g)&&g.state!=='cancel'
-let rows=[false,true].map(wait=>'<h3>'+(wait?'Резерв':'Основной состав')+' · '+sum(g.rows.filter(r=>r.wait===wait))+'</h3>'+(g.rows.map((r,i)=>r.wait!==wait?'':`<div class="flex person">${btn(avatar(r)+esc(r.name),'player('+r.player+','+id+','+admin+')','player-link')}<span>${r.n>1?'× '+r.n:''} ${r.paid?'<b class="paid" aria-label="Оплачено" title="Оплачено">✓</b>':demoPaid(g,r)?'<b class="paid">✓ Тест</b>':''}</span>${admin?btn('Изменить','person('+id+','+i+')','soft'):''}</div>`).join('')||'<small>Пока никого</small>')).join('')
+let rows=[false,true].map(wait=>'<h3>'+(wait?'Резерв':'Основной состав')+' · '+sum(g.rows.filter(r=>r.wait===wait))+'</h3>'+(g.rows.map((r,i)=>r.wait!==wait?'':`<div class="flex person">${btn(avatar(r)+esc(r.name),'player('+r.player+','+id+','+admin+')','player-link')}<span>${r.n>1?'× '+r.n:''} ${r.paid?'<b class="paid" aria-label="Оплачено" title="Оплачено">✓</b>':demoPaid(g,r)?'<b class="paid" aria-label="Тестовая оплата">✓</b>':''}</span>${admin?btn('Изменить','person('+id+','+i+')','soft'):''}</div>`).join('')||'<small>Пока никого</small>')).join('')
 sheet(g.name,`<p>${kinds[g.kind]} · ${fmt(g.day)} · ${g.start} – ${g.end} · ${g.price} ₽</p>
 ${btn(icon('pin')+esc(g.place)+icon('right'),'venue('+id+','+admin+')','soft wide')}${g.court?'<p>'+esc(g.court)+'</p>':''}
 ${admin?btn('Редактировать','edit('+id+')','soft wide')+ (open?btn('+ Добавить участника','join('+id+',true)','acid wide'):''):can(g)&&g.state!=='cancel'?btn('Управление игрой','detail('+id+',true)','soft wide'):''}
@@ -182,6 +193,7 @@ async function refreshGames(){
  try{
   const next=await request({action:'list'})
   if(busy||version!==revision||(modal.open?rosterView:null)!==view||(modal.open&&!view))return
+  if(checkRelease(next.release))return
   if(next.pid!==pid||next.role!==role||next.playerGames!==playerGames||next.today!==today){await sync();return}
   trainers=next.trainers
   if(JSON.stringify(next.games)===JSON.stringify(games)&&JSON.stringify(next.places)===JSON.stringify(places))return
@@ -194,6 +206,7 @@ async function refreshGames(){
 }
 setInterval(refreshGames,15000)
 document.addEventListener('visibilitychange',refreshGames)
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshGames()})
 sync()
 
 function avatar(r,i=0){
