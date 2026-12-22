@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS mini_player_preferences (
+ project_id INT NOT NULL, tg_id BIGINT NOT NULL,
+ promoted TINYINT NOT NULL DEFAULT 1, day_before TINYINT NOT NULL DEFAULT 1, two_hours TINYINT NOT NULL DEFAULT 1,
+ PRIMARY KEY(project_id,tg_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS mini_owner_preferences (
+ project_id INT NOT NULL, tg_id BIGINT NOT NULL,
+ on_join TINYINT NOT NULL DEFAULT 0, on_leave TINYINT NOT NULL DEFAULT 0,
+ PRIMARY KEY(project_id,tg_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS mini_owner_notices (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ project_id INT NOT NULL, tg_id BIGINT NOT NULL, event_type TINYINT NOT NULL, game_id INT DEFAULT NULL,
+ body TEXT NOT NULL, created INT NOT NULL, due INT NOT NULL, attempts INT NOT NULL DEFAULT 0,
+ KEY pending(due,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

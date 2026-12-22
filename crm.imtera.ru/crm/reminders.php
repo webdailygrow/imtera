@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
-if (PHP_SAPI !== 'cli') exit;
-require __DIR__.'/www/_lib.php';
+require_once __DIR__.'/www/_lib.php';
 date_default_timezone_set('Europe/Moscow');
 
 function runReminders(PDO $pdo, int $now, callable $send, bool $dry): int {
     $query=$pdo->prepare("SELECT g.id,g.d,g.time_start,g.time_end,g.title,g.kind,g.location,g.courts_label,
-        p.name AS club,c.tg_id,r.id AS rid
+        prefs.day_before,prefs.two_hours,p.name AS club,c.tg_id,r.id AS rid
         FROM games g JOIN projects p ON p.id=g.project_id
         JOIN game_registrations r ON r.game_id=g.id AND r.project_id=g.project_id
         JOIN clients c ON c.id=r.client_id AND c.project_id=g.project_id
+        LEFT JOIN mini_player_preferences prefs ON prefs.project_id=g.project_id AND prefs.tg_id=c.tg_id
         WHERE g.d BETWEEN ? AND ? AND g.kind IN ('game','training') AND g.status IN ('open','closed')
         AND r.status='active' AND c.tg_id>0 ORDER BY g.d,g.time_start,r.id");
     $query->execute([date('Y-m-d',$now),date('Y-m-d',$now+86400)]);
@@ -26,6 +26,7 @@ function runReminders(PDO $pdo, int $now, callable $send, bool $dry): int {
     foreach ($query->fetchAll() as $g) {
         $start=strtotime($g['d'].' '.$g['time_start']);
         foreach ([24,2] as $hours) {
+            if (!($g[$hours===24?'day_before':'two_hours']??1)) continue;
             $age=$now-($start-$hours*3600);
             // A short catch-up window tolerates delayed cron runs without sending stale notices.
             if ($age<0 || $age>=900) continue;
@@ -57,11 +58,32 @@ function runReminders(PDO $pdo, int $now, callable $send, bool $dry): int {
     return $count;
 }
 
-if (realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__) {
+// Cron, the Telegram poller and completed requests share one worker lock.
+function processNotifications(PDO $pdo,bool $immediate=false): void {
+    if($pdo->inTransaction())return;
+    $path=__DIR__.'/reminders.lock';
+    $guard=fopen($path,'c');
+    if(!$guard)return;
+    try{
+        if(!flock($guard,LOCK_EX|LOCK_NB))return;
+        clearstatcache(true,$path);
+        if(time()-filemtime($path)>=50){
+            runReminders($pdo,time(),'tg_api',false);
+            touch($path);
+        }elseif(!$immediate)return;
+        require_once __DIR__.'/www/api/_owner_notices.php';
+        sendOwnerNotices($pdo,'tg_api',time());
+    }finally{
+        fclose($guard);
+    }
+}
+
+if (PHP_SAPI==='cli' && realpath($_SERVER['SCRIPT_FILENAME']??'')===__FILE__) {
     $mode=$argv[1]??'';
-    if (!in_array($mode,['--send','--dry-run'],true)) exit(1);
-    $guard=fopen(__DIR__.'/reminders.lock','c');
-    if (!$guard || !flock($guard,LOCK_EX|LOCK_NB)) exit;
-    $count=runReminders(db(),time(),'tg_api',$mode==='--dry-run');
-    if ($mode==='--dry-run') echo "due: $count\n";
+    if($mode==='--dry-run')echo 'due: '.runReminders(db(),time(),'tg_api',true)."\n";
+    elseif($mode==='--send'){
+        processNotifications(db(),true);
+        touch(__DIR__.'/reminders-cron.last');
+    }
+    else exit(1);
 }

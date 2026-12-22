@@ -37,6 +37,18 @@ function tg_process_update(PDO $pdo, array $u): bool {
     $ln    = $from['last_name'] ?? null;
     $chatId = $msg['chat']['id'] ?? $tgId;
 
+    // Group conversations must never be imported into a private CRM dialogue.
+    if((int)$chatId<0){
+        if(!isset($u['message']))return false;
+        if(preg_match('~^/(?:start|link)(?:@daily_appbot)?\s+link_([a-f0-9]{24})$~iD',trim($text),$match)){
+            groupBind($pdo,$msg,$match[1],'tg_api');
+        }elseif(preg_match('~^/t_?(\d+)(?:@daily_appbot)?$~iD',trim($text),$match)){
+            $pid=(int)groupQuery($pdo,'SELECT m.project_id FROM mini_roles m JOIN bot_users b ON b.active_project_id=m.project_id AND b.tg_id=m.tg_id WHERE m.tg_id=? AND m.access_level=2',[$tgId])->fetchColumn();
+            if($pid)groupPublish($pdo,$pid,(int)$chatId,(int)$match[1],'tg_api');
+        }
+        return true;
+    }
+
     // апсерт bot_user (started=1 — юзер написал боту, можно отвечать)
     $pdo->prepare("INSERT INTO bot_users (tg_id, username, first_name, last_name, started)
                    VALUES (?,?,?,?,1)
@@ -56,6 +68,21 @@ function tg_process_update(PDO $pdo, array $u): bool {
     // /start [payload] — deep-link на событие (t_<id>) или привязка к проекту (slug)
     if (strpos($text, '/start') === 0) {
         $slug = trim(substr($text, 6));
+        if ($chatId==$tgId && preg_match('/^court_([a-f0-9]{24})$/D',$slug,$match)) {
+            $query=$pdo->prepare("SELECT id,d,start_hour FROM court_groups WHERE invite=? AND state<>'cancelled' AND visibility<>'rent'");
+            $query->execute([$match[1]]);
+            $game=$query->fetch();
+            if($game && strtotime($game['d'].' '.$game['start_hour'].':00 Europe/Moscow')>time()){
+                $pdo->prepare("INSERT INTO court_launch(tg_id,group_id,expires_at) VALUES(?,?,?)
+                    ON DUPLICATE KEY UPDATE group_id=VALUES(group_id),expires_at=VALUES(expires_at)")
+                    ->execute([$tgId,$game['id'],time()+900]);
+                $button=['text'=>'Открыть игру','web_app'=>['url'=>'https://crm.imtera.ru/mini/?court='.$match[1]]];
+                tg_api('sendMessage',['chat_id'=>(string)$chatId,'text'=>'Приглашение на игру · '.date('d.m',strtotime($game['d'])).' · '.$game['start_hour'].':00 МСК',
+                    'reply_markup'=>json_encode(['inline_keyboard'=>[[$button]]],JSON_UNESCAPED_UNICODE)]);
+            }else tg_api('sendMessage',['chat_id'=>(string)$chatId,'text'=>'Игра уже началась или приглашение недействительно.']);
+            tg_api('deleteMessage',['chat_id'=>(string)$chatId,'message_id'=>(int)$msg['message_id']]);
+            return true;
+        }
         if (preg_match('~^t_?(\d+)$~', $slug, $sm)) {
             tg_event_post($pdo, $chatId, (int)$sm[1], $tgId);
             tg_api('deleteMessage', ['chat_id' => (string)$chatId, 'message_id' => (int)($msg['message_id'] ?? 0)]);

@@ -213,6 +213,11 @@ if ($r === 'integration') {
 
 if ($PROJ === 0) fail('no_project', 'Проект не выбран', 409);
 
+require_once __DIR__.'/_courts.php';
+if ($r==='courtDesk') {
+    if (!in_array($me['role'],['admin','superadmin'],true)) fail('denied','Только администратор',403);
+    courtAdmin($PROJ,$method);
+}
 if ($r === 'slots') {
     if ($method === 'GET') {
         $date = $_GET['date'] ?? (new DateTime())->format('Y-m-d');
@@ -261,7 +266,7 @@ if ($r === 'bookings') {
         $to     = $_GET['to'] ?? '';
         $sql = "SELECT b.id, b.court_id, c.name AS court, b.d, b.hour, b.status, b.created_at, b.comment,
                        cl.id AS client_id, cl.name AS client_name, cl.phone AS client_phone,
-                       (SELECT s.price FROM slots s WHERE s.court_id=b.court_id AND s.d=b.d AND s.hour=b.hour) AS price
+                       COALESCE((SELECT price FROM court_hours WHERE booking_id=b.id),(SELECT s.price FROM slots s WHERE s.court_id=b.court_id AND s.d=b.d AND s.hour=b.hour)) AS price
                 FROM bookings b
                 JOIN courts c ON c.id=b.court_id
                 JOIN clients cl ON cl.id=b.client_id
@@ -297,6 +302,7 @@ if ($r === 'bookings') {
             if ($name === '' || $phone === '') fail('no_identity', 'Нужны имя и телефон клиента');
             $ck = $pdo->prepare("SELECT id FROM courts WHERE id=? AND project_id=?"); $ck->execute([$courtId, $PROJ]);
             if (!$ck->fetch()) fail('forbidden', 'Корт не из этого проекта', 403);
+            courtLock($PROJ);
             $bk = $pdo->prepare("SELECT COUNT(*) FROM bookings WHERE project_id=? AND court_id=? AND d=? AND hour=? AND status IN('new','confirmed')");
             $bk->execute([$PROJ, $courtId, $date, $hour]);
             if ((int)$bk->fetchColumn() > 0) fail('slot_taken', 'Этот слот уже занят', 409);
@@ -318,13 +324,16 @@ if ($r === 'bookings') {
             $confAt = $status === 'confirmed' ? date('Y-m-d H:i:s') : null;
             $pdo->prepare("INSERT INTO bookings (project_id, court_id, d, hour, client_id, status, confirmed_at) VALUES (?,?,?,?,?,?,?)")
                 ->execute([$PROJ, $courtId, $date, $hour, $cid, $status, $confAt]);
-            json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+            $newId=(int)$pdo->lastInsertId();
+            $pdo->commit();
+            json_out(['ok'=>true,'id'=>$newId],201);
         }
 
         $id = (int)($in['id'] ?? 0);
         if (!$id) fail('bad', 'Нет id');
+        courtCheck(!cq('SELECT 1 FROM court_hours WHERE booking_id=?',[$id])->fetchColumn(),'Используйте раздел «Корты»');
         if ($action === 'confirm') {
-            $pdo->prepare("UPDATE bookings SET status='confirmed', confirmed_at=NOW() WHERE id=? AND project_id=?")->execute([$id, $PROJ]);
+            $pdo->prepare("UPDATE bookings SET status='confirmed', confirmed_at=NOW() WHERE id=? AND project_id=? AND status='new'")->execute([$id, $PROJ]);
         } elseif ($action === 'cancel') {
             $pdo->prepare("UPDATE bookings SET status='cancelled' WHERE id=? AND project_id=?")->execute([$id, $PROJ]);
         } elseif ($action === 'delete') {
@@ -456,7 +465,7 @@ function adm_game_row(array $g): array {
         'id' => (int)$g['id'], 'd' => $g['d'],
         'time_start' => $g['time_start'], 'time_end' => $g['time_end'],
         'time' => $g['time_start'] . '–' . $g['time_end'],
-        'kind' => $g['kind'], 'title' => $g['title'], 'location' => $g['location'],
+        'kind' => $g['kind'], 'kids'=>!empty($g['is_kids']), 'title' => $g['title'], 'location' => $g['location'],
         'trainer' => $g['courts_label'] ?? '', 'level'=>$g['level'],
         'price' => (int)$g['price'], 'capacity' => (int)$g['capacity'],
         'filled_extra' => (int)$g['filled_extra'], 'status' => $g['status'],
@@ -503,15 +512,19 @@ if ($r === 'games') {
             $status = in_array(($in['status'] ?? 'open'), ['open','closed','cancelled'], true) ? $in['status'] : 'open';
             $deadline = (string)($in['reg_deadline'] ?? '');
             $deadline = preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $deadline) ? str_replace('T', ' ', $deadline) : null;
+            courtLock($PROJ);
             if ($action === 'create') {
+                if ($status!=='cancelled') courtGuardEvent($PROJ,$d,$location,$ts,$te);
                 $pdo->prepare("INSERT INTO games (project_id,d,time_start,time_end,kind,title,location,courts_label,level,price,capacity,status,reg_deadline)
                                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
                     ->execute([$PROJ,$d,$ts,$te,$kind,$title,$location,$trainer,$skill,$price,$capacity,$status,$deadline]);
-                json_out(['ok' => true, 'id' => (int)$pdo->lastInsertId()], 201);
+                $createdId=(int)$pdo->lastInsertId();
+                if ($kind==='training' && !empty($in['kids'])) $pdo->prepare("UPDATE games SET is_kids=1 WHERE project_id=? AND id=?")->execute([$PROJ,$createdId]);
+                $pdo->commit();
+                json_out(['ok'=>true,'id'=>$createdId],201);
             }
             $id = (int)($in['id'] ?? 0);
             if (!$id) fail('bad', 'Нет id');
-            $pdo->beginTransaction();
             $lock=$pdo->prepare("SELECT * FROM games WHERE id=? AND project_id=? FOR UPDATE");
             $lock->execute([$id,$PROJ]);
             $event=$lock->fetch();
@@ -519,10 +532,15 @@ if ($r === 'games') {
             if ($capacity<tg_filled_others($pdo,$event,0)) fail('full','В составе больше мест, чем новый лимит',409);
             if (!isset($in['level'])) $skill=$event['level'];
             if ($kind==='game' && $event['kind']==='game') $trainer=$event['courts_label'];
+            if ($status!=='cancelled') courtGuardEvent($PROJ,$d,$location,$ts,$te,$kind==='game'?$trainer:'',$id);
             $pdo->prepare("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,courts_label=?,level=?,price=?,capacity=?,status=?,reg_deadline=? WHERE id=? AND project_id=?")
                 ->execute([$d,$ts,$te,$kind,$title,$location,$trainer,$skill,$price,$capacity,$status,$deadline,$id,$PROJ]);
+            $kids=$kind==='training' && (bool)($in['kids']??$event['is_kids']);
+            $pdo->prepare("UPDATE games SET is_kids=? WHERE project_id=? AND id=?")->execute([(int)$kids,$PROJ,$id]);
+            $watch=noticeWatch($pdo,$PROJ,$id);
             $event['capacity']=$capacity;
             if ($status==='open') tg_event_promote_reserve($pdo,$event);
+            noticeChanges($pdo,$watch);
             $pdo->commit();
             json_out(['ok' => true]);
         }
@@ -583,9 +601,11 @@ if ($r === 'reg') {
         $ex = $pdo->prepare("SELECT id FROM game_registrations WHERE game_id=? AND client_id=? AND status IN('active','reserve')");
         $ex->execute([$gid, $cid]);
         if ($ex->fetch()) fail('already', 'Этот клиент уже в составе', 409);
+        $watch=noticeWatch($pdo,$PROJ,$gid);
         $pdo->prepare("INSERT INTO game_registrations (project_id, game_id, client_id, seats, status) VALUES (?,?,?,?,?)")
             ->execute([$PROJ, $gid, $cid, $seats, $status]);
         $newId=(int)$pdo->lastInsertId();
+        noticeChanges($pdo,$watch);
         $pdo->commit();
         json_out(['ok' => true, 'id' => $newId], 201);
     }
@@ -606,8 +626,10 @@ if ($r === 'reg') {
         if (!$event) fail('missing','Запись не найдена',404);
         if ($action==='to_active' && tg_filled_others($pdo,$event,(int)$event['client_id'])+$event['seats']>$event['capacity']) fail('full','Недостаточно мест',409);
         $status=['to_reserve'=>'reserve','to_active'=>'active','cancel'=>'cancelled'][$action];
+        $watch=noticeWatch($pdo,$PROJ,(int)$event['id']);
         $pdo->prepare("UPDATE game_registrations SET status=? WHERE id=?")->execute([$status,$id]);
         if ($action==='cancel' && $event['status']==='open') tg_event_promote_reserve($pdo,$event);
+        noticeChanges($pdo,$watch);
         $pdo->commit();
         json_out(['ok'=>true]);
     }

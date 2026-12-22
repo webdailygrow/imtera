@@ -1,14 +1,25 @@
 <?php
 // Публичный API виджета записи. ?r=meta|slots|book
 declare(strict_types=1);
+require_once __DIR__.'/_owner_notices.php';
 require dirname(__DIR__) . '/_lib.php';
 cors_public();
 
 $r = $_GET['r'] ?? '';
 $pdo = db();
 
+// Preserve the legacy slot inventory. For enabled Telegram courts intersect it
+// with the current operating hours, prices and availability.
+function widgetHours(string $date): array {
+    require_once __DIR__.'/_courts.php';
+    date_default_timezone_set('Europe/Moscow');
+    $hours=[];
+    foreach(cq('SELECT court_id FROM court_rules WHERE project_id=1 AND enabled=1') as $row)$hours[$row['court_id']]=[];
+    if ($hours) foreach(courtGrid(1,$date) as $c)$hours[$c['id']]=$c['hours'];
+    return $hours;
+}
 if ($r === 'meta') {
-    $courts = $pdo->query("SELECT id, name FROM courts WHERE active=1 ORDER BY sort, id")->fetchAll();
+    $courts = $pdo->query("SELECT id, name FROM courts WHERE active=1 AND project_id=1 ORDER BY sort, id")->fetchAll();
     json_out([
         'project' => ['name' => 'SunVolley', 'timezone' => 'Europe/Moscow'],
         'courts'  => array_map(fn($c) => ['id' => (int)$c['id'], 'name' => $c['name']], $courts),
@@ -19,7 +30,7 @@ if ($r === 'meta') {
 if ($r === 'slots') {
     $date = $_GET['date'] ?? (new DateTime())->format('Y-m-d');
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) fail('bad_date', 'Неверная дата');
-    $courts = $pdo->query("SELECT id, name FROM courts WHERE active=1 ORDER BY sort, id")->fetchAll();
+    $courts = $pdo->query("SELECT id, name FROM courts WHERE active=1 AND project_id=1 ORDER BY sort, id")->fetchAll();
 
     $st = $pdo->prepare("SELECT court_id, hour, price, status FROM slots WHERE d=?");
     $st->execute([$date]);
@@ -31,12 +42,14 @@ if ($r === 'slots') {
     $booked = [];
     foreach ($bk as $b) $booked[$b['court_id'] . '_' . $b['hour']] = true;
 
+    $hours=widgetHours($date);
     $cells = [];
     foreach ($courts as $c) {
         for ($h = 16; $h <= 23; $h++) {
             $key = $c['id'] . '_' . $h;
             $slot = $slotMap[$key] ?? null;
             $free = $slot && $slot['status'] === 'free' && empty($booked[$key]);
+            if(isset($hours[$c['id']])) $free=$free && ($hours[$c['id']][$h]??null)===(int)$slot['price'];
             $cells[$key] = ['status' => $free ? 'free' : 'busy', 'price' => $slot ? (int)$slot['price'] : 0];
         }
     }
@@ -78,15 +91,17 @@ if ($r === 'book') {
     $created = [];
     $pdo->beginTransaction();
     try {
+        $pdo->query('SELECT id FROM projects WHERE id=1 FOR UPDATE')->fetchColumn();
+        $hours=widgetHours($date);
         foreach ($items as $it) {
             $courtId = (int)($it['court_id'] ?? 0);
             $hour    = (int)($it['hour'] ?? -1);
-            $sl = $pdo->prepare("SELECT status FROM slots WHERE court_id=? AND d=? AND hour=?");
+            $sl = $pdo->prepare("SELECT status,price FROM slots WHERE project_id=1 AND court_id=? AND d=? AND hour=? AND court_id IN (SELECT id FROM courts WHERE active=1 AND project_id=1)");
             $sl->execute([$courtId, $date, $hour]);
             $slot = $sl->fetch();
             $bk = $pdo->prepare("SELECT COUNT(*) FROM bookings WHERE court_id=? AND d=? AND hour=? AND status IN ('new','confirmed')");
             $bk->execute([$courtId, $date, $hour]);
-            if (!$slot || $slot['status'] !== 'free' || (int)$bk->fetchColumn() > 0) {
+            if (!$slot || $slot['status'] !== 'free' || (isset($hours[$courtId]) && ($hours[$courtId][$hour]??null)!==(int)$slot['price']) || (int)$bk->fetchColumn() > 0) {
                 $pdo->rollBack();
                 fail('slot_taken', 'Слот уже занят, обновите расписание', 409, ['court_id' => $courtId, 'hour' => $hour]);
             }
@@ -237,8 +252,10 @@ if ($r === 'join') {
     $free = (int)$g['capacity'] - $filled;
     $status = ($seats <= $free) ? 'active' : 'reserve';
 
+    $watch=noticeWatch($pdo,(int)$g['project_id'],$gid);
     $pdo->prepare("INSERT INTO game_registrations (game_id, client_id, seats, status) VALUES (?,?,?,?)")
         ->execute([$gid, $cid, $seats, $status]);
+    noticeChanges($pdo,$watch);
     $pdo->commit();
 
     $msg = $status === 'active'
@@ -326,8 +343,10 @@ if ($r === 'tg_join') {
     $filled = game_filled($pdo, $gid, (int)$g['filled_extra']);
     $free = (int)$g['capacity'] - $filled;
     $status = ($seats <= $free) ? 'active' : 'reserve';
+    $watch=noticeWatch($pdo,(int)$g['project_id'],$gid);
     $pdo->prepare("INSERT INTO game_registrations (project_id, game_id, client_id, seats, status) VALUES (?,?,?,?,?)")
         ->execute([$id['pid'],$gid, $cid, $seats, $status]);
+    noticeChanges($pdo,$watch);
     $pdo->commit();
     // уведомление в личку о записи (о выходе не шлём). best-effort: если юзер не нажимал /start — бот не сможет написать.
     miniapp_notify_join($id['tg_id'], $g, $status, $seats);
@@ -343,6 +362,7 @@ if ($r === 'tg_leave') {
     $st=$pdo->prepare("SELECT * FROM games WHERE project_id=? AND id=? FOR UPDATE");
     $st->execute([$id['pid'],$gid]); $g=$st->fetch();
     if (!$g) fail('missing','Игра не найдена',404);
+    $watch=noticeWatch($pdo,(int)$g['project_id'],$gid);
     $pdo->prepare("UPDATE game_registrations SET status='cancelled' WHERE project_id=? AND game_id=? AND client_id=? AND status IN ('active','reserve')")
         ->execute([$id['pid'],$gid,$cid]);
     if ($g['status']==='open') {
@@ -359,6 +379,7 @@ if ($r === 'tg_leave') {
             }
         }
     }
+    noticeChanges($pdo,$watch);
     $pdo->commit();
     json_out(['ok' => true]);
 }

@@ -1,0 +1,2 @@
+ALTER TABLE games ADD COLUMN is_kids TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE game_registrations ADD COLUMN participation_confirmed TINYINT NOT NULL DEFAULT 0;

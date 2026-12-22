@@ -3,20 +3,35 @@ declare(strict_types=1);
 
 // Loaded by mini.php only after Telegram verification and club selection.
 function playerInfo(int $pid,int $id): array {
-    $row=queryMini("SELECT c.name,a.photo,l.skill FROM clients c LEFT JOIN mini_avatars a
+    $row=queryMini("SELECT c.name,b.first_name,b.last_name,a.photo,l.skill FROM clients c LEFT JOIN bot_users b ON b.tg_id=c.tg_id LEFT JOIN mini_avatars a
         ON a.client_id=c.id AND a.project_id=c.project_id
         LEFT JOIN mini_player_levels l ON l.tg_id=c.tg_id WHERE c.project_id=? AND c.id=?",[$pid,$id])->fetch();
     if (!$row) forbidden();
-    return ['player'=>$id,'skill'=>(int)$row['skill'],'name'=>tg_short_name($row['name']),'photo'=>$row['photo']];
+    return ['player'=>$id,'skill'=>(int)$row['skill'],'name'=>miniPlayerName($row),'photo'=>$row['photo']];
 }
 
-function playerProfile(int $pid,int $id,int $self): array {
+function playerProfile(int $pid,int $id,int $self,int $group=0,string $invite=""): array {
     $info=playerInfo($pid,$id);
     $events=queryMini("SELECT DISTINCT g.id,g.kind,g.title,g.d,g.time_start FROM games g
         JOIN game_registrations r ON r.game_id=g.id AND r.project_id=g.project_id
         WHERE g.project_id=? AND r.client_id=? AND r.status='active' AND g.status<>'cancelled'
         AND g.kind IN ('game','training') ORDER BY g.d DESC,g.time_start DESC",[$pid,$id])->fetchAll();
-    if ($id!==$self && !$events && !queryMini("SELECT 1 FROM game_registrations WHERE project_id=? AND client_id=? AND status='reserve'",[$pid,$id])->fetchColumn()) forbidden();
+    $visible=false;
+    if ($group>0) {
+        $meeting=queryMini("SELECT visibility,invite,roster FROM court_groups WHERE project_id=? AND id=? AND state<>'cancelled' AND d>=?",[$pid,$group,date('Y-m-d')])->fetch();
+        if ($meeting) {
+            $participants=json_decode($meeting['roster'],true);
+            $visible=isset($participants[$id]) && (isset($participants[$self]) || $meeting['visibility']==='open' || hash_equals($meeting['invite'],$invite));
+        }
+    }
+    if(!$visible && $id!==$self && !$events){
+        $visible=(bool)queryMini("SELECT 1 FROM mini_owners o
+            JOIN games g ON g.id=o.game_id AND g.project_id=o.project_id
+            JOIN clients c ON c.project_id=o.project_id AND c.tg_id=o.tg_id
+            WHERE o.project_id=? AND c.id=? AND g.status<>'cancelled' AND g.kind IN ('game','training')
+            AND (g.d>? OR (g.d=? AND g.time_end>?)) LIMIT 1",[$pid,$id,date('Y-m-d'),date('Y-m-d'),date('H:i')])->fetchColumn();
+    }
+    if (!$visible && $id!==$self && !$events && !queryMini("SELECT 1 FROM game_registrations WHERE project_id=? AND client_id=? AND status='reserve'",[$pid,$id])->fetchColumn()) forbidden();
     $history=[]; $counts=['game'=>0,'training'=>0];
     foreach ($events as $e) {
         if (strtotime($e['d'].' '.$e['time_start'])>time()) continue;

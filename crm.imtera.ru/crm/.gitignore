@@ -1,1 +1,8 @@
 config.php
+
+node_modules/
+/reminders.lock
+/tg_poll.lock
+/tg_offset.txt
+/*.last
+*.log

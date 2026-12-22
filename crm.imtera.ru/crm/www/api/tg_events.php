@@ -3,6 +3,8 @@
 // и живой нумерованный список участников. Обновляется через editMessageText на нажатия.
 // Используется из tg_handler.php (команда /t<id> постит карточку, callback_query применяет действие).
 declare(strict_types=1);
+require_once __DIR__.'/_owner_notices.php';
+require_once __DIR__.'/_group_posts.php';
 
 // Короткое имя: «Денис Т.»
 function tg_short_name(string $n): string {
@@ -101,7 +103,7 @@ function tg_event_apply(PDO $pdo, int $gid, int $tgId, string $action, array $fr
     $projId = (int)$g['project_id'];
     $active=$pdo->prepare("SELECT active_project_id FROM bot_users WHERE tg_id=?");
     $active->execute([$tgId]);
-    if ((int)$active->fetchColumn()!==$projId) return 'Откройте клуб через кнопку «Старт»';
+    if ((int)$active->fetchColumn()!==$projId) return 'Сначала откройте игру в приложении';
     $cid = ensure_client($pdo, $projId, $tgId, $from['first_name'] ?? null, $from['last_name'] ?? null);
 
     // текущая регистрация клиента
@@ -149,14 +151,32 @@ function tg_handle_callback(PDO $pdo, array $cq): void {
     $data = (string)($cq['data'] ?? '');
     $from = $cq['from'] ?? [];
     $tgId = (int)($from['id'] ?? 0);
+    $groupPost=null;
+    if(preg_match('~^gp:(join|leave):(\d+)$~D',$data,$parts)){
+        $groupPost=groupQuery($pdo,"SELECT p.* FROM mini_group_posts p JOIN mini_groups c ON c.chat_id=p.chat_id AND c.project_id=p.project_id
+            WHERE p.chat_id=? AND p.message_id=? AND p.game_id=?",[$cq['message']['chat']['id']??0,$cq['message']['message_id']??0,$parts[2]])->fetch();
+        if(!$groupPost){
+            tg_api('answerCallbackQuery',['callback_query_id'=>$cbId,'text'=>'Публикация недоступна']);
+            return;
+        }
+        $data='ev:'.$parts[1].':'.$parts[2];
+    }
     if (!$tgId || !preg_match('~^ev:(join|leave|plus|minus):(\d+)$~', $data, $m)) {
         tg_api('answerCallbackQuery', ['callback_query_id' => $cbId]);
         return;
     }
     $pdo->beginTransaction();
+    $project=$pdo->prepare('SELECT project_id FROM games WHERE id=? FOR UPDATE');
+    $project->execute([(int)$m[2]]);
+    $watch=noticeWatch($pdo,(int)$project->fetchColumn(),(int)$m[2]);
     $toast = tg_event_apply($pdo, (int)$m[2], $tgId, $m[1], $from);
+    noticeChanges($pdo,$watch);
     $pdo->commit();
     tg_api('answerCallbackQuery', ['callback_query_id' => $cbId, 'text' => $toast]);
+    if($groupPost){
+        groupPublish($pdo,(int)$groupPost['project_id'],(int)$groupPost['chat_id'],(int)$m[2],'tg_api',true);
+        return;
+    }
     // обновить ту же карточку
     $msg = $cq['message'] ?? null;
     if ($msg) {
