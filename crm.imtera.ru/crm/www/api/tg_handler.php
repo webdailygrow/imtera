@@ -23,13 +23,17 @@ function ensure_client(PDO $pdo, int $projId, int $tgId, ?string $fn, ?string $l
 
 // Обработать один апдейт. Возвращает true, если это было сообщение (для статистики поллера).
 function tg_process_update(PDO $pdo, array $u): bool {
+    if(isset($u['my_chat_member'])){
+        groupMembership($pdo,$u['my_chat_member']);
+        return true;
+    }
     // нажатие инлайн-кнопки на карточке события
     if (!empty($u['callback_query'])) { tg_handle_callback($pdo, $u['callback_query']); return true; }
 
     $msg = $u['message'] ?? $u['edited_message'] ?? null;
-    if (!$msg || empty($msg['from']['id'])) return false;
+    if (!$msg || (empty($msg['from']['id']) && (int)($msg['chat']['id']??0)>=0)) return false;
 
-    $from  = $msg['from'];
+    $from  = $msg['from']??['id'=>0];
     $tgId  = (int)$from['id'];
     $text  = (string)($msg['text'] ?? '');
     $uname = $from['username'] ?? null;
@@ -40,12 +44,37 @@ function tg_process_update(PDO $pdo, array $u): bool {
     // Group conversations must never be imported into a private CRM dialogue.
     if((int)$chatId<0){
         if(!isset($u['message']))return false;
-        if(preg_match('~^/publish_([1-9][0-9]{0,9})@daily_appbot$~iD',trim($text),$match)){
+        if(!empty($msg['chat']['is_forum']) || !empty($msg['is_topic_message']))discoverTopic($pdo,$msg);
+        if(trim($text)==='/connect@daily_appbot' && $tgId>0 && !isset($msg['sender_chat']) && !isset($msg['forward_origin'])
+            && in_array($msg['chat']['type']??'',['group','supergroup'],true)){
+            $project=groupQuery($pdo,"SELECT m.project_id FROM mini_roles m JOIN bot_users b ON b.tg_id=m.tg_id AND b.active_project_id=m.project_id
+                WHERE m.tg_id=? AND m.access_level=2",[$tgId])->fetchColumn();
+            if($project){
+                $thread=groupThread($msg);
+                $topic=$thread?($msg['reply_to_message']['forum_topic_created']['name']??''):(!empty($msg['chat']['is_forum'])?'Общая':'');
+                saveDestination($pdo,(int)$project,$tgId,(int)$chatId,$thread,$msg['chat']['title']??'Группа',$topic);
+                if(!empty($msg['message_id']))tg_api('deleteMessage',['chat_id'=>(string)$chatId,'message_id'=>$msg['message_id']]);
+            }
+            return true;
+        }
+        if(preg_match('~^(?:https://t\.me/daily_appbot\?startapp=post_|/post_)([a-f0-9]{24})(@daily_appbot)?$~iD',trim($text),$m)){
+            if(($m[0][0]==='/')!==isset($m[2]))return true;
+            if(isset($msg['forward_origin']) || isset($msg['forward_date']))return true;
+            $link=groupQuery($pdo,"SELECT l.tg_id FROM mini_group_links l
+                JOIN bot_users b ON b.tg_id=l.tg_id AND b.active_project_id=l.project_id
+                WHERE l.code=? AND l.expires>?",[$m[1],time()])->fetch();
+            if($link && (isset($msg['sender_chat']) || (int)$link['tg_id']===$tgId))
+                groupBind($pdo,$msg,$m[1],'tg_api',(int)$link['tg_id']);
+            return true;
+        }
+        if(preg_match('~^/publish_([1-9][0-9]{0,9})@daily_appbot(?: +([a-f0-9]{24}))?$~iD',trim($text),$match)){
             $eventId=(int)($match[1]??0);
+            $key=$match[2]??'';
+            if(isset($msg['sender_chat']))return true;
             $ticket=groupQuery($pdo,"SELECT l.code,l.game_id FROM mini_group_links l
                 JOIN bot_users b ON b.tg_id=l.tg_id AND b.active_project_id=l.project_id
-                WHERE l.tg_id=? AND l.expires>? AND l.feedback=''",[$tgId,time()])->fetch();
-            if($ticket && (int)$ticket['game_id']===$eventId)groupBind($pdo,$msg,$ticket['code'],'tg_api');
+                WHERE l.tg_id=? AND l.expires>?",[$tgId,time()])->fetch();
+            if($ticket && (!$key || hash_equals($ticket['code'],$key)) && (int)$ticket['game_id']===$eventId)groupBind($pdo,$msg,$ticket['code'],'tg_api');
         }
         return true;
     }

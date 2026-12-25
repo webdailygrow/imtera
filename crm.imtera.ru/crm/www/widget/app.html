@@ -57,8 +57,8 @@ nav .on svg{background:#f7e38b;border-radius:10px;width:40px;padding:2px 0}
 nav .on{font-weight:700}
 .week .on i{background:#f7e38b}
 .tag.warm{background:#ffead2;color:#914900}
-@font-face{font-family:Gilroy;src:url(body.ttf?v=929bd9749586fc65)}
-@font-face{font-family:Bebas;src:url(head.ttf?v=929bd9749586fc65)}
+@font-face{font-family:Gilroy;src:url(body.ttf?v=f6e4eb65e826a655)}
+@font-face{font-family:Bebas;src:url(head.ttf?v=f6e4eb65e826a655)}
 
 .avatar{position:relative;overflow:hidden;background:#f7e38b;flex-shrink:0}
 .avatar img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
@@ -339,14 +339,14 @@ function trainingDefaults(title,cap,levels,coach,start,end,initialKids,kidsTrain
  function start(){
   if(started)return
   started=true
-  load("/mini/app.js?v=929bd9749586fc65",false,function(ok){
+  load("/mini/app.js?v=f6e4eb65e826a655",false,function(ok){
    if(!ok)window.launchStatus('Не удалось загрузить приложение. Проверьте подключение и повторите попытку.')
   })
  }
  // A signed Telegram launch payload is enough to request the initial schedule.
  // Authentication and project access are still checked by the API.
  if(new URLSearchParams(location.hash.slice(1)).get('tgWebAppData'))setTimeout(start,2000)
- load("/mini/telegram-sdk.js?v=929bd9749586fc65",false,function(){
+ load("/mini/telegram-sdk.js?v=f6e4eb65e826a655",false,function(){
   if(window.Telegram && window.Telegram.WebApp){
    if(started)window.dispatchEvent(new Event('telegram-sdk-loaded'))
    start()

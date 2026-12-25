@@ -19,7 +19,7 @@ $offset   = (int)@file_get_contents($offsetFile);
 $pdo      = db();
 touch(__DIR__.'/tg_poll.lock');
 $deadline = time() + 45; // укладываемся в минуту (cron каждую минуту), минимум простоя между запусками
-$allowed  = json_encode(['message', 'callback_query']);
+$allowed  = json_encode(['message', 'callback_query', 'my_chat_member']);
 
 
 while (time() < $deadline) {

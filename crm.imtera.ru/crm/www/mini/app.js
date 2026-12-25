@@ -346,38 +346,116 @@ function showReport(){
 function settings(){
  sheet('Настройки','<h3>Пляжный волейбол</h3>'+btn((myself.skill?skillNumber(myself.skill)+' · '+skillName(myself.skill):'Выбрать уровень')+icon('right'),'skillGuide()','primary wide')+'<p>Ваш уровень сохраняется для всех клубов в этом аккаунте.</p>'+(myself.skill?btn('Скрыть уровень','saveSkill(0)','soft wide'):'')+(role===2?btn('Статистика проекта'+icon('right'),'showReport()','soft wide')+btn('Уведомления'+icon('right'),'ownerNotices()','soft wide'):''))
 }
-async function shareEvent(id,manage){
+async function shareEvent(id){
  if(role!==2)return
- const project=pid
- const cmd='/publish_'+id+'@daily_appbot'
- const url='https://t.me/share/url?url='+encodeURIComponent(cmd)
- sheet('Поделиться','<div id="shareEvent"><p role="status">Подготавливаем публикацию…</p></div>'+btn('К событию','detail('+id+','+manage+')','soft wide'))
- const root=$('#shareEvent')
- try{
-  await request({action:'groupChats',op:'share',id})
-  if(!root.isConnected||pid!==project)return
-  root.innerHTML='<p>Выберите группу и тему в Telegram. Отправьте команду от своего имени в течение 10 минут. Бот должен быть в группе.</p><button type="button" class="primary wide">Выбрать чат в Telegram</button><button type="button" class="soft wide">Скопировать команду</button><p role="status"></p>'
-  const [send,copy]=root.querySelectorAll('button')
-  send.onclick=()=>tg?.openTelegramLink?tg.openTelegramLink(url):window.open(url,'_blank','noopener,noreferrer')
-  copy.onclick=async()=>{
-   try{await navigator.clipboard.writeText(cmd);toast('Вставьте команду в нужную тему')}
-   catch{root.lastElementChild.textContent=cmd}
+ const project=pid,selected=new Set(),reports=new Map()
+ sheet('Поделиться','<div id="shareEvent"><div id="targets">Загрузка групп…</div><button class="primary wide" disabled id="publishCards">Опубликовать</button><button class="soft wide" id="newChat">Опубликовать по ссылке</button><small>Добавьте @daily_appbot в группу со своего аккаунта. Группа появится автоматически, темы — по мере активности.</small><p role="status" style="overflow-wrap:anywhere"></p><details><summary style="padding:8px 0;cursor:pointer;font-size:14px">Добавить вручную</summary><p>Добавьте @daily_appbot в группу. В Telegram скопируйте ссылку на сообщение внутри нужной темы и вставьте сюда.</p><input type="url" aria-label="Ссылка на сообщение" placeholder="https://t.me/c/…" style="width:100%"><input aria-label="Название темы" maxlength="80" placeholder="Название темы, если есть" style="width:100%;margin-top:8px"><button class="soft wide">Сохранить</button><small>Если нет ссылки, отправьте один раз от своего имени в нужном чате или теме команду <b>/connect@daily_appbot</b> и обновите список. Без права удаления команда останется в чате.</small><button class="soft wide">Обновить список</button></details></div>')
+ const root=$('#shareEvent'),list=$('#targets'),note=root.querySelector('p'),details=root.querySelector('details')
+ const [publish,first,save,refresh]=root.querySelectorAll('button'),[link,topic]=root.querySelectorAll('input')
+ const key=d=>d.chat_id+':'+d.thread_id
+ let rows=[],busy=false
+ const api=(op,data={})=>{
+  if(pid!==project)throw Error('Клуб изменился. Откройте событие заново.')
+  return request({action:'groupChats',op,id,...data})
+ }
+ function update(){
+  publish.style.display=rows.length?'':'none'
+  publish.disabled=busy||!selected.size
+  publish.textContent='Опубликовать'+(selected.size?' · '+selected.size:'')
+ }
+ function renderTargets(){
+  list.replaceChildren()
+  list.style.cssText='max-height:40vh;overflow-y:auto;margin:6px 0'
+  for(const d of rows){
+   const k=key(d),line=document.createElement('div')
+   const topicLabel=+d.thread_id?(d.topic?d.topic+' · ':'')+'№'+d.thread_id:d.topic
+   line.innerHTML='<div class="flex" style="padding:0;gap:4px;min-height:40px;border-bottom:1px solid #8882"><label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;font-size:14px;line-height:1.3;margin:0;padding:4px 0;min-height:38px;box-sizing:border-box"><input type="checkbox" style="appearance:auto;width:17px;height:17px;min-height:0;margin:0;padding:0;flex:none;accent-color:#007477"><span style="overflow-wrap:anywhere">'+esc(d.title)+(topicLabel?'<small> · '+esc(topicLabel)+'</small>':'')+'</span></label><button style="width:36px;height:36px;min-height:0;margin:0;padding:0;background:transparent;color:inherit;opacity:.55;font-size:19px" aria-label="Убрать из списка">×</button></div><small role="status"></small>'
+   const box=line.querySelector('input'),remove=line.querySelector('button')
+   box.checked=selected.has(k)
+   box.onchange=()=>{box.checked?selected.add(k):selected.delete(k);update()}
+   remove.onclick=()=>run(async()=>{
+    if(!confirm('Убрать из вашего списка «'+d.title+(topicLabel?' · '+topicLabel:'')+'»? Карточки останутся в чате.'))return
+    await api('forgetDestination',{chat:d.chat_id,thread:d.thread_id})
+    rows=rows.filter(x=>key(x)!==k);selected.delete(k);reports.delete(k);renderTargets()
+   })
+   line.lastElementChild.textContent=reports.get(k)||''
+   line.lastElementChild.hidden=!reports.has(k)
+   list.append(line)
   }
-  if(tg?.openTelegramLink)send.click()
-  const check=async()=>{
-   if(!root.isConnected||!modal.open||pid!==project)return
-   try{
-    const state=await request({action:'groupChats',op:'status',id})
-    if(!state.pending||state.feedback){
-     root.lastElementChild.textContent=state.feedback||'Проверьте карточку в выбранном чате. Для новой отправки снова нажмите «Поделиться» в событии.'
-     send.hidden=copy.hidden=true
-     return
+  update()
+ }
+ async function run(fn){
+  if(busy)return
+  busy=true;note.textContent='';root.inert=true
+  try{await fn()}catch(e){note.textContent=e.message}
+  finally{busy=false;root.inert=false;update()}
+ }
+ function load(data){
+  rows=data.destinations
+  for(const k of selected)if(!rows.some(d=>key(d)===k))selected.delete(k)
+  details.open=false;renderTargets()
+ }
+ let watch=0
+ first.onclick=()=>run(async()=>{
+  const seq=++watch
+  const ticket=await api('share')
+  if(!root.isConnected||pid!==project||!modal.open)return
+  const link='https://t.me/daily_appbot?startapp=post_'+ticket.key
+  const url='https://t.me/share/url?url='+encodeURIComponent(link)
+  if(tg?.openTelegramLink)tg.openTelegramLink(url)
+  else if(!window.open(url,'_blank'))note.textContent=link
+  const until=Date.now()+ticket.seconds*1000
+  let previous=JSON.stringify(ticket.results)
+  async function check(){
+   const active=()=>root.isConnected&&modal.open&&pid===project&&seq===watch
+   if(!active()||Date.now()>until)return
+   if(!busy&&!document.hidden)try{
+    const state=await api('status')
+    if(!active()||!state.pending||state.key!==ticket.key)return
+    const next=JSON.stringify(state.results)
+    if(next!==previous){
+     const data=await api('destinations')
+     if(!active())return
+     if(!busy){
+      load(data)
+      note.textContent=state.results.map(x=>x.title+' · '+x.message).join(' • ')
+      previous=next
+     }
     }
    }catch{}
-   setTimeout(check,5000)
+   setTimeout(check,4000)
   }
-  setTimeout(check,5000)
- }catch(e){root.textContent=e.message}
+  setTimeout(check,2000)
+ })
+ refresh.onclick=()=>run(async()=>load(await api('destinations')))
+ save.onclick=()=>run(async()=>{
+  load(await api('addDestination',{link:link.value.trim(),topic:topic.value.trim()}))
+  link.value=topic.value='';note.textContent='Сохранено. Отметьте нужные чаты.'
+ })
+ publish.onclick=()=>run(async()=>{
+  const batch=rows.filter(d=>selected.has(key(d)))
+  let done=0
+  for(const d of batch){
+   const k=key(d)
+   publish.textContent='Публикуем '+(++done)+' из '+batch.length
+   try{
+    const res=await api('sendCard',{chat:d.chat_id,thread:d.thread_id})
+    reports.set(k,(res.success?'✅ ':'⚠️ ')+res.message)
+    if(res.success)selected.delete(k)
+   }catch(e){reports.set(k,'⚠️ '+e.message)}
+  }
+  renderTargets()
+ })
+ refresh.click()
+ const sync=async()=>{
+  if(!root.isConnected||!modal.open||pid!==project)return
+  if(!busy&&!document.hidden&&!details.open)try{
+   const data=await api('destinations')
+   if(!busy&&!details.open&&root.isConnected&&JSON.stringify(rows)!==JSON.stringify(data.destinations))load(data)
+  }catch{}
+  setTimeout(sync,7000)
+ }
+ setTimeout(sync,5000)
 }
 async function ownerNotices(playerMode=false){
  if(!playerMode&&role!==2)return
