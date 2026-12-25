@@ -40,11 +40,12 @@ function tg_process_update(PDO $pdo, array $u): bool {
     // Group conversations must never be imported into a private CRM dialogue.
     if((int)$chatId<0){
         if(!isset($u['message']))return false;
-        if(preg_match('~^/(?:start|link)(?:@daily_appbot)?\s+link_([a-f0-9]{24})$~iD',trim($text),$match)){
-            groupBind($pdo,$msg,$match[1],'tg_api');
-        }elseif(preg_match('~^/t_?(\d+)(?:@daily_appbot)?$~iD',trim($text),$match)){
-            $pid=(int)groupQuery($pdo,'SELECT m.project_id FROM mini_roles m JOIN bot_users b ON b.active_project_id=m.project_id AND b.tg_id=m.tg_id WHERE m.tg_id=? AND m.access_level=2',[$tgId])->fetchColumn();
-            if($pid)groupPublish($pdo,$pid,(int)$chatId,(int)$match[1],'tg_api');
+        if(preg_match('~^/publish_([1-9][0-9]{0,9})@daily_appbot$~iD',trim($text),$match)){
+            $eventId=(int)($match[1]??0);
+            $ticket=groupQuery($pdo,"SELECT l.code,l.game_id FROM mini_group_links l
+                JOIN bot_users b ON b.tg_id=l.tg_id AND b.active_project_id=l.project_id
+                WHERE l.tg_id=? AND l.expires>? AND l.feedback=''",[$tgId,time()])->fetch();
+            if($ticket && (int)$ticket['game_id']===$eventId)groupBind($pdo,$msg,$ticket['code'],'tg_api');
         }
         return true;
     }

@@ -211,6 +211,12 @@ if ($r === 'integration') {
     fail('method', 'GET/POST', 405);
 }
 
+if ($r==='projectStats') {
+    if (!$PROJ || (!$IS_SUPER && $me['role']!=='admin')) fail('denied','Нет доступа',403);
+    require __DIR__.'/_stats.php';
+    header('Cache-Control: no-store');
+    json_out(projectStats($pdo,$PROJ,(int)($_GET['days']??30)));
+}
 if ($PROJ === 0) fail('no_project', 'Проект не выбран', 409);
 
 require_once __DIR__.'/_courts.php';
@@ -465,7 +471,7 @@ function adm_game_row(array $g): array {
         'id' => (int)$g['id'], 'd' => $g['d'],
         'time_start' => $g['time_start'], 'time_end' => $g['time_end'],
         'time' => $g['time_start'] . '–' . $g['time_end'],
-        'kind' => $g['kind'], 'kids'=>!empty($g['is_kids']), 'title' => $g['title'], 'location' => $g['location'],
+        'kind' => $g['kind'], 'kids'=>!empty($g['is_kids']), 'description'=>$g['event_description']??'', 'title' => $g['title'], 'location' => $g['location'],
         'trainer' => $g['courts_label'] ?? '', 'level'=>$g['level'],
         'price' => (int)$g['price'], 'capacity' => (int)$g['capacity'],
         'filled_extra' => (int)$g['filled_extra'], 'status' => $g['status'],
@@ -501,6 +507,8 @@ if ($r === 'games') {
             $te = preg_match('/^\d{1,2}:\d{2}$/', (string)($in['time_end'] ?? '')) ? $in['time_end'] : '';
             if ($ts === '' || $te === '') fail('bad', 'Нужно время начала и конца');
             $kind = ($in['kind'] ?? 'game') === 'training' ? 'training' : 'game';
+            $description=trim((string)($in['description']??''));
+            if(mb_strlen($description)>700)fail('bad','Описание до 700 символов');
             $title = trim((string)($in['title'] ?? ''));
             if ($title==='') $title=$kind==='training'?'Тренировка':'Пляжный волейбол';
             $location = trim((string)($in['location'] ?? ''));
@@ -519,6 +527,7 @@ if ($r === 'games') {
                                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
                     ->execute([$PROJ,$d,$ts,$te,$kind,$title,$location,$trainer,$skill,$price,$capacity,$status,$deadline]);
                 $createdId=(int)$pdo->lastInsertId();
+                if($description!=='')$pdo->prepare("UPDATE games SET event_description=? WHERE project_id=? AND id=?")->execute([$description,$PROJ,$createdId]);
                 if ($kind==='training' && !empty($in['kids'])) $pdo->prepare("UPDATE games SET is_kids=1 WHERE project_id=? AND id=?")->execute([$PROJ,$createdId]);
                 $pdo->commit();
                 json_out(['ok'=>true,'id'=>$createdId],201);
@@ -535,6 +544,7 @@ if ($r === 'games') {
             if ($status!=='cancelled') courtGuardEvent($PROJ,$d,$location,$ts,$te,$kind==='game'?$trainer:'',$id);
             $pdo->prepare("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,courts_label=?,level=?,price=?,capacity=?,status=?,reg_deadline=? WHERE id=? AND project_id=?")
                 ->execute([$d,$ts,$te,$kind,$title,$location,$trainer,$skill,$price,$capacity,$status,$deadline,$id,$PROJ]);
+            if(array_key_exists('description',$in))$pdo->prepare("UPDATE games SET event_description=? WHERE project_id=? AND id=?")->execute([$description,$PROJ,$id]);
             $kids=$kind==='training' && (bool)($in['kids']??$event['is_kids']);
             $pdo->prepare("UPDATE games SET is_kids=? WHERE project_id=? AND id=?")->execute([(int)$kids,$PROJ,$id]);
             $watch=noticeWatch($pdo,$PROJ,$id);
@@ -734,6 +744,12 @@ if ($r === 'venues' || $r === 'trainers') {
                 $dup->execute([$PROJ,$id,$previous,$name]);
                 if ($dup->fetchColumn()) fail('duplicate','Названия площадок должны различаться',409);
                 $pdo->prepare("UPDATE games SET location=? WHERE project_id=? AND location=? AND d>=?")
+                    ->execute([$name,$PROJ,$previous,(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d')]);
+            } elseif ($previous!==$name) {
+                $dup=$pdo->prepare("SELECT id FROM trainers WHERE project_id=? AND id<>? AND name IN (?,?) LIMIT 1");
+                $dup->execute([$PROJ,$id,$previous,$name]);
+                if ($dup->fetchColumn()) fail('duplicate','Имена специалистов должны различаться',409);
+                $pdo->prepare("UPDATE games SET courts_label=? WHERE project_id=? AND kind='training' AND courts_label=? AND d>=?")
                     ->execute([$name,$PROJ,$previous,(new DateTimeImmutable('now',new DateTimeZone('Europe/Moscow')))->format('Y-m-d')]);
             }
             $pdo->prepare("UPDATE $tbl SET name=? WHERE id=? AND project_id=?")->execute([$name,$id,$PROJ]);

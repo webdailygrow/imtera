@@ -34,7 +34,7 @@ function mountLevels(root,value){
 
 // Both editors store the CRM trainer name, including its original spelling.
 const kidsTitle='Тренировка для детей 8-14 лет'
-function trainingDefaults(title,cap,levels,coach,start,end,initialKids){
+function trainingDefaults(title,cap,levels,coach,start,end,initialKids,kidsTrainer){
  let previous=null,wasKids=initialKids
  return (kids,training)=>{
   const defaults=['Пляжный волейбол','Тренировка',kidsTitle]
@@ -47,7 +47,7 @@ function trainingDefaults(title,cap,levels,coach,start,end,initialKids){
    end.value='19:00'
    cap.value=Math.max(+cap.min||1,8)
    mountLevels(levels,'Начальный, Начальный +')
-   const match=[...coach.options].find(o=>/^Just Grigor[iy]$/i.test(o.value.trim()))
+   const match=[...coach.options].find(o=>o.value===kidsTrainer)
    if(match)coach.value=match.value
   }else if(previous){
    start.value=previous.start

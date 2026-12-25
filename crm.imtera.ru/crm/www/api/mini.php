@@ -27,7 +27,7 @@ function eventCourts(int $pid): ?array {
     return queryMini("SELECT c.name,v.name AS place FROM courts c
         JOIN court_rules r ON r.court_id=c.id AND r.project_id=c.project_id
         JOIN venues v ON v.id=r.venue_id AND v.project_id=c.project_id
-        WHERE c.project_id=? AND c.active=1 AND v.active=1 AND r.enabled=1 ORDER BY c.sort,c.id",[$pid])->fetchAll(PDO::FETCH_ASSOC);
+        WHERE c.project_id=? AND c.active=1 AND v.active=1 AND (r.enabled=1 OR r.week='') ORDER BY c.sort,c.id",[$pid])->fetchAll(PDO::FETCH_ASSOC);
 }
 function forbidden(): void { fail('denied','Недостаточно прав',403); }
 function conflict(string $msg): void { fail('conflict',$msg,409); }
@@ -59,9 +59,8 @@ $eventLink=0;
 if(($in['action']??'list')==='list' && !empty($in['launch']) && !empty($in['eventLink'])){
     $startParam=(string)($auth['start_param']??'');
     $event=null;
-    if(preg_match('/^event_([a-f0-9]{24})$/D',$startParam,$match)){
+    if(preg_match('/^(?:event|pay)_([a-f0-9]{24})$/D',$startParam,$match)){
         $event=queryMini("SELECT g.id,g.project_id FROM mini_group_posts x JOIN games g ON x.project_id=g.project_id AND x.game_id=g.id
-            JOIN mini_groups c ON c.project_id=x.project_id AND c.chat_id=x.chat_id
             WHERE x.token=? AND g.status<>'cancelled' AND (g.d>? OR (g.d=? AND g.time_end>?))",
             [$match[1],date('Y-m-d'),date('Y-m-d'),date('H:i')])->fetch();
     }elseif(preg_match('/^game_([1-9][0-9]{0,18})_[a-f0-9]{24}$/D',$startParam,$match)){
@@ -130,6 +129,59 @@ if ($action==='playerNotices') {
     }
     $prefs=queryMini("SELECT promoted,day_before,two_hours FROM mini_player_preferences WHERE project_id=? AND tg_id=?",[$pid,$tg])->fetch();
     json_out(['promoted'=>(bool)($prefs['promoted']??1),'day'=>(bool)($prefs['day_before']??1),'hours'=>(bool)($prefs['two_hours']??1)]);
+}
+if ($action==='addCourt') {
+    if ($role!==2 || ($in['pid']??0)!==$pid) forbidden();
+    $place=cleanField('place',160);
+    $name=is_string($in['name']??null)?trim(preg_replace('/\s+/u',' ',$in['name'])):'';
+    courtCheck($name!=='' && mb_strlen($name)<=100 && !preg_match('/[<>[:cntrl:]]/u',$name),'Проверьте название корта (до 100 символов)');
+    courtLock($pid);
+    $venues=cq("SELECT id FROM venues WHERE project_id=? AND active=1 AND name=? FOR UPDATE",[$pid,$place])->fetchAll(PDO::FETCH_COLUMN);
+    courtCheck(count($venues)===1,'Выберите действующую площадку с уникальным названием');
+    $venue=$venues[0];
+    $court=cq("SELECT c.id,c.name,c.active,r.enabled,r.week FROM courts c
+        JOIN court_rules r ON r.project_id=c.project_id AND r.court_id=c.id
+        WHERE c.project_id=? AND r.venue_id=? AND c.name=? ORDER BY c.id LIMIT 1",[$pid,$venue,$name])->fetch();
+    if ($court) {
+        courtCheck($court['active'] && ($court['enabled'] || $court['week']===''),'Корт отключён. Проверьте его в ЛК в разделе «Корты».');
+        $courtId=(int)$court['id'];
+        $name=$court['name'];
+    } else {
+        $sort=(int)cq("SELECT MAX(sort) FROM courts WHERE project_id=?",[$pid])->fetchColumn()+1;
+        cq("INSERT INTO courts(project_id,name,active,sort) VALUES(?,?,1,?)",[$pid,$name,$sort]);
+        $courtId=(int)$pdo->lastInsertId();
+        // Empty week denotes an event-only court until the club sets its rates.
+        cq("INSERT INTO court_rules(court_id,project_id,venue_id,enabled,week) VALUES(?,?,?,0,'')",[$courtId,$pid,$venue]);
+    }
+    $pdo->commit();
+    json_out(['id'=>$courtId,'name'=>$name,'created'=>!$court,'eventCourts'=>eventCourts($pid)]);
+}
+if ($action==='addTrainer' || $action==='addVenue') {
+    $venue=$action==='addVenue';
+    $table=$venue?'venues':'trainers';
+    if ($role!==2 || ($in['pid']??0)!==$pid) forbidden();
+    $raw=$in['name']??null;
+    $name=is_string($raw)?trim(preg_replace('/\s+/u',' ',$raw)):'';
+    if ($name==='' || mb_strlen($name)>($venue?160:120) || preg_match('/[[:cntrl:]]/u',$name))
+        fail('name',$venue?'Введите название площадки до 160 символов':'Введите имя тренера до 120 символов');
+    $pdo->beginTransaction();
+    queryMini("SELECT id FROM projects WHERE id=? FOR UPDATE",[$pid])->fetchColumn();
+    $existing=queryMini("SELECT name,active FROM $table WHERE project_id=? AND name=? ORDER BY active DESC,id LIMIT 1",[$pid,$name])->fetch();
+    if ($existing && !$existing['active']) {
+        $pdo->rollBack();
+        fail('inactive',$venue?'Площадка отключена. Включите её в настройках ЛК.':'Специалист отключён. Включите его в настройках ЛК.',409);
+    }
+    if (!$existing) {
+        $sort=(int)queryMini("SELECT MAX(sort) FROM $table WHERE project_id=?",[$pid])->fetchColumn()+1;
+        queryMini("INSERT INTO $table(project_id,name,sort,active) VALUES(?,?,?,1)",[$pid,$name,$sort]);
+    }
+    $pdo->commit();
+    json_out(['name'=>$existing['name']??$name,'created'=>!$existing]);
+}
+if ($action==='projectStats') {
+    if ($role!==2 || ($in['pid']??0)!==$pid) forbidden();
+    require __DIR__.'/_stats.php';
+    json_out(projectStats($pdo,$pid,(int)($in['days']??30)));
 }
 if ($action==='ownerNotices') {
     if ($role!==2 || ($in['pid']??0)!==$pid) forbidden();
@@ -243,7 +295,7 @@ if ($action==='list') {
         $invite=$g['status']==='open' && strtotime($g['d'].' '.$g['time_start'])>time()
             && (empty($g['reg_deadline']) || strtotime($g['reg_deadline'])>=time()) ? gameInvite($pid,(int)$g['id']) : null;
         $items[]=['id'=>(int)$g['id'],'invite'=>$invite,'day'=>$g['d'],'start'=>$g['time_start'],'end'=>$g['time_end'],
-          'name'=>$g['title']?:($g['kind']==='game'?'Пляжный волейбол':'Тренировка'),'kind'=>(int)($g['kind']==='training'),'kids'=>$g['kind']==='training' && (bool)$g['is_kids'],
+          'description'=>$g['event_description']??'', 'name'=>$g['title']?:($g['kind']==='game'?'Пляжный волейбол':'Тренировка'),'kind'=>(int)($g['kind']==='training'),'kids'=>$g['kind']==='training' && (bool)$g['is_kids'],
           'place'=>$g['location'],'venue'=>$info[$g['location']]??null,'court'=>isset($assigned[$g['id']])?implode(', ',$assigned[$g['id']]):$g['courts_label'],
           'courtIds'=>array_keys($assigned[$g['id']]??[]),'level'=>$g['level'],'owner'=>$owner,'organizer'=>$organizer,
           'coachPhoto'=>$g['kind']==='training'?($coachPhotos[$g['courts_label']]??null):null,
@@ -254,7 +306,8 @@ if ($action==='list') {
     $entry=dirname(__DIR__).'/mini/index.html';
     $release=null;
     if (is_file($entry) && preg_match('~app[.]js[?]v=([a-f0-9]{16})"~',file_get_contents($entry),$match)) $release=$match[1];
-    json_out(['eventLink'=>$eventLink,'courtLink'=>$launchCode,'groups'=>courtList($pid,$cid,$launchCode,false,$today),'release'=>$release,'slug'=>$actor['slug'],'self'=>['skill'=>(int)queryMini('SELECT skill FROM mini_player_levels WHERE tg_id=?',[$tg])->fetchColumn(),'player'=>$cid,'name'=>$profile?:'Мой профиль','photo'=>$photo],'role'=>$role,'projects'=>$projects,'pid'=>$pid,'playerGames'=>$playerGames,'club'=>$actor['name'],'today'=>$today,'games'=>$items,
+    json_out(['paymentLink'=>$eventLink && str_starts_with($startParam??'','pay_'),'eventLink'=>$eventLink,'courtLink'=>$launchCode,'groups'=>courtList($pid,$cid,$launchCode,false,$today),'release'=>$release,'slug'=>$actor['slug'],'self'=>['skill'=>(int)queryMini('SELECT skill FROM mini_player_levels WHERE tg_id=?',[$tg])->fetchColumn(),'player'=>$cid,'name'=>$profile?:'Мой профиль','photo'=>$photo],'role'=>$role,'projects'=>$projects,'pid'=>$pid,'playerGames'=>$playerGames,'club'=>$actor['name'],'today'=>$today,'games'=>$items,
+      'kidsTrainer'=>$role?queryMini("SELECT name FROM trainers WHERE project_id=? AND active=1 AND id=3",[$pid])->fetchColumn():null,
       'trainers'=>$role?queryMini("SELECT name FROM trainers WHERE project_id=? AND active=1 ORDER BY sort,id",[$pid])->fetchAll(PDO::FETCH_COLUMN):[],
       'eventCourts'=>$role?eventCourts($pid):null,'places'=>array_column($venues,'name')]);
 }
@@ -336,6 +389,9 @@ if (in_array($action,['create','update'],true)) {
         queryMini("UPDATE games SET d=?,time_start=?,time_end=?,kind=?,title=?,location=?,courts_label=?,level=?,price=?,capacity=? WHERE id=? AND project_id=?",array_merge($fields,[$id,$pid]));
         $g['capacity']=$cap;
         if ($g['status']==='open') tg_event_promote_reserve($pdo,$g);
+    }
+    if(array_key_exists('description',$in)){
+        queryMini("UPDATE games SET event_description=? WHERE project_id=? AND id=?",[cleanField('description',700,false),$pid,$id]);
     }
     if($role){
         queryMini("UPDATE games SET is_kids=? WHERE project_id=? AND id=?",[(int)$kids,$pid,$id]);

@@ -26,7 +26,13 @@ function courtGrid(int $p,string $d,?array $candidate=null,?array $window=null):
     foreach(cq("SELECT c.id,c.name,r.venue_id,v.name AS place,r.week FROM courts c
       JOIN court_rules r ON r.court_id=c.id AND r.project_id=c.project_id
       JOIN venues v ON v.id=r.venue_id AND v.project_id=c.project_id
-      WHERE c.project_id=? AND r.enabled=1 AND c.active=1 AND v.active=1 ORDER BY c.sort,c.id",[$p]) as $c){
+      WHERE c.project_id=? AND (r.enabled=1 OR r.week='') AND c.active=1 AND v.active=1 ORDER BY c.sort,c.id",[$p]) as $c){
+        if ($c['week']==='') {
+            // Include in conflict resolution, never offer public rental hours.
+            $eventOnly[$c['id']]=true;
+            $grid[$c['id']]=['id'=>(int)$c['id'],'name'=>$c['name'],'venue'=>(int)$c['venue_id'],'place'=>$c['place'],'hours'=>[]];
+            continue;
+        }
         $line=json_decode($c['week'],true)[$day];
         [$a,$b,$peak,$base,$late]=$line;
         $hours=[];
@@ -39,8 +45,8 @@ function courtGrid(int $p,string $d,?array $candidate=null,?array $window=null):
         $grid[$c['id']]=['id'=>(int)$c['id'],'name'=>$c['name'],'venue'=>(int)$c['venue_id'],'place'=>$c['place'],'hours'=>$hours];
     }
     // Admin availability uses exact minutes, including the current partial hour.
-    if($window && !$grid && !cq("SELECT 1 FROM court_rules WHERE project_id=? LIMIT 1",[$p])->fetchColumn()){
-        foreach(cq("SELECT id,name FROM courts WHERE project_id=? AND active=1 ORDER BY sort,id",[$p]) as $c)
+    if($window && !cq("SELECT 1 FROM court_rules WHERE project_id=? AND week<>'' LIMIT 1",[$p])->fetchColumn()){
+        foreach(cq("SELECT id,name FROM courts WHERE project_id=? AND active=1 AND NOT EXISTS (SELECT 1 FROM court_rules r WHERE r.court_id=courts.id AND r.project_id=courts.project_id) ORDER BY sort,id",[$p]) as $c)
             $grid[$c['id']]=['id'=>(int)$c['id'],'name'=>$c['name'],'place'=>$window['place'],'hours'=>[]];
     }
     $busy=[];
@@ -101,6 +107,7 @@ function courtGrid(int $p,string $d,?array $candidate=null,?array $window=null):
         }
         return $free;
     }
+    foreach($eventOnly??[] as $id=>$_)unset($grid[$id]);
     foreach($grid as $id=>$c)foreach($busy[$id]??[] as [$a,$b])
         for($h=intdiv($a,60);$h*60<$b;$h++)unset($grid[$id]['hours'][$h]);
     return array_values($grid);

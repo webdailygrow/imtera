@@ -23,8 +23,9 @@ const desk=(()=>{
    <div class="card"><div class="card-t">Расписание и тарифы</div>
     ${courts.map(c=>{
      const g=grid.find(x=>x.id==c.id)
+     const venue=data.venues.find(v=>v.id==c.venue_id)
      const busy=taken.filter(b=>b.court_id==c.id)
-     return `<div class="svcrow"><div><b>${esc(c.name)}</b><div class="muted">${g?esc(g.place):'Бронирование выключено'}</div></div><button class="btn ghost sm" onclick="desk.edit(${c.id})">Настроить</button></div>
+     return `<div class="svcrow"><div><b>${esc(c.name)}</b><div class="muted">${g?esc(g.place):(venue?esc(venue.name)+' · ':'')+'Бронирование выключено'}</div></div><button class="btn ghost sm" onclick="desk.edit(${c.id})">Настроить</button></div>
       <div class="ct-hours">${g?Object.entries(g.hours).map(([h,price])=>'<button class="btn ghost sm" title="Закрыть час" onclick="desk.block('+c.id+','+h+',true)">'+time(h)+' · '+price+' ₽</button>').join('')||'Нет свободного времени':''}</div>
       ${data.closed.filter(x=>x.court_id==c.id).map(x=>'<button class="btn ghost sm" onclick="desk.block('+c.id+','+x.hour+',false)">'+time(x.hour)+' · Открыть</button>').join('')}
       ${busy.map(b=>'<p>'+time(b.hour)+' · Занято · '+esc(b.name)+' · '+esc(b.comment)+'</p>').join('')}`

@@ -200,7 +200,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
 #v-courts .ct-hours{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 18px}
 #v-courts .ct-hours button{padding:7px 10px;border-radius:8px;background:#e6f7ed;color:#1e6946;font-size:13px}
 </style>
-<link rel="stylesheet" href="/mini/levels.css"><script src="/mini/levels.js?v=8"></script>
+<link rel="stylesheet" href="/mini/levels.css"><script src="/mini/levels.js?v=9"></script>
 </head>
 <body>
 
@@ -265,6 +265,7 @@ table.grid{border-collapse:separate;border-spacing:4px}
       <!-- НАСТРОЙКИ -->
       <section id="v-set" hidden>
         <div class="page-head"><h1 class="h1">Настройки</h1><div class="sub">Справочники проекта и подключённые интеграции.</div></div>
+        <details id="projectReport" class="card" hidden style="max-width:640px;margin-bottom:18px" ontoggle="if(this.open)loadReport()"><summary class="card-t" style="cursor:pointer">Статистика проекта</summary><label>Период <select id="reportDays" onchange="loadReport()"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select></label><div id="reportBody" aria-live="polite"></div></details>
         <div class="set-cols">
           <div class="set-col">
             <div class="card">
@@ -338,7 +339,8 @@ table.grid{border-collapse:separate;border-spacing:4px}
       <div><label>Цена, ₽</label><input type="number" id="ge-price" value="0"></div>
       <div><label>Вместимость (основа)</label><input type="number" id="ge-cap" value="12"></div>
       <div><label>Статус</label><select id="ge-status"><option value="open">Открыта</option><option value="closed">Закрыта</option><option value="cancelled">Отменена</option></select></div>
-      <div style="grid-column:1/3"><label>Описание</label><input id="ge-title" placeholder="Напр. «Воскресная Движуха»"></div>
+      <div style="grid-column:1/3"><label for="ge-description">Описание</label><textarea id="ge-description" rows="3" maxlength="700" style="width:100%;font:inherit" placeholder="Дополнительная информация для участников"></textarea></div>
+      <div style="grid-column:1/3"><label>Название</label><input id="ge-title" placeholder="Напр. «Воскресная Движуха»"></div>
       <div style="grid-column:1/3"><label>Дедлайн записи (необязательно)</label><input type="datetime-local" id="ge-deadline"></div>
     </div>
     <div class="err" id="ge-err"></div>
@@ -444,6 +446,10 @@ $('#r_btn').onclick = async ()=>{
 
 let ME=null, PROJECTS=[];
 function showApp(user){
+  $('#projectReport').hidden=!['admin','superadmin'].includes(user.role);
+  $('#projectReport').open=false;
+  $('#reportBody').textContent='';
+  reportVersion++;
   ME=user;
   $('[data-nav=courts]').hidden=!['admin','superadmin'].includes(user.role);
   $('#login').classList.add('hidden'); $('#reg').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -661,6 +667,16 @@ async function loadClients(){
 
 // =================== НАСТРОЙКИ (площадки, тренеры, корты) ===================
 let VENUES_CACHE=[], TRAINERS_CACHE=[];
+let reportVersion=0
+async function loadReport(){
+ const box=$('#reportBody'),days=Number($('#reportDays').value),version=++reportVersion
+ box.textContent='Загружаем статистику…'
+ try{
+  const result=await api('projectStats&days='+days)
+  if(!result.html)throw Error()
+  if(version===reportVersion)box.innerHTML=result.html
+ }catch(e){if(version===reportVersion)box.textContent='Не удалось загрузить статистику. Выберите период ещё раз.'}
+}
 function loadSettings(){ loadVenues(); loadTrainers(); loadIntegrations(); loadUsers(); }
 
 // ---- интеграции (статус каналов/сервисов) ----
@@ -744,13 +760,13 @@ async function loadUsers(){
 async function userAct(id,action,extra){ try{ await api('users',{method:'POST',body:JSON.stringify(Object.assign({id,action},extra||{}))}); loadUsers(); }catch(e){ alert(e.message||'Ошибка'); } }
 
 // ---- площадки ----
-async function ensureVenues(){ if(!VENUES_CACHE.length){ try{const d=await api('venues');VENUES_CACHE=d.items||[];}catch(e){} } return VENUES_CACHE; }
+async function ensureVenues(){ try{const d=await api('venues',{cache:'no-store'});VENUES_CACHE=d.items||[];}catch(e){} return VENUES_CACHE; }
 async function loadVenues(){
   const d=await api('venues&all=1'); VENUES_CACHE=(d.items||[]).filter(v=>v.active);
   renderSettingList('#venues_list','venues', d.items||[], 'Локаций нет');
 }
 // ---- тренеры ----
-async function ensureTrainers(){ if(!TRAINERS_CACHE.length){ try{const d=await api('trainers');TRAINERS_CACHE=d.items||[];}catch(e){} } return TRAINERS_CACHE; }
+async function ensureTrainers(){ try{const d=await api('trainers',{cache:'no-store'});TRAINERS_CACHE=d.items||[];}catch(e){} return TRAINERS_CACHE; }
 async function loadTrainers(){
   const d=await api('trainers&all=1'); TRAINERS_CACHE=(d.items||[]).filter(t=>t.active);
   renderSettingList('#trainers_list','trainers', d.items||[], 'Специалистов нет');
@@ -904,8 +920,9 @@ async function openGameEdit(g,preDate=null){
   $('#ge-price').value=g?g.price:0;
   $('#ge-cap').value=g?g.capacity:12;
   $('#ge-status').value=g?g.status:'open';
+  $('#ge-description').value=g?.description||'';
   $('#ge-title').value=g?.title||(g?.kind==='game'?'Пляжный волейбол':'Тренировка');
-  const defaults=trainingDefaults($('#ge-title'),$('#ge-cap'),$('#ge-levels'),$('#ge-tr'),$('#ge-ts'),$('#ge-te'),!!g?.kids);
+  const defaults=trainingDefaults($('#ge-title'),$('#ge-cap'),$('#ge-levels'),$('#ge-tr'),$('#ge-ts'),$('#ge-te'),!!g?.kids,trainers.find(t=>t.id===3)?.name);
   $('#ge-kind').onchange=()=>{
     geKindToggle();
     defaults($('#ge-kind').value==='kids',$('#ge-kind').value!=='game');
@@ -923,7 +940,7 @@ async function saveGame(id){
   const body={ action:id?'update':'create', id,
     level:$('#ge-levels').dataset.value,kids:$('#ge-kind').value==='kids',kind:$('#ge-kind').value==='game'?'game':'training', d:$('#ge-date').value, time_start:$('#ge-ts').value, time_end:$('#ge-te').value,
     location:$('#ge-loc').value.trim(), trainer:$('#ge-tr').value.trim(), price:+$('#ge-price').value, capacity:+$('#ge-cap').value,
-    status:$('#ge-status').value, title:$('#ge-title').value.trim(), reg_deadline:$('#ge-deadline').value };
+    status:$('#ge-status').value, title:$('#ge-title').value.trim(), description:$('#ge-description').value.trim(), reg_deadline:$('#ge-deadline').value };
   if(!body.d||!body.time_start||!body.time_end){ $('#ge-err').textContent='Укажите дату и время'; return; }
   try{ await api('games',{method:'POST',body:JSON.stringify(body)}); $('#g-edit').classList.add('hidden'); loadGames(); }
   catch(e){ $('#ge-err').textContent=e.message||'Ошибка'; }
@@ -1051,5 +1068,5 @@ $('#chat-modal').onclick=e=>{ if(e.target.id==='chat-modal')closeChat(); };
 
 boot();
 </script>
-<script src="/admin/courts.js?v=121503"></script></body>
+<script src="/admin/courts.js?v=122201"></script></body>
 </html>

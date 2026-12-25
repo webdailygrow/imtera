@@ -91,7 +91,7 @@ function tg_event_post(PDO $pdo, $chatId, int $gid, int $tgId): void {
 }
 
 // Применить действие (join/leave/plus/minus) по callback. Возвращает текст тоста.
-function tg_event_apply(PDO $pdo, int $gid, int $tgId, string $action, array $from): string {
+function tg_event_apply(PDO $pdo, int $gid, int $tgId, string $action, array $from, bool $group=false): string {
     $st = $pdo->prepare("SELECT * FROM games WHERE id=? AND kind IN ('game','training') FOR UPDATE");
     $st->execute([$gid]); $g = $st->fetch();
     if (!$g) return 'Событие не найдено';
@@ -107,10 +107,25 @@ function tg_event_apply(PDO $pdo, int $gid, int $tgId, string $action, array $fr
     $cid = ensure_client($pdo, $projId, $tgId, $from['first_name'] ?? null, $from['last_name'] ?? null);
 
     // текущая регистрация клиента
-    $rs = $pdo->prepare("SELECT id, seats, status FROM game_registrations WHERE game_id=? AND client_id=? AND status IN ('active','reserve') ORDER BY id DESC LIMIT 1");
+    $rs = $pdo->prepare("SELECT id, seats, status, paid FROM game_registrations WHERE game_id=? AND client_id=? AND status IN ('active','reserve') ORDER BY id DESC LIMIT 1");
     $rs->execute([$gid, $cid]); $reg = $rs->fetch();
     $cap = (int)$g['capacity'];
 
+    if ($group && in_array($action,['plus','minus'],true)) {
+        if (!$reg) return 'Сначала запишитесь сами';
+        if ($reg['paid']) return 'Для изменения оплаченной записи обратитесь в клуб';
+        $current=(int)$reg['seats'];
+        if ($action==='minus' && $current<=1) return 'Гостей нет. Для отмены записи нажмите «Выйти»';
+        if ($action==='plus') {
+            if ($current>=min(5,$cap)) return 'Достигнут лимит мест на одну запись';
+            if ($reg['status']==='active' && $current+tg_filled_others($pdo,$g,$cid)>=$cap)
+                return 'Для гостя нет места. Ваша запись сохранена';
+        }
+        $next=$current+($action==='plus'?1:-1);
+        $pdo->prepare("UPDATE game_registrations SET seats=? WHERE id=?")->execute([$next,$reg['id']]);
+        if ($action==='minus') tg_event_promote_reserve($pdo,$g);
+        return 'Мест в вашей записи: '.$next;
+    }
     if ($action === 'leave') {
         if (!$reg) return 'Вы и не были записаны';
         $pdo->prepare("UPDATE game_registrations SET status='cancelled' WHERE id=?")->execute([$reg['id']]);
@@ -152,8 +167,8 @@ function tg_handle_callback(PDO $pdo, array $cq): void {
     $from = $cq['from'] ?? [];
     $tgId = (int)($from['id'] ?? 0);
     $groupPost=null;
-    if(preg_match('~^gp:(join|leave):(\d+)$~D',$data,$parts)){
-        $groupPost=groupQuery($pdo,"SELECT p.* FROM mini_group_posts p JOIN mini_groups c ON c.chat_id=p.chat_id AND c.project_id=p.project_id
+    if(preg_match('~^gp:(join|leave|plus|minus):(\d+)$~D',$data,$parts)){
+        $groupPost=groupQuery($pdo,"SELECT p.* FROM mini_group_posts p
             WHERE p.chat_id=? AND p.message_id=? AND p.game_id=?",[$cq['message']['chat']['id']??0,$cq['message']['message_id']??0,$parts[2]])->fetch();
         if(!$groupPost){
             tg_api('answerCallbackQuery',['callback_query_id'=>$cbId,'text'=>'Публикация недоступна']);
@@ -168,13 +183,14 @@ function tg_handle_callback(PDO $pdo, array $cq): void {
     $pdo->beginTransaction();
     $project=$pdo->prepare('SELECT project_id FROM games WHERE id=? FOR UPDATE');
     $project->execute([(int)$m[2]]);
-    $watch=noticeWatch($pdo,(int)$project->fetchColumn(),(int)$m[2]);
-    $toast = tg_event_apply($pdo, (int)$m[2], $tgId, $m[1], $from);
+    $pid=(int)$project->fetchColumn();
+    $watch=noticeWatch($pdo,$pid,(int)$m[2]);
+    $toast = tg_event_apply($pdo, (int)$m[2], $tgId, $m[1], $from, (bool)$groupPost);
     noticeChanges($pdo,$watch);
     $pdo->commit();
     tg_api('answerCallbackQuery', ['callback_query_id' => $cbId, 'text' => $toast]);
     if($groupPost){
-        groupPublish($pdo,(int)$groupPost['project_id'],(int)$groupPost['chat_id'],(int)$m[2],'tg_api',true);
+        groupPublish($pdo,(int)$groupPost['project_id'],(int)$groupPost['chat_id'],(int)$m[2],'tg_api',true,(int)$groupPost['linked_by'],(int)$groupPost['thread_id']);
         return;
     }
     // обновить ту же карточку

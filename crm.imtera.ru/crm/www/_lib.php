@@ -22,6 +22,8 @@ function db(): PDO {
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
+        // Hostland can reset the negotiated charset to three-byte UTF-8.
+        $pdo->exec("SET NAMES utf8mb4");
     }
     return $pdo;
 }

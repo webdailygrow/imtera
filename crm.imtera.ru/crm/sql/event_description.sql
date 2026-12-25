@@ -1,0 +1,1 @@
+ALTER TABLE games ADD COLUMN event_description TEXT CHARACTER SET utf8mb4 NULL;

@@ -16,7 +16,7 @@ const btn=(label,action,cls='',title='')=>`<button type="button" class="${cls}" 
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll('>','&gt;')
 const date=(n=0,base=new Date())=>{let d=new Date(base);d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const at=d=>new Date(d+'T12:00:00'), fmt=(d,opt={day:'numeric',month:'long'})=>at(d).toLocaleDateString('ru',opt)
-let trainers=[],meetings=[],eventCourts=null
+let kidsTrainer=null,trainers=[],meetings=[],eventCourts=null
 let games=[],role=0,day=date(),page=0,kind=-1,place='',level='',timer
 let slug='',myself,projects=[],pid,club='',playerGames=false,places=[],busy=false,today
 const kinds=['Игра','Тренировка','Тренировка (детская)'],roles=['Игрок','Организатор','Админ клуба'],tabs=['Расписание','Мои записи','Управление','Профиль','Главная']
@@ -74,7 +74,7 @@ async function sync(data=null,message=''){
    }
    if(!joining)modal.close()
    const initial=!data&&!myself
-   const eventLink=initial&&/^(?:event_|game_[1-9][0-9]{0,18}_)[a-f0-9]{24}$/.test(new URLSearchParams(launchData||tg?.initData||'').get('start_param')||'')
+   const eventLink=initial&&/^(?:pay_|event_|game_[1-9][0-9]{0,18}_)[a-f0-9]{24}$/.test(new URLSearchParams(launchData||tg?.initData||'').get('start_param')||'')
    const query={action:'list',launch:!data||data.action==='switch',eventLink,courtLink:initial&&!eventLink?initialCourt():undefined}
    let result
    try{result=await request(query)}
@@ -86,7 +86,7 @@ async function sync(data=null,message=''){
    modal.close()
    if(pid!==result.pid||day<result.today){day=result.today;page=4;kind=-1;level=place=''}
    meetings=result.groups||[]
-   ;({slug,self:myself,trainers,eventCourts,games,role,projects,pid,club,playerGames,places,today}=result)
+   ;({slug,self:myself,kidsTrainer,trainers,eventCourts,games,role,projects,pid,club,playerGames,places,today}=result)
    places=[...new Set(places.filter(Boolean))]
    if(!places.includes(place))place=''
    if(!role&&!playerGames&&page===2)page=0
@@ -104,7 +104,10 @@ async function sync(data=null,message=''){
    if(data?.action==='paid'&&get(data.id))detail(data.id,true)
    if(message)toast(message)
    if(eventLink){
-    if(result.eventLink&&get(result.eventLink))detail(result.eventLink)
+    if(result.eventLink&&get(result.eventLink)){
+     detail(result.eventLink)
+     if(result.paymentLink)paymentEntry(result.eventLink)
+    }
     else sheet('Событие недоступно','<p>Игра завершена, отменена или ссылка устарела.</p>'+btn('К расписанию','modal.close();day=today;go(0)','soft wide'))
    }else if(!data) courts.launch(result.courtLink)
    if(!data)queueMicrotask(()=>checkRelease(result.release))
@@ -125,12 +128,13 @@ function toast(msg){clearTimeout(timer);$('aside').textContent=msg;timer=setTime
 let rosterView=null
 function sheet(title,html,tools='',levels=''){
  rosterView=null
- const heading='<h2>'+esc(title)+'</h2>'
  const badges=eventSkills(levels)
+ const heading=(badges?'<h2 tabindex="-1" autofocus style="outline:none">':'<h2>')+esc(title)+'</h2>'
  const header=badges?'<div class="event-heading">'+heading+badges+'</div>':heading
  const hint=badges?'<div id="levelHint" role="status" hidden></div>':''
  modal.innerHTML='<div class="flex">'+header+'<div class="sheet-actions">'+tools+btn(icon('close'),'modal.close()','soft','Закрыть')+'</div></div>'+hint+html
  modal.showModal()
+ if(badges)modal.querySelector('.event-heading h2').focus({preventScroll:true})
  modal.scrollTop=0
 }
 function go(i){feed=null;page=i;kind=-1;place=level='';render();scrollTo(0,0)}
@@ -167,6 +171,7 @@ function buildFeed(){
  }
  for(const g of games)if(matches(g))add(g.day,g)
  for(const g of meetings)if(courtMatch(g))add(g.d,{meeting:g,start:String(g.start_hour).padStart(2,'0')+':00'})
+ if(!days.has(start))days.set(start,[])
  const dates=[...days.keys()].sort()
  const count=keep?Math.max(feed.count,dates.indexOf(day)+1):3
  feed={pid,start,day,days,dates,count:0}
@@ -180,7 +185,7 @@ function appendDays(count){
  const html=batch.map(d=>{
   const list=days.get(d).sort((a,b)=>a.start.localeCompare(b.start))
   const heading=fmt(d,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())
-  return `<div class="feed-day" data-date="${d}"><h3>${heading}</h3>${list.map(g=>g.meeting?courts.card(g.meeting):card(g)).join('')}</div>`
+  return `<div class="feed-day" data-date="${d}"><h3>${heading}</h3>${list.map(g=>g.meeting?courts.card(g.meeting):card(g)).join('')||'<p class="no-events" style="text-align:center;padding:18px 0;opacity:.72">На выбранную дату нет событий</p>'}</div>`
  }).join('')
  $('#feed').insertAdjacentHTML('beforeend',html)
  feed.count+=batch.length
@@ -323,100 +328,56 @@ if(page===4){
 function profile(){
  return '<article>'+ratedPlayer(myself)+'<small>'+esc(club)+' · '+roles[role]+'</small>'+btn('Настройки','settings()','soft wide')+btn('Уведомления'+icon('right'),'ownerNotices(true)','soft wide')+btn('История записей','player('+myself.player+')','soft wide')+btn('База знаний'+icon('right'),'knowledge()','soft wide')+btn('Обновить расписание','sync()','soft wide')+'</article>'
 }
-function settings(){
- sheet('Настройки','<h3>Пляжный волейбол</h3>'+btn((myself.skill?skillNumber(myself.skill)+' · '+skillName(myself.skill):'Выбрать уровень')+icon('right'),'skillGuide()','primary wide')+'<p>Ваш уровень сохраняется для всех клубов в этом аккаунте.</p>'+(myself.skill?btn('Скрыть уровень','saveSkill(0)','soft wide'):'')+(role===2?btn('Уведомления'+icon('right'),'ownerNotices()','soft wide')+btn('Групповые чаты'+icon('right'),'groupChats()','soft wide'):''))
+let reportVersion=0
+async function loadReport(){
+ const box=$('#reportBody'),days=Number($('#reportDays').value),version=++reportVersion
+ box.textContent='Загружаем статистику…'
+ try{
+  const result=await request({action:'projectStats',days})
+  if(!result.html)throw Error()
+  if(version===reportVersion)box.innerHTML=result.html
+ }catch(e){if(version===reportVersion)box.textContent='Не удалось загрузить статистику. Выберите период ещё раз.'}
 }
-async function groupChats(id=0,manage=false,op='list',chat='',origin=0){
+function showReport(){
+ if(role!==2)return
+ sheet('Статистика проекта','<p>'+esc(club)+'</p><label>Период <select id="reportDays" onchange="loadReport()"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select></label><div id="reportBody" aria-live="polite"></div>'+btn('К настройкам','settings()','soft wide'))
+ loadReport()
+}
+function settings(){
+ sheet('Настройки','<h3>Пляжный волейбол</h3>'+btn((myself.skill?skillNumber(myself.skill)+' · '+skillName(myself.skill):'Выбрать уровень')+icon('right'),'skillGuide()','primary wide')+'<p>Ваш уровень сохраняется для всех клубов в этом аккаунте.</p>'+(myself.skill?btn('Скрыть уровень','saveSkill(0)','soft wide'):'')+(role===2?btn('Статистика проекта'+icon('right'),'showReport()','soft wide')+btn('Уведомления'+icon('right'),'ownerNotices()','soft wide'):''))
+}
+async function shareEvent(id,manage){
  if(role!==2)return
  const project=pid
- const g=id&&get(id)
- const back=()=>id?detail(id,manage):origin?groupChats(origin,manage):settings()
- const title=id?'Опубликовать в чат':'Групповые чаты'
- sheet(title,'<div id="groupChats" aria-live="polite"><p>Загрузка…</p></div>')
- const root=$('#groupChats')
- const current=()=>root.isConnected&&modal.open&&pid===project&&role===2
- const button=(text,run,style='soft wide')=>{
-  const b=document.createElement('button')
-  b.type='button';b.className=style;b.textContent=text;b.onclick=run
-  root.append(b)
- }
- const paragraph=text=>{
-  const p=document.createElement('p');p.textContent=text;root.append(p)
- }
- const api=(op,chat)=>request({action:'groupChats',op,chat,id})
- const again=()=>groupChats(id,manage,'list','',origin)
- const backButton=()=>button(id?'К событию':origin?'К выбору группы':'К настройкам',back)
- function draw({groups,pending}){
-  root.replaceChildren()
-  paragraph(id?g.name+' · '+fmt(g.day)+' · '+g.start.slice(0,5):club)
-  if(id)paragraph(groups.length?'Выберите группу. Участники увидят время, место, цену и сокращённые имена игроков.':'Сначала привяжите группу к клубу.')
-  for(const group of groups){
-   const label=group.name+(group.published?' · Опубликовано':'')
-   button(label,()=>{
-    root.replaceChildren()
-    paragraph(group.name)
-    if(id){
-     paragraph(g.name+' · '+fmt(g.day)+' · '+g.start.slice(0,5))
-     paragraph(group.published?'Обновить существующее сообщение?':'Опубликовать карточку с составом и кнопкой «Открыть игру»?')
-     button(group.published?'Обновить сообщение':'Опубликовать',()=>groupChats(id,manage,'publish',group.chat),'primary wide')
-    }else{
-     paragraph('Отвязать группу от клуба? Старые сообщения останутся в чате, их кнопки и обновления отключатся.')
-     button('Отвязать группу',()=>groupChats(0,manage,'remove',group.chat,origin),'danger wide')
-    }
-    button('Назад',again)
-   })
-  }
-  if(id)button('Настроить группы',()=>groupChats(0,manage,'list','',id))
-  else if(pending){
-   const cmd='/link@daily_appbot link_'+pending.code
-   paragraph('Выберите группу, где вы администратор. Разрешите боту отправлять сообщения. Код действует 10 минут.')
-   button('Выбрать группу в Telegram',()=>{
-    const url='https://t.me/daily_appbot?startgroup=link_'+pending.code
-    if(tg?.openTelegramLink)tg.openTelegramLink(url)
-    else window.open(url,'_blank','noopener,noreferrer')
-   },'primary wide')
-   paragraph('Если бот уже в группе, отправьте туда команду от своего имени.')
-   const input=document.createElement('input')
-   input.readOnly=true;input.value=cmd;input.setAttribute('aria-label','Команда привязки')
-   input.onclick=()=>input.select()
-   root.append(input)
-   button('Скопировать команду',async()=>{
-    try{await navigator.clipboard.writeText(cmd);toast('Команда скопирована')}
-    catch{input.select();toast('Скопируйте выделенную команду')}
-   })
-   paragraph(pending.feedback||'Проверка группы может занять до минуты.')
-   button('Проверить привязку',again)
-   const check=async()=>{
-    if(!current()||!input.isConnected)return
-    try{
-     const next=await api('list')
-     if(!current()||!input.isConnected)return
-     if(next.pending?.code!==pending.code||next.pending.feedback!==pending.feedback)return draw(next)
-    }catch{}
-    setTimeout(check,5000)
-   }
-   setTimeout(check,5000)
-  }else{
-   paragraph(groups.length?'Нажмите на группу, чтобы отвязать её.':'Нет привязанных групп. Для привязки нужны права администратора группы в Telegram.')
-   button('Привязать группу',()=>groupChats(0,manage,'bind','',origin),'primary wide')
-  }
-  backButton()
- }
+ const cmd='/publish_'+id+'@daily_appbot'
+ const url='https://t.me/share/url?url='+encodeURIComponent(cmd)
+ sheet('Поделиться','<div id="shareEvent"><p role="status">Подготавливаем публикацию…</p></div>'+btn('К событию','detail('+id+','+manage+')','soft wide'))
+ const root=$('#shareEvent')
  try{
-  const data=await api(op,chat)
-  if(!current())return
-  if(op==='publish'){
-   back()
-   toast(data.result==='sent'?'Опубликовано в группе':'Сообщение обновлено')
-  }else draw(data)
- }catch(e){
-  if(!current())return
-  if(e.code==='auth')return signIn()
-  root.replaceChildren()
-  paragraph(e.message)
-  button('Обновить список',again)
-  backButton()
- }
+  await request({action:'groupChats',op:'share',id})
+  if(!root.isConnected||pid!==project)return
+  root.innerHTML='<p>Выберите группу и тему в Telegram. Отправьте команду от своего имени в течение 10 минут. Бот должен быть в группе.</p><button type="button" class="primary wide">Выбрать чат в Telegram</button><button type="button" class="soft wide">Скопировать команду</button><p role="status"></p>'
+  const [send,copy]=root.querySelectorAll('button')
+  send.onclick=()=>tg?.openTelegramLink?tg.openTelegramLink(url):window.open(url,'_blank','noopener,noreferrer')
+  copy.onclick=async()=>{
+   try{await navigator.clipboard.writeText(cmd);toast('Вставьте команду в нужную тему')}
+   catch{root.lastElementChild.textContent=cmd}
+  }
+  if(tg?.openTelegramLink)send.click()
+  const check=async()=>{
+   if(!root.isConnected||!modal.open||pid!==project)return
+   try{
+    const state=await request({action:'groupChats',op:'status',id})
+    if(!state.pending||state.feedback){
+     root.lastElementChild.textContent=state.feedback||'Проверьте карточку в выбранном чате. Для новой отправки снова нажмите «Поделиться» в событии.'
+     send.hidden=copy.hidden=true
+     return
+    }
+   }catch{}
+   setTimeout(check,5000)
+  }
+  setTimeout(check,5000)
+ }catch(e){root.textContent=e.message}
 }
 async function ownerNotices(playerMode=false){
  if(!playerMode&&role!==2)return
@@ -617,6 +578,14 @@ function venue(id,manage){
  const booking=chat?chat+'?text='+encodeURIComponent('Здравствуйте! Хочу забронировать корт на '+fullDay(g.day)+' с '+g.start+' до '+g.end+'. Есть свободные места?'):''
  sheet(g.place,'<p>'+esc(v.address||'Адрес пока не указан')+'</p><p>'+esc(v.description||'')+'</p><div class="contacts">'+link(booking,'cal','Бронировать')+link(phone,'phone','Позвонить')+link(chat,'chat','Чат')+'</div>'+btn('К событию','detail('+id+','+manage+')','soft wide'))
 }
+function paymentEntry(id){
+ const g=get(id),r=mine(g)
+ if(!r)return toast('Сначала запишитесь на событие')
+ if(r.wait)return toast('Вы в резерве. Оплата пока не нужна')
+ if(r.paid)return toast('Оплата уже подтверждена')
+ if(!g.price)return toast('Бесплатное событие')
+ checkout(id)
+}
 function checkout(id){
  const g=get(id),r=mine(g)
  if(!r||r.wait||r.paid||g.state==='cancel')return
@@ -648,13 +617,13 @@ function eventInfo(g,admin,title){
  }
  const weekday=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][at(g.day).getDay()]
  const when=weekday+' '+fmt(g.day)+' | '+g.start.slice(0,5)+' – '+g.end.slice(0,5)
- const description=g.description||(g.kind&&![title,'Тренировка','Тренировка (детская)'].includes(g.name)?g.name:'')
+ const description=(g.kind&&![title,'Тренировка','Тренировка (детская)'].includes(g.name)?g.name:'')
  return '<dl class="training-info">'+
   row('Организатор',g.organizer?.name||'Не указан',g.organizer&&'player('+g.organizer.player+','+back+')')+
   row('Дата',when,null,'cal')+
   row('Место',g.place||'Не указано',g.place&&'venue('+back+')','pin')+
   row('Цена',Number(g.price).toLocaleString('ru-RU')+' ₽',null,'wallet')+
-  (description?row('Описание',description,null,'note'):'')+
+  (description?row('Название',description,null,'note'):'')+
   (g.kind?row('Тренер',g.court||'Не указан',g.court&&'coachProfile('+back+')','whistle'):g.court?row('Корты',g.court):'')+'</dl>'
 }
 function invitePlayers(token,message,back){
@@ -692,10 +661,11 @@ function detail(id,manage=false){
 let g=get(id),me=mine(g),open=g.state==='open',admin=manage&&can(g)&&g.state!=='cancel'
 let rows=[false,true].map(wait=>'<h3>'+(wait?'Резерв':'Участники')+' · '+sum(g.rows.filter(r=>r.wait===wait))+'</h3>'+(g.rows.map((r,i)=>r.wait!==wait?'':`<div class="flex person">${ratedPlayer(r,id,admin,r.paid?'<b class="paid" aria-label="Оплачено" title="Оплачено">✓</b>':'')}${admin?btn(icon('pencil'),'person('+id+','+i+')','soft','Изменить участника'):''}</div>`).join('')||'<small>Пока никого</small>')).join('')
 const title=g.kids?'Тренировка детская':g.kind?'Тренировка':g.name
-sheet(title,eventInfo(g,admin,title)+rows+`
+const description=g.description?'<section style="margin:14px 0;padding-inline:0;overflow-wrap:anywhere"><b>Описание</b><p style="white-space:pre-wrap;margin:6px 0">'+esc(g.description)+'</p></section>':''
+sheet(title,eventInfo(g,admin,title)+description+rows+`
 ${open&&g.invite?btn(icon('team')+'Пригласить игроков','inviteClubGame('+id+','+admin+')','soft wide'):''}
-${role===2&&g.state!=='cancel'?btn(icon('chat')+'Опубликовать в чат','groupChats('+id+','+admin+')','soft wide'):''}
-${admin?btn('Редактировать','edit('+id+')','soft wide')+ (open?btn('+ Добавить участника','join('+id+',true)','acid wide'):''):can(g)&&g.state!=='cancel'?btn('Управление игрой','detail('+id+',true)','soft wide'):''}
+${role===2&&g.state!=='cancel'?btn(icon('chat')+'Поделиться','shareEvent('+id+','+admin+')','soft wide'):''}
+${admin?btn('Редактировать','edit('+id+')','soft wide')+ (open?btn('+ Добавить участника','join('+id+',true)','soft wide'):''):can(g)&&g.state!=='cancel'?btn('Управление игрой','detail('+id+',true)','soft wide'):''}
 ${admin?btn(open?'Закрыть запись':'Открыть запись','toggle('+id+')','soft wide')+btn('Отменить игру','cancelGame('+id+')','danger wide'):g.state==='cancel'?'<p>Событие отменено</p>':(me&&!me.wait&&!me.paid&&g.price>0?btn('Оплатить','checkout('+id+')','primary wide'):'')+(!open?'<p>Запись закрыта</p>':me?'':btn(free(g)?'Записаться':'Встать в резерв','join('+id+')','primary wide'))+(me?btn('Отменить запись','removeRow('+id+','+g.rows.indexOf(me)+')','danger wide'):'')}`,'',g.level)
 rosterView={id,manage}
 }
@@ -713,21 +683,135 @@ function removeRow(id,i){sheet('Отменить запись?', '<p>'+esc(get(i
 function dropRow(id,i){sync({action:'leave',id,reg:get(id).rows[i].id},'Запись отменена')}
 function toggle(id){sync({action:get(id).state==='open'?'closed':'open',id},'Статус изменён')}
 function cancelGame(id){sheet('Отменить игру?',btn('Да, отменить',"sync({action:'cancelled',id:"+id+"},'Игра отменена')",'danger wide')+btn('Оставить','modal.close()','soft wide'))}
+function directoryEditor(venue){
+ if(role!==2)return ''
+ const id=venue?'Venue':'Coach',key=venue?'venue':'coach'
+ return `<div id="${key}Editor" hidden><label>${venue?'Название площадки':'Имя тренера'}<input maxlength="${venue?160:120}" autocomplete="off" placeholder="${venue?'Например, Арена':'Имя и фамилия'}"></label>
+ <small>Запись сразу появится в справочнике клуба, даже если вы не сохраните событие.</small>
+ <button type="button" class="primary wide" id="add${id}">Добавить и выбрать</button>
+ <button type="button" class="soft wide" id="cancel${id}">Отмена</button></div><small role="status" id="${key}Status"></small>`
+}
 function edit(id){
 const key=crypto.getRandomValues(new Uint32Array(4)).join('-')
 let g=get(id)||{day:day<today?today:day,start:'19:00',end:'21:00',name:'Пляжный волейбол',kind:0,place:places[0]||'',court:'Корт 1',level:'Любой',price:1500,cap:6,rows:[],owner:true,state:'open'}
 let field=(label,k,type='text',attrs='')=>`<label>${label}<input required id="${k}" type="${type}" value="${esc(g[k])}" ${attrs}></label>`
-sheet(id?'Редактирование':'Создать игру',`<form id="eventform">${select('Тип','kind',role?kinds:['Игра'],kinds[g.kids?2:g.kind])}${field('Название','name','text','maxlength="70"')}${field('Дата','day','date','min="'+today+'"')}<div class="time-pair">${field('Начало','start','time')}${field('Конец','end','time')}</div>
-${places.length?select('Площадка','place',g.place&&!places.includes(g.place)?[g.place,...places]:places,g.place):field('Площадка','place')}
+sheet(id?'Редактирование':'Создать игру',`<form id="eventform">${select('Тип','kind',role?kinds:['Игра'],kinds[g.kids?2:g.kind])}${field('Название','name','text','maxlength="70"')}<label>Описание<textarea id="eventDescription" rows="3" maxlength="700" style="box-sizing:border-box;width:100%;margin-top:6px;font:inherit;line-height:1.4;padding:12px;border:1px solid #dbdcd8;border-radius:12px;resize:vertical" placeholder="Например, изменения в расписании или что взять с собой">${esc(g.description||'')}</textarea></label>${field('Дата','day','date','min="'+today+'"')}<div class="time-pair">${field('Начало','start','time')}${field('Конец','end','time')}</div>
+${places.length||role===2?select('Площадка','place',g.place&&!places.includes(g.place)?[g.place,...places]:places,g.place):field('Площадка','place')}${directoryEditor(true)}
 <div class="flex">${field('Цена, ₽','price','number','min="0" max="999999"')}${field('Мест','cap','number','max="200" min="'+Math.max(1,g.cap-free(g))+'"')}</div>
 <div id="courtWrap" class="skill-picker"></div>
-<div id="trainerWrap"><label>Тренер<select id="coach"><option value="">Без тренера</option>${[...new Set([...trainers,...(g.kind===1&&g.court?[g.court]:[])])].map(t=>'<option '+(g.kind===1&&g.court===t?'selected':'')+'>'+esc(t)+'</option>').join('')}</select></label>${trainers.length?'':'<small>Добавьте специалистов в настройках клуба в ЛК.</small>'}</div>
+${role===2?'<div id="courtCreator"><button type="button" class="soft wide" id="newCourt">＋ Добавить корт</button><div hidden id="courtEditor"><label>Название корта<input maxlength="100" placeholder="Например, Корт 2" autocomplete="off"></label><small id="courtTarget"></small><button type="button" class="primary wide" id="addCourt">Добавить и выбрать</button><button type="button" class="soft wide" id="cancelCourt">Отмена</button></div><small role="status" id="courtStatus"></small></div>':''}
+<div id="trainerWrap"><label>Тренер<select id="coach"><option value="">Без тренера</option>${[...new Set([...trainers,...(g.kind===1&&g.court?[g.court]:[])])].map(t=>'<option '+(g.kind===1&&g.court===t?'selected':'')+'>'+esc(t)+'</option>').join('')}</select></label>${directoryEditor(false)}</div>
 <div class="skill-picker" id="skillPicker"></div>
 
 <p id="error" style="color:#b33928"></p><button type="submit" class="primary wide">${id?'Сохранить':'Создать игру'}</button></form>`)
 mountLevels($('#skillPicker'),g.level)
-const picker=role&&Array.isArray(eventCourts),wrap=$('#courtWrap'),form=$('#eventform')
+let picker=role&&Array.isArray(eventCourts)
+const wrap=$('#courtWrap'),form=$('#eventform')
 const save=form.querySelector('button[type=submit]')
+for(const venue of [true,false]){
+ const key=venue?'venue':'coach',suffix=venue?'Venue':'Coach'
+ const editor=$('#'+key+'Editor')
+ if(!editor)continue
+ const field=editor.querySelector('input'),add=$('#add'+suffix),cancel=$('#cancel'+suffix)
+ const status=$('#'+key+'Status'),control=$(venue?'#place':'#coach'),type=$('#kind'),project=pid
+ if(!control.options.length)control.add(new Option('Выберите площадку',''))
+ const open=new Option(venue?'＋ Добавить площадку':'＋ Добавить тренера','')
+ open.id='new'+suffix
+ control.add(open)
+ let previous=control.selectedIndex
+ control.addEventListener('change',e=>{
+  if(control.selectedOptions[0]===open){
+   e.stopImmediatePropagation()
+   control.selectedIndex=previous
+   toggle(true)
+  }else{
+   previous=control.selectedIndex
+   toggle(false)
+  }
+ })
+ if(!venue)form.addEventListener('coachDefault',()=>{previous=control.selectedIndex})
+ function toggle(show){
+  editor.hidden=!show
+  status.textContent=''
+  if(show)field.focus()
+  else field.value=''
+ }
+ cancel.onclick=()=>toggle(false)
+ field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add.click()}}
+ add.onclick=async()=>{
+  if(!field.value.trim()){status.textContent=venue?'Введите название площадки':'Введите имя тренера';field.focus();return}
+  for(const b of form.querySelectorAll('#newVenue,#newCoach,#addVenue,#addCoach'))b.disabled=true
+  field.disabled=cancel.disabled=control.disabled=type.disabled=true
+  status.textContent='Сохраняем…'
+  try{
+   const result=await request({action:venue?'addVenue':'addTrainer',name:field.value})
+   if(!form.isConnected||pid!==project)return
+   const items=venue?places:trainers
+   if(!items.includes(result.name))items.push(result.name)
+   if(!Array.from(control.options).some(o=>o.value===result.name))control.add(new Option(result.name,result.name),open)
+   control.value=result.name
+   previous=control.selectedIndex
+   toggle(false)
+   if(venue){
+    if(creator)$('#courtStatus').textContent=''
+    if(picker)selected.clear()
+    updateCourts()
+    status.textContent=result.created?'Площадка добавлена и выбрана':'Площадка уже есть в справочнике и выбрана'
+   }else status.textContent=result.created?'Тренер добавлен и выбран':'Тренер уже есть в справочнике и выбран'
+  }catch(e){status.textContent=e.message}
+  finally{
+   for(const b of form.querySelectorAll('#newVenue,#newCoach,#addVenue,#addCoach'))b.disabled=false
+   field.disabled=cancel.disabled=type.disabled=false
+   control.disabled=!venue&&type.value===kinds[0]
+  }
+ }
+}
+const creator=$('#courtCreator'),courtEditor=$('#courtEditor')
+if(creator){
+ const place=$('#place'),field=courtEditor.querySelector('input'),open=$('#newCourt'),add=$('#addCourt'),cancel=$('#cancelCourt'),status=$('#courtStatus')
+ const project=pid
+ function closeCourt(){
+  field.value=''
+  courtEditor.hidden=true
+  open.hidden=false
+  place.disabled=false
+  $('#newVenue').disabled=false
+  $('#kind').disabled=false
+ }
+ open.onclick=()=>{
+  if(!place.value||!$('#venueEditor').hidden){status.textContent='Сначала выберите или сохраните площадку';return}
+  status.textContent=''
+  $('#courtTarget').textContent='Площадка: '+place.value+'. Корт сохранится в ЛК сразу. Для самостоятельного бронирования настройте часы и цены в ЛК.'
+  courtEditor.hidden=false
+  open.hidden=true
+  place.disabled=true
+  $('#newVenue').disabled=true
+  $('#kind').disabled=true
+  field.focus()
+ }
+ cancel.onclick=closeCourt
+ field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add.click()}}
+ add.onclick=async()=>{
+  if(!field.value.trim()){status.textContent='Введите название корта';field.focus();return}
+  add.disabled=cancel.disabled=field.disabled=true
+  status.textContent='Сохраняем…'
+  try{
+   const target=place.value
+   const result=await request({action:'addCourt',place:target,name:field.value})
+   if(!form.isConnected||pid!==project)return
+   eventCourts=result.eventCourts
+   picker=true
+   initial=false
+   selected.add(result.id)
+   closeCourt()
+   await updateCourts()
+   if(!form.isConnected||place.value!==target)return
+   status.textContent=(result.created?'Корт добавлен':'Корт уже есть на площадке')+(loaded&&selected.has(result.id)?' и выбран.':'. Проверьте доступность на выбранное время.')
+  }catch(e){status.textContent=e.message}
+  finally{add.disabled=cancel.disabled=field.disabled=false}
+ }
+ place.addEventListener('change',()=>{status.textContent=''})
+}
 const training=()=>$('#kind').value!==kinds[0]
 let options=[],selected=new Set(g.courtIds||[]),seq=0,loaded=false,initial=true
 const minimum=()=>Math.max(1,Math.ceil(Number($('#cap').value)/6))
@@ -752,12 +836,17 @@ async function updateCourts(){
  if(training()){save.disabled=false;return}
  const place=$('#place').value,day=$('#day').value,start=$('#start').value,end=$('#end').value
  loaded=false;save.disabled=true
+ if(!place&&role===2){wrap.textContent='Добавьте площадку для игры';return}
  if(!day||!place||!start||!end||end<=start){wrap.textContent='Укажите площадку, дату и время игры';return}
  wrap.textContent='Проверяем свободные корты…'
  try{
   const response=await request({action:'availableCourts',id,place,day,start,end})
   if(token!==seq||!form.isConnected)return
   options=response.courts
+  if(!options.length&&role===2&&eventCourts.length&&eventCourts.every(c=>c.place!==null&&c.place!==place)){
+   wrap.textContent='Для этой площадки нет доступных кортов. Добавьте корт или выберите другую площадку.'
+   return
+  }
   if(initial&&!g.courtIds?.length&&id&&g.kind===0){
    const old=options.find(c=>c.name===g.court)
    if(old)selected.add(old.id)
@@ -787,20 +876,40 @@ async function updateCourts(){
 for(const name of ['place','day','start','end'])$('#'+name).onchange=updateCourts
 $('#cap').oninput=checkCourts
 function updateKind(){
+ if(creator)creator.hidden=training()
  $('#trainerWrap').hidden=!training()
  wrap.hidden=training()
  $('#coach').disabled=!training()
  updateCourts()
 }
-const defaults=trainingDefaults($('#name'),$('#cap'),$('#skillPicker'),$('#coach'),$('#start'),$('#end'),!!g.kids)
+const defaults=trainingDefaults($('#name'),$('#cap'),$('#skillPicker'),$('#coach'),$('#start'),$('#end'),!!g.kids,kidsTrainer)
 $('#kind').onchange=()=>{
  defaults($('#kind').value===kinds[2],training())
+ if(role===2)form.dispatchEvent(new Event('coachDefault'))
  updateKind()
 }
 updateKind()
 $('#eventform').onsubmit=e=>{
 e.preventDefault()
+if(courtEditor&&!courtEditor.hidden){
+ $('#courtStatus').textContent='Завершите добавление корта или нажмите «Отмена»'
+ courtEditor.scrollIntoView({block:'center'})
+ return
+}
+const venueEditor=$('#venueEditor'),editor=$('#coachEditor')
+if(venueEditor&&!venueEditor.hidden){
+ $('#venueStatus').textContent='Завершите добавление площадки или нажмите «Отмена»'
+ venueEditor.scrollIntoView({block:'center'})
+ return
+}
+if(training()&&editor&&!editor.hidden){
+ $('#coachStatus').textContent='Завершите добавление тренера или нажмите «Отмена»'
+ editor.scrollIntoView({block:'center'})
+ return
+}
 let data=Object.fromEntries([...modal.querySelectorAll('#eventform input[id]:enabled,#eventform select:enabled')].map(el=>[el.id,el.value.trim()]))
+if(!data.place){$('#error').textContent='Укажите площадку';return}
+data.description=$('#eventDescription').value.trim()
 data.level=$('#skillPicker').dataset.value
 data.kids=data.kind===kinds[2]
 if(training())data.court=data.coach
@@ -825,6 +934,7 @@ async function refreshGames(){
   if(busy||version!==revision||(modal.open?rosterView:null)!==view||(modal.open&&!view))return
   if(checkRelease(next.release))return
   if(next.pid!==pid||next.role!==role||next.playerGames!==playerGames||next.today!==today){await sync();return}
+  kidsTrainer=next.kidsTrainer
   trainers=next.trainers
   eventCourts=next.eventCourts
   if(JSON.stringify(next.groups||[])===JSON.stringify(meetings)&&next.self.skill===myself.skill&&JSON.stringify(next.games)===JSON.stringify(games)&&JSON.stringify(next.places)===JSON.stringify(places))return
