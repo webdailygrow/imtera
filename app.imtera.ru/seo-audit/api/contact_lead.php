@@ -128,6 +128,7 @@ function contact_page_label($url) {
         'uslugi/yandex-karty-2gis'  => 'Яндекс Карты и 2ГИС',
         'seo-audit'                 => 'SEO аудит',
         'geo-audit'                 => 'GEO аудит',
+        'direct-audit'              => 'Аудит Яндекс Директ',
         'audity'                    => 'Аудиты',
         'politika'                  => 'Политика',
     );
